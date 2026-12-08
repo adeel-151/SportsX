@@ -1,0 +1,53 @@
+# SportX
+
+Development starter for the SportX sports-equipment marketplace. The stack follows the project specification:
+
+- React and Tailwind CSS frontend (Vite)
+- Express API with MongoDB/Mongoose
+- Python FastAPI service for future AI/ML endpoints
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+
+- Python 3.10+
+- MongoDB Community Server or a MongoDB Atlas connection for database-backed API features
+
+MongoDB and Docker are not installed automatically by this setup. Install MongoDB separately or provide an Atlas URI in `backend/.env`.
+
+## Setup
+
+From the project root in PowerShell:
+
+```powershell
+npm install
+Copy-Item backend\.env.example backend\.env
+python -m venv ai-service\.venv
+.\ai-service\.venv\Scripts\Activate.ps1
+python -m pip install -r ai-service\requirements.txt
+```
+
+Set `MONGODB_URI` and replace `JWT_SECRET` in `backend/.env` before using authenticated or database-backed functionality. Do not commit `.env` files.
+
+## Run services
+
+Start each service in a separate terminal from the project root:
+
+```powershell
+npm run dev:frontend
+npm run dev:backend
+.\ai-service\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --app-dir ai-service --reload --port 8000
+```
+
+- Frontend: http://localhost:5173
+- API health: http://localhost:5000/api/health
+- AI service health: http://localhost:8000/health
+- AI API docs: http://localhost:8000/docs
+
+The API health endpoint returns HTTP 503 until MongoDB is reachable. The AI service currently provides a health endpoint only; model dependencies and inference endpoints should be added when model/data requirements are defined.
+
+## Build
+
+```powershell
+npm run build
+```
