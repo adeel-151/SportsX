@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "seed:categories": "node src/seeds/categories.seed.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
