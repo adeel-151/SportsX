@@ -31,6 +31,27 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
   next()
 })
 
+export const optionalAuth = asyncHandler(async (req, _res, next) => {
+  const authHeader = req.headers.authorization || ''
+  const [scheme, token] = authHeader.split(' ')
+
+  if (scheme !== 'Bearer' || !token) {
+    return next()
+  }
+
+  try {
+    const payload = verifyAccessToken(token)
+    const user = await User.findById(payload.sub)
+    if (user && user.accountStatus === 'active' && (user.tokenVersion ?? 0) === (payload.tv ?? 0)) {
+      req.user = user
+    }
+  } catch {
+    // Ignore invalid/expired token on public endpoints; treat caller as guest.
+  }
+
+  return next()
+})
+
 export function requireRole(...allowedRoles) {
   return (req, _res, next) => {
     if (!req.user) {
