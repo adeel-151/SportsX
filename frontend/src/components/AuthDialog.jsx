@@ -56,7 +56,7 @@ export default function AuthDialog({ onClose, onAuthenticated }) {
         <button className="modal-close" onClick={onClose} aria-label="Close">
           <Icon name="close" />
         </button>
-        <span className="brand-mark large">SX</span>
+        <img className="auth-logo-icon" src="/sportx-logo-icon.svg" alt="SportX" />
         <h2 id="auth-title">{mode === 'login' ? 'Welcome to SportX' : 'Create your account'}</h2>
         <p>
           {mode === 'login'

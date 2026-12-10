@@ -87,10 +87,7 @@ export default function AppShell({
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#/" aria-label="SportX home">
-          <span className="brand-mark">SX</span>
-          <span>
-            Sport<span>X</span>
-          </span>
+          <img className="brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
         </a>
         <nav className="nav-links" aria-label="Main navigation">
           {navLinks.map(([href, label]) => (
@@ -163,10 +160,7 @@ export default function AppShell({
         <div className="footer-main">
           <div className="footer-brand-block">
             <a className="brand" href="#/" aria-label="SportX home">
-              <span className="brand-mark">SX</span>
-              <span>
-                Sport<span>X</span>
-              </span>
+              <img className="brand-logo footer-brand-logo" src="/sportx-logo-monochrome-white.svg" alt="SportX" />
             </a>
             <p>
               Good gear deserves another game. Find your next piece of kit or help someone else get
