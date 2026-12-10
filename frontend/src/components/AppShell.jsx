@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { getInitials } from '../utils/formatters'
 import Icon from './Icon'
 
-const publicLinks = [
+const baseNavLinks = [
   ['/', 'Marketplace'],
+  ['/wishlist', 'Wishlist'],
+  ['/orders', 'Orders'],
+  ['/messages', 'Messages'],
+  ['/seller', 'Seller hub'],
+  ['/reviews', 'Reviews'],
 ]
 
 export default function AppShell({
@@ -24,12 +29,17 @@ export default function AppShell({
   const canSell = user?.role === 'seller' || isAdmin
   const initials = getInitials(profileName)
 
+  const navLinks = [
+    ...baseNavLinks,
+    ...(isAdmin ? [['/admin', 'Admin']] : []),
+  ]
+
   const accountLinks = [
+    ['/profile', 'Profile'],
     ['/wishlist', 'Wishlist'],
     ['/orders', 'Orders'],
     ['/messages', 'Messages'],
-    ...(canSell ? [['/seller', 'Seller hub']] : []),
-    ['/profile', 'Profile'],
+    ['/seller', 'Seller hub'],
     ['/reviews', 'Reviews'],
     ...(isAdmin ? [['/admin', 'Admin dashboard']] : []),
   ]
@@ -83,9 +93,15 @@ export default function AppShell({
           </span>
         </a>
         <nav className="nav-links" aria-label="Main navigation">
-          {publicLinks.map(([href, label]) => (
+          {navLinks.map(([href, label]) => (
             <a key={href} className={page === href ? 'active' : ''} href={`#${href}`}>
               {label}
+              {href === '/wishlist' && wishlistCount > 0 && (
+                <span className="profile-menu-badge" style={{ marginLeft: '0.35rem' }}>{wishlistCount}</span>
+              )}
+              {href === '/messages' && unreadCount > 0 && (
+                <span className="profile-menu-badge" style={{ marginLeft: '0.35rem' }}>{unreadCount}</span>
+              )}
             </a>
           ))}
         </nav>
@@ -136,7 +152,7 @@ export default function AppShell({
         </div>
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {publicLinks.map(([href, label]) => (
+        {navLinks.map(([href, label]) => (
           <a key={href} className={page === href ? 'active' : ''} href={`#${href}`}>
             {label}
           </a>
