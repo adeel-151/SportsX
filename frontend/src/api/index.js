@@ -1,0 +1,87 @@
+import { apiFetch, buildQueryString } from './client'
+
+export const authApi = {
+  register: (payload) => apiFetch('/api/auth/register', { method: 'POST', body: payload, auth: false }),
+  login: (payload) => apiFetch('/api/auth/login', { method: 'POST', body: payload, auth: false }),
+  logoutAll: () => apiFetch('/api/auth/logout-all', { method: 'POST' }),
+}
+
+export const usersApi = {
+  getMe: () => apiFetch('/api/users/me'),
+  updateMe: (payload) => apiFetch('/api/users/me', { method: 'PUT', body: payload }),
+  getPublicProfile: (id) => apiFetch(`/api/users/${id}`, { auth: false }),
+}
+
+export const categoriesApi = {
+  list: (params = {}) => apiFetch(`/api/categories${buildQueryString(params)}`),
+  get: (slugOrId) => apiFetch(`/api/categories/${slugOrId}`),
+  create: (payload) => apiFetch('/api/categories', { method: 'POST', body: payload }),
+  update: (id, payload) => apiFetch(`/api/categories/${id}`, { method: 'PUT', body: payload }),
+  deactivate: (id) => apiFetch(`/api/categories/${id}`, { method: 'DELETE' }),
+}
+
+export const productsApi = {
+  getConditions: () => apiFetch('/api/products/conditions', { auth: false }),
+  list: (params = {}) => apiFetch(`/api/products${buildQueryString(params)}`),
+  getById: (id) => apiFetch(`/api/products/${id}`),
+  getMyListings: (params = {}) => apiFetch(`/api/products/me/listings${buildQueryString(params)}`),
+  uploadImages: (files) => {
+    const formData = new FormData()
+    files.forEach((file) => formData.append('images', file))
+    return apiFetch('/api/products/upload-images', { method: 'POST', body: formData })
+  },
+  create: (payload) => apiFetch('/api/products', { method: 'POST', body: payload }),
+  update: (id, payload) => apiFetch(`/api/products/${id}`, { method: 'PUT', body: payload }),
+  updateStatus: (id, status) => apiFetch(`/api/products/${id}/status`, { method: 'PATCH', body: { status } }),
+  remove: (id) => apiFetch(`/api/products/${id}`, { method: 'DELETE' }),
+}
+
+export const wishlistApi = {
+  list: (params = {}) => apiFetch(`/api/wishlist${buildQueryString(params)}`),
+  check: (productId) => apiFetch(`/api/wishlist/check/${productId}`),
+  add: (productId) => apiFetch(`/api/wishlist/${productId}`, { method: 'POST' }),
+  remove: (productId) => apiFetch(`/api/wishlist/${productId}`, { method: 'DELETE' }),
+}
+
+export const messagesApi = {
+  listConversations: (params = {}) => apiFetch(`/api/messages/conversations${buildQueryString(params)}`),
+  getMessages: (conversationId, params = {}) =>
+    apiFetch(`/api/messages/conversations/${conversationId}${buildQueryString(params)}`),
+  send: (payload) => apiFetch('/api/messages', { method: 'POST', body: payload }),
+}
+
+export const ordersApi = {
+  place: (payload) => apiFetch('/api/orders', { method: 'POST', body: payload }),
+  list: (params = {}) => apiFetch(`/api/orders${buildQueryString(params)}`),
+  getById: (id) => apiFetch(`/api/orders/${id}`),
+  updateStatus: (id, status, note = '') =>
+    apiFetch(`/api/orders/${id}/status`, { method: 'PATCH', body: { status, note } }),
+}
+
+export const reviewsApi = {
+  create: (payload) => apiFetch('/api/reviews', { method: 'POST', body: payload }),
+  getForProduct: (productId, params = {}) =>
+    apiFetch(`/api/reviews/product/${productId}${buildQueryString(params)}`, { auth: false }),
+  getForUser: (userId, params = {}) =>
+    apiFetch(`/api/reviews/user/${userId}${buildQueryString(params)}`, { auth: false }),
+}
+
+export const reportsApi = {
+  create: (payload) => apiFetch('/api/reports', { method: 'POST', body: payload }),
+  getMine: () => apiFetch('/api/reports/me'),
+}
+
+export const adminApi = {
+  getOverview: () => apiFetch('/api/admin/overview'),
+  listUsers: (params = {}) => apiFetch(`/api/admin/users${buildQueryString(params)}`),
+  updateUserStatus: (id, accountStatus) =>
+    apiFetch(`/api/admin/users/${id}/status`, { method: 'PATCH', body: { accountStatus } }),
+  updateUserRole: (id, role) =>
+    apiFetch(`/api/admin/users/${id}/role`, { method: 'PATCH', body: { role } }),
+  listListings: (params = {}) => apiFetch(`/api/admin/listings${buildQueryString(params)}`),
+  moderateListing: (id, status) =>
+    apiFetch(`/api/admin/listings/${id}/moderate`, { method: 'PATCH', body: { status } }),
+  listReports: (params = {}) => apiFetch(`/api/admin/reports${buildQueryString(params)}`),
+  resolveReport: (id, payload) =>
+    apiFetch(`/api/admin/reports/${id}/resolve`, { method: 'PATCH', body: payload }),
+}

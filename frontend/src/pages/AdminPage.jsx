@@ -1,59 +1,499 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { adminApi, categoriesApi } from '../api'
+import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
-import { categories as seedCategories } from '../data/marketplace'
+import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
 
-const tabs = ['Listings', 'Users', 'Categories']
+const TABS = ['Listings', 'Users', 'Reports', 'Categories']
 
-export default function AdminPage({ users, pendingListings, onReviewListing, onToggleUser }) {
+export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) {
   const [activeTab, setActiveTab] = useState('Listings')
-  const [categoryList, setCategoryList] = useState(seedCategories.map(([name]) => name))
+  const [overview, setOverview] = useState(null)
+  const [listings, setListings] = useState([])
+  const [users, setUsers] = useState([])
+  const [reports, setReports] = useState([])
+  const [categories, setCategories] = useState([])
   const [categoryName, setCategoryName] = useState('')
-  const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState({ type: '', text: '' })
 
-  const addCategory = (event) => {
-    event.preventDefault()
-    const category = categoryName.trim()
-    if (!category || categoryList.some((item) => item.toLowerCase() === category.toLowerCase())) {
-      setNotice(category ? 'That category already exists.' : 'Enter a category name.')
+  const isAdmin = user?.role === 'admin'
+
+  const loadAll = useCallback(async () => {
+    if (!isAdmin) {
+      setLoading(false)
       return
     }
-    setCategoryList([...categoryList, category])
-    setCategoryName('')
-    setNotice('Category added to this demo view.')
+    setLoading(true)
+    try {
+      const [ovRes, listRes, usersRes, repRes, catRes] = await Promise.all([
+        adminApi.getOverview(),
+        adminApi.listListings({ status: 'all', limit: 50 }),
+        adminApi.listUsers({ limit: 50 }),
+        adminApi.listReports({ status: 'all', limit: 50 }),
+        categoriesApi.list({ includeInactive: true }),
+      ])
+      setOverview(ovRes?.data?.overview || null)
+      setListings(listRes?.data?.products || [])
+      setUsers(usersRes?.data?.users || [])
+      setReports(repRes?.data?.reports || [])
+      setCategories(catRes?.data?.categories || [])
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not load admin dashboard.' })
+    } finally {
+      setLoading(false)
+    }
+  }, [isAdmin])
+
+  useEffect(() => {
+    loadAll()
+  }, [loadAll])
+
+  if (!user) {
+    return (
+      <PageFrame>
+        <EmptyState
+          icon="shield"
+          title="Administrator sign-in required"
+          description="Sign in with an administrator account to access platform moderation."
+          action={
+            <button className="primary-action page-action" onClick={onRequireAuth}>
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <PageFrame>
+        <EmptyState
+          icon="shield"
+          title="Access restricted"
+          description="Only SportX administrators can view and manage platform moderation tools."
+          action={
+            <a className="primary-action page-action" href="#/">
+              Return to Marketplace
+            </a>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  const handleModerateListing = async (id, status) => {
+    setNotice({ type: '', text: '' })
+    try {
+      await adminApi.moderateListing(id, status)
+      setNotice({ type: 'success', text: `Listing updated to "${status}".` })
+      await loadAll()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Moderation failed.' })
+    }
+  }
+
+  const handleToggleUserStatus = async (targetUser) => {
+    setNotice({ type: '', text: '' })
+    const nextStatus = targetUser.accountStatus === 'suspended' ? 'active' : 'suspended'
+    try {
+      await adminApi.updateUserStatus(targetUser._id, nextStatus)
+      setNotice({ type: 'success', text: `${targetUser.fullName} set to "${nextStatus}".` })
+      await loadAll()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update user status.' })
+    }
+  }
+
+  const handleResolveReport = async (reportId, status, action = 'none') => {
+    setNotice({ type: '', text: '' })
+    try {
+      await adminApi.resolveReport(reportId, {
+        status,
+        action,
+        resolutionNote: `Resolved via Admin Dashboard (${action})`,
+      })
+      setNotice({ type: 'success', text: `Report marked "${status}".` })
+      await loadAll()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not resolve report.' })
+    }
+  }
+
+  const handleAddCategory = async (event) => {
+    event.preventDefault()
+    const name = categoryName.trim()
+    if (!name) return
+    setNotice({ type: '', text: '' })
+    try {
+      await categoriesApi.create({ name })
+      setCategoryName('')
+      setNotice({ type: 'success', text: `Category "${name}" created.` })
+      await loadAll()
+      onCategoriesChanged?.()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not create category.' })
+    }
+  }
+
+  const handleDeactivateCategory = async (cat) => {
+    setNotice({ type: '', text: '' })
+    try {
+      if (cat.isActive) {
+        await categoriesApi.deactivate(cat._id)
+      } else {
+        await categoriesApi.update(cat._id, { isActive: true })
+      }
+      await loadAll()
+      onCategoriesChanged?.()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update category.' })
+    }
   }
 
   return (
     <PageFrame>
-      <PageHeader eyebrow="Administration" title="Marketplace moderation" description="Review listings, manage demo accounts, and maintain the sports categories." />
-      <div className="admin-notice"><strong>Demo admin view</strong><span>Moderation actions below update local page state only. No account or listing data is sent to a server.</span></div>
+      <PageHeader
+        eyebrow="Administration"
+        title="Marketplace moderation"
+        description="Monitor platform KPIs, moderate listings, resolve reports, and manage users and sport categories."
+      />
+
+      {overview && (
+        <div className="stat-grid">
+          <div className="stat-card">
+            <span>Users</span>
+            <strong>{overview.users.total}</strong>
+            <small>
+              {overview.users.active} active · {overview.users.suspended} suspended
+            </small>
+          </div>
+          <div className="stat-card">
+            <span>Products</span>
+            <strong>{overview.products.total}</strong>
+            <small>
+              {overview.products.active} active · {overview.products.flagged} flagged
+            </small>
+          </div>
+          <div className="stat-card">
+            <span>Orders</span>
+            <strong>{overview.orders.total}</strong>
+            <small>{overview.orders.completed} completed</small>
+          </div>
+          <div className="stat-card">
+            <span>Open reports</span>
+            <strong>{overview.reports.open}</strong>
+            <small>Pending moderation review</small>
+          </div>
+        </div>
+      )}
+
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
-        {tabs.map((tab) => <button key={tab} role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'selected' : ''} onClick={() => { setActiveTab(tab); setNotice('') }}>{tab}</button>)}
+        {TABS.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            className={activeTab === tab ? 'selected' : ''}
+            onClick={() => {
+              setActiveTab(tab)
+              setNotice({ type: '', text: '' })
+            }}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
+
+      {notice.text && (
+        <p
+          className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+          role="status"
+          style={notice.type === 'error' ? { color: '#b42318', marginBottom: '0.75rem' } : { marginBottom: '0.75rem' }}
+        >
+          {notice.text}
+        </p>
+      )}
+
       <section className="panel table-panel">
-        {activeTab === 'Listings' && <>
-          <div className="panel-heading"><div><h2>Pending listings</h2><p>{pendingListings.length} listings waiting for moderation</p></div></div>
-          {pendingListings.length ? <div className="table-scroll"><table><thead><tr><th>Listing</th><th>Seller</th><th>Category</th><th>Submitted</th><th>Review</th></tr></thead>
-            <tbody>{pendingListings.map((item) => <tr key={item.id}>
-              <td><strong>{item.name}</strong></td><td>{item.seller}</td><td>{item.category}</td><td>{item.submitted}</td>
-              <td><div className="row-actions"><button className="quiet-button approve-button" onClick={() => onReviewListing(item.id, 'approved')}>Approve</button><button className="quiet-button danger-button" onClick={() => onReviewListing(item.id, 'rejected')}>Reject</button></div></td>
-            </tr>)}</tbody></table></div> : <div className="admin-empty">All caught up. There are no listings awaiting review.</div>}
-        </>}
-        {activeTab === 'Users' && <>
-          <div className="panel-heading"><div><h2>User accounts</h2><p>Review demo account roles and account status.</p></div></div>
-          <div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{users.map((user) => <tr key={user.id}>
-              <td><strong>{user.name}</strong></td><td>{user.email}</td><td>{user.role}</td>
-              <td><span className={`status-pill ${user.status.toLowerCase()}`}>{user.status}</span></td>
-              <td><button className="quiet-button" onClick={() => onToggleUser(user.id)}>{user.status === 'Suspended' ? 'Reactivate' : 'Suspend'}</button></td>
-            </tr>)}</tbody></table></div>
-        </>}
-        {activeTab === 'Categories' && <>
-          <div className="panel-heading"><div><h2>Sports categories</h2><p>Keep browsing organized with clear sport categories.</p></div></div>
-          <form className="category-add-form" onSubmit={addCategory}><input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} maxLength="40" placeholder="Add a category" aria-label="New category name" /><button className="primary-action" type="submit">Add category</button></form>
-          {notice && <p className="form-notice" role="status">{notice}</p>}
-          <div className="managed-categories">{categoryList.map((category, index) => <span className="managed-category" key={`${category}-${index}`}>{category}<small>{index < seedCategories.length ? 'Core' : 'Added'}</small></span>)}</div>
-        </>}
+        {loading ? (
+          <div className="admin-empty">Loading moderation data...</div>
+        ) : (
+          <>
+            {activeTab === 'Listings' && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <h2>Product listings</h2>
+                    <p>{listings.length} total listings</p>
+                  </div>
+                </div>
+                {listings.length ? (
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Listing</th>
+                          <th>Seller</th>
+                          <th>Price</th>
+                          <th>Status</th>
+                          <th>Moderation</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {listings.map((item) => (
+                          <tr key={item._id}>
+                            <td>
+                              <strong>{item.title}</strong>
+                              <small className="cell-subtitle">{item.categoryId?.name || item.categorySlug}</small>
+                            </td>
+                            <td>{item.sellerId?.fullName || 'Seller'}</td>
+                            <td>{formatPrice(item.price)}</td>
+                            <td>
+                              <span className={`status-pill ${item.status}`}>
+                                {getStatusLabel(item.status)}
+                              </span>
+                            </td>
+                            <td>
+                              <div className="row-actions">
+                                {item.status !== 'active' && (
+                                  <button
+                                    type="button"
+                                    className="quiet-button approve-button"
+                                    onClick={() => handleModerateListing(item._id, 'active')}
+                                  >
+                                    Approve
+                                  </button>
+                                )}
+                                {item.status !== 'flagged' && (
+                                  <button
+                                    type="button"
+                                    className="quiet-button"
+                                    onClick={() => handleModerateListing(item._id, 'flagged')}
+                                  >
+                                    Flag
+                                  </button>
+                                )}
+                                {item.status !== 'removed' && (
+                                  <button
+                                    type="button"
+                                    className="quiet-button danger-button"
+                                    onClick={() => handleModerateListing(item._id, 'removed')}
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="admin-empty">No listings found.</div>
+                )}
+              </>
+            )}
+
+            {activeTab === 'Users' && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <h2>User accounts</h2>
+                    <p>{users.length} registered accounts</p>
+                  </div>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((u) => (
+                        <tr key={u._id}>
+                          <td><strong>{u.fullName}</strong></td>
+                          <td>{u.email}</td>
+                          <td>{u.role}</td>
+                          <td>
+                            <span className={`status-pill ${u.accountStatus}`}>
+                              {getStatusLabel(u.accountStatus)}
+                            </span>
+                          </td>
+                          <td>
+                            {String(u._id) !== String(user._id) ? (
+                              <button
+                                type="button"
+                                className={`quiet-button ${u.accountStatus === 'suspended' ? 'approve-button' : 'danger-button'}`}
+                                onClick={() => handleToggleUserStatus(u)}
+                              >
+                                {u.accountStatus === 'suspended' ? 'Activate' : 'Suspend'}
+                              </button>
+                            ) : (
+                              <small>Current admin</small>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'Reports' && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <h2>User reports queue</h2>
+                    <p>{reports.length} submitted reports</p>
+                  </div>
+                </div>
+                {reports.length ? (
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Type</th>
+                          <th>Reason &amp; Details</th>
+                          <th>Reporter</th>
+                          <th>Date</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reports.map((rep) => (
+                          <tr key={rep._id}>
+                            <td><strong>{rep.targetType}</strong></td>
+                            <td>
+                              <strong>{rep.reason}</strong>
+                              {rep.details && <small className="cell-subtitle">{rep.details}</small>}
+                            </td>
+                            <td>{rep.reporterId?.fullName || 'User'}</td>
+                            <td>{formatDate(rep.createdAt)}</td>
+                            <td>
+                              <span className={`status-pill ${rep.status}`}>
+                                {getStatusLabel(rep.status)}
+                              </span>
+                            </td>
+                            <td>
+                              {rep.status === 'open' ? (
+                                <div className="row-actions">
+                                  {rep.targetType === 'product' && (
+                                    <button
+                                      type="button"
+                                      className="quiet-button danger-button"
+                                      onClick={() => handleResolveReport(rep._id, 'resolved', 'remove_product')}
+                                    >
+                                      Remove item
+                                    </button>
+                                  )}
+                                  {rep.targetType === 'user' && (
+                                    <button
+                                      type="button"
+                                      className="quiet-button danger-button"
+                                      onClick={() => handleResolveReport(rep._id, 'resolved', 'suspend_user')}
+                                    >
+                                      Suspend user
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="quiet-button"
+                                    onClick={() => handleResolveReport(rep._id, 'dismissed', 'none')}
+                                  >
+                                    Dismiss
+                                  </button>
+                                </div>
+                              ) : (
+                                <small>{rep.resolutionNote || 'Reviewed'}</small>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="admin-empty">All caught up. No user reports pending.</div>
+                )}
+              </>
+            )}
+
+            {activeTab === 'Categories' && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <h2>Sports categories</h2>
+                    <p>Maintain the active sport taxonomy across the marketplace.</p>
+                  </div>
+                </div>
+                <form className="listing-form" onSubmit={handleAddCategory} style={{ marginBottom: '1.25rem' }}>
+                  <div className="form-row">
+                    <label>
+                      New sport category
+                      <input
+                        value={categoryName}
+                        onChange={(event) => setCategoryName(event.target.value)}
+                        placeholder="e.g. Table Tennis, Hockey"
+                        required
+                      />
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                      <button className="primary-action" type="submit">
+                        Add category
+                      </button>
+                    </div>
+                  </div>
+                </form>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Slug</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categories.map((cat) => (
+                        <tr key={cat._id}>
+                          <td><strong>{cat.name}</strong></td>
+                          <td><code>{cat.slug}</code></td>
+                          <td>
+                            <span className={`status-pill ${cat.isActive ? 'active' : 'removed'}`}>
+                              {cat.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="quiet-button"
+                              onClick={() => handleDeactivateCategory(cat)}
+                            >
+                              {cat.isActive ? 'Deactivate' : 'Reactivate'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </>
+        )}
       </section>
     </PageFrame>
   )

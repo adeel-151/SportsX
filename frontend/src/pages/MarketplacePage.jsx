@@ -1,43 +1,140 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { productsApi, wishlistApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
 import SportIcon from '../components/SportIcon'
-import { categories } from '../data/marketplace'
+import { getSportIconName, mapProductForUi } from '../utils/formatters'
 
-export default function MarketplacePage({ products, wishlist, onToggleSave, onSelect, wishlistOnly = false }) {
-  const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('All')
-  const [sort, setSort] = useState('Recommended')
+const DEFAULT_CONDITIONS = [
+  { value: 'new', label: 'Brand New' },
+  { value: 'like_new', label: 'Like New' },
+  { value: 'good', label: 'Good' },
+  { value: 'fair', label: 'Fair' },
+]
+
+export default function MarketplacePage({
+  categories = [],
+  wishlistIds = [],
+  user,
+  onToggleSave,
+  onSelect,
+  onRequireAuth,
+  wishlistOnly = false,
+}) {
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [activeCategory, setActiveCategory] = useState('') // category slug
+  const [sort, setSort] = useState('newest')
   const [condition, setCondition] = useState('')
   const [minimumPrice, setMinimumPrice] = useState('')
   const [maximumPrice, setMaximumPrice] = useState('')
+  const [page, setPage] = useState(1)
 
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    let result = products.filter((product) => {
-      const matchesCategory = activeCategory === 'All' || product.category === activeCategory
-      const matchesSearch = !query || `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(query)
-      const matchesWishlist = !wishlistOnly || wishlist.includes(product.id)
-      const matchesCondition = !condition || product.condition === condition
-      const matchesMinimum = !minimumPrice || product.price >= Number(minimumPrice)
-      const matchesMaximum = !maximumPrice || product.price <= Number(maximumPrice)
-      return matchesCategory && matchesSearch && matchesWishlist && matchesCondition && matchesMinimum && matchesMaximum
-    })
-    if (sort === 'Price: Low') result = [...result].sort((a, b) => a.price - b.price)
-    if (sort === 'Price: High') result = [...result].sort((a, b) => b.price - a.price)
-    return result
-  }, [products, wishlist, wishlistOnly, search, activeCategory, sort, condition, minimumPrice, maximumPrice])
+  const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
+  const [products, setProducts] = useState([])
+  const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const hasFilters = Boolean(search || activeCategory !== 'All' || condition || minimumPrice || maximumPrice)
+  useEffect(() => {
+    productsApi
+      .getConditions()
+      .then((res) => {
+        if (res?.data?.conditions?.length) {
+          setConditions(res.data.conditions)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim())
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput])
+
+  const loadCatalog = useCallback(async () => {
+    setLoading(true)
+    setError('')
+
+    try {
+      if (wishlistOnly) {
+        if (!user) {
+          setProducts([])
+          setPagination({ total: 0, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false })
+          setLoading(false)
+          return
+        }
+        const res = await wishlistApi.list({ page, limit: 12 })
+        const items = (res?.data?.items || [])
+          .map((entry) => mapProductForUi(entry.product))
+          .filter(Boolean)
+        setProducts(items)
+        setPagination(res?.data?.pagination || { total: items.length, page: 1, totalPages: 1 })
+      } else {
+        const res = await productsApi.list({
+          q: debouncedSearch || undefined,
+          category: activeCategory || undefined,
+          condition: condition || undefined,
+          minPrice: minimumPrice || undefined,
+          maxPrice: maximumPrice || undefined,
+          sort,
+          page,
+          limit: 12,
+        })
+        const mapped = (res?.data?.products || []).map(mapProductForUi).filter(Boolean)
+        setProducts(mapped)
+        setPagination(res?.data?.pagination || { total: mapped.length, page: 1, totalPages: 1 })
+      }
+    } catch (err) {
+      setError(err.message || 'Could not load products.')
+      setProducts([])
+    } finally {
+      setLoading(false)
+    }
+  }, [wishlistOnly, user, debouncedSearch, activeCategory, condition, minimumPrice, maximumPrice, sort, page])
+
+  useEffect(() => {
+    loadCatalog()
+  }, [loadCatalog])
+
+  const hasFilters = Boolean(searchInput || activeCategory || condition || minimumPrice || maximumPrice)
+  const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
+
   const clearFilters = () => {
-    setSearch('')
-    setActiveCategory('All')
+    setSearchInput('')
+    setDebouncedSearch('')
+    setActiveCategory('')
     setCondition('')
     setMinimumPrice('')
     setMaximumPrice('')
+    setSort('newest')
+    setPage(1)
   }
+
   const showResults = () => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })
+
+  if (wishlistOnly && !user) {
+    return (
+      <main className="wishlist-page">
+        <section className="catalog" id="catalog">
+          <EmptyState
+            icon="heart"
+            title="Sign in to view your wishlist"
+            description="Save equipment you are interested in and keep track of it across sessions."
+            action={
+              <button className="primary-action page-action" onClick={onRequireAuth}>
+                Sign in
+              </button>
+            }
+          />
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main className={wishlistOnly ? 'wishlist-page' : 'home-page'}>
@@ -45,126 +142,439 @@ export default function MarketplacePage({ products, wishlist, onToggleSave, onSe
         <>
           <section className="hero" id="marketplace">
             <div className="hero-art">
-              <img className="hero-main-photo" src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1800&q=90" alt="Football match under the lights" />
-              <div className="hero-photo-shade"></div>
-              <div className="hero-image-index"><span>SPORTX / FIELD NOTES</span><strong>01</strong></div>
+              <img
+                className="hero-main-photo"
+                src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1800&q=90"
+                alt="Football match under the lights"
+              />
+              <div className="hero-photo-shade" />
+              <div className="hero-image-index">
+                <span>SPORTX / MARKETPLACE</span>
+                <strong>01</strong>
+              </div>
             </div>
             <div className="hero-copy">
-              <span className="hero-kicker"><span></span> FIND YOUR NEXT GAME</span>
-              <h1>Find your edge.<br /><em>Own your next game.</em></h1>
-              <p className="hero-subtitle">The right gear changes how you play. Discover equipment from local athletes, or give your own kit a new run.</p>
+              <span className="hero-kicker">
+                <span /> FIND YOUR NEXT GAME
+              </span>
+              <h1>
+                Find your edge.
+                <br />
+                <em>Own your next game.</em>
+              </h1>
+              <p className="hero-subtitle">
+                The right gear changes how you play. Discover new and pre-owned sports equipment
+                from local athletes, or give your own kit a new run.
+              </p>
               <div className="hero-search">
                 <Icon name="search" />
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search equipment, brands, sports..." aria-label="Search sports equipment" onKeyDown={(event) => { if (event.key === 'Enter') showResults() }} />
-                <button onClick={showResults}>Explore</button>
+                <input
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Search equipment, brands, sports..."
+                  aria-label="Search sports equipment"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') showResults()
+                  }}
+                />
+                <button type="button" onClick={showResults}>
+                  Explore
+                </button>
               </div>
               <div className="hero-actions">
-                <button className="hero-primary" onClick={showResults}>Explore the marketplace <Icon name="arrowDownRight" size={15} /></button>
-                <a className="hero-secondary" href="#/seller/new">Sell your gear <Icon name="arrowUpRight" size={15} /></a>
+                <button className="hero-primary" type="button" onClick={showResults}>
+                  Explore the marketplace <Icon name="arrowDownRight" size={15} />
+                </button>
+                <a className="hero-secondary" href="#/seller/new">
+                  Sell your gear <Icon name="arrowUpRight" size={15} />
+                </a>
               </div>
-              <p className="hero-note"><span>DISCOVER</span><i></i><span>CONNECT</span><i></i><span>PLAY AGAIN</span></p>
+              <p className="hero-note">
+                <span>DISCOVER</span>
+                <i />
+                <span>CONNECT</span>
+                <i />
+                <span>PLAY AGAIN</span>
+              </p>
             </div>
           </section>
 
-          <section className="categories" id="categories">
-            <div className="section-heading home-section-heading">
-              <div><p className="eyebrow">Shop the marketplace</p><h2>Find gear for <em>your game.</em></h2><p className="section-intro">Choose a sport to explore the equipment available in the community.</p></div>
-              <div className="category-section-actions">
-                <span>SPORTX / 05 SPORTS</span>
-                <button className="text-button section-link" onClick={() => { setActiveCategory('All'); showResults() }}>View all equipment <Icon name="arrowUpRight" size={14} /></button>
-              </div>
-            </div>
-            <div className="category-grid">
-              {categories.map(([category, iconName]) => {
-                const count = products.filter((product) => product.category === category).length
-                const categoryImage = products.find((product) => product.category === category)?.image
-                return (
-                  <button className={`category-card ${activeCategory === category ? 'selected' : ''}`} key={category} style={{ '--category-image': `url("${categoryImage || ''}")` }} onClick={() => { setActiveCategory(activeCategory === category ? 'All' : category); showResults() }}>
-                    <span className="category-topline"><span><SportIcon name={iconName} size={19} /></span><span className="category-arrow"><Icon name="arrowUpRight" size={14} /></span></span>
-                    <span className="category-copy"><strong>{category}</strong><span>{count} {count === 1 ? 'sample listing' : 'sample listings'}</span></span>
+          {categories.length > 0 && (
+            <section className="categories" id="categories">
+              <div className="section-heading home-section-heading">
+                <div>
+                  <p className="eyebrow">Shop the marketplace</p>
+                  <h2>
+                    Find gear for <em>your game.</em>
+                  </h2>
+                  <p className="section-intro">
+                    Choose a sport to explore available equipment across the SportX community.
+                  </p>
+                </div>
+                <div className="category-section-actions">
+                  <span>SPORTX / {String(categories.length).padStart(2, '0')} SPORTS</span>
+                  <button
+                    className="text-button section-link"
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory('')
+                      setPage(1)
+                      showResults()
+                    }}
+                  >
+                    View all equipment <Icon name="arrowUpRight" size={14} />
                   </button>
-                )
-              })}
-            </div>
-          </section>
+                </div>
+              </div>
+              <div className="category-grid">
+                {categories.slice(0, 6).map((cat) => (
+                  <button
+                    className={`category-card ${activeCategory === cat.slug ? 'selected' : ''}`}
+                    key={cat._id || cat.slug}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(activeCategory === cat.slug ? '' : cat.slug)
+                      setPage(1)
+                      showResults()
+                    }}
+                  >
+                    <span className="category-topline">
+                      <span>
+                        <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={19} />
+                      </span>
+                      <span className="category-arrow">
+                        <Icon name="arrowUpRight" size={14} />
+                      </span>
+                    </span>
+                    <span className="category-copy">
+                      <strong>{cat.name}</strong>
+                      <span>Explore listings</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 
       <section className="catalog" id="catalog">
         <div className="section-heading catalog-heading home-section-heading">
           <div>
-            <p className="eyebrow">{wishlistOnly ? 'Your personal collection' : 'Fresh from the community'}</p>
-            <h2>{wishlistOnly ? 'Your saved gear' : activeCategory === 'All' ? 'Find your next favourite.' : `${activeCategory} gear`}</h2>
-            {!wishlistOnly && <p className="section-intro">Browse the current demo listings, compare details, and message sellers with questions.</p>}
+            <p className="eyebrow">
+              {wishlistOnly ? 'Your personal collection' : 'Fresh from the community'}
+            </p>
+            <h2>
+              {wishlistOnly
+                ? 'Your saved gear'
+                : activeCategoryObj
+                  ? `${activeCategoryObj.name} gear`
+                  : 'Find your next favourite.'}
+            </h2>
+            {!wishlistOnly && (
+              <p className="section-intro">
+                Compare listings, inspect conditions, message sellers, and place orders directly.
+              </p>
+            )}
           </div>
-          <label className="sort-control"><span>Sort by</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Recommended</option><option>Price: Low</option><option>Price: High</option></select></label>
+          {!wishlistOnly && (
+            <label className="sort-control">
+              <span>Sort by</span>
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="newest">Newest first</option>
+                <option value="popular">Most popular</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                {debouncedSearch && <option value="relevance">Best match</option>}
+              </select>
+            </label>
+          )}
         </div>
-        {!wishlistOnly && <div className="sport-chips" aria-label="Filter by sport">
-          <button className={activeCategory === 'All' ? 'selected' : ''} onClick={() => setActiveCategory('All')}>All gear</button>
-          {categories.map(([category, iconName]) => <button key={category} className={activeCategory === category ? 'selected' : ''} onClick={() => setActiveCategory(activeCategory === category ? 'All' : category)}><SportIcon name={iconName} size={15} />{category}</button>)}
-        </div>}
-        <div className="catalog-tools">
-          <div className="filter-toolbar" aria-label="Filter products">
-            <label><span>Condition</span><select value={condition} onChange={(event) => setCondition(event.target.value)}><option value="">Any condition</option><option>New</option><option>Like New</option><option>Excellent</option><option>Good</option></select></label>
-            <label><span>Min price · PKR</span><input aria-label="Minimum price in PKR" type="number" min="0" value={minimumPrice} onChange={(event) => setMinimumPrice(event.target.value)} placeholder="No minimum" /></label>
-            <label><span>Max price · PKR</span><input aria-label="Maximum price in PKR" type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} placeholder="No maximum" /></label>
+
+        {!wishlistOnly && (
+          <>
+            <div className="sport-chips" aria-label="Filter by sport">
+              <button
+                type="button"
+                className={!activeCategory ? 'selected' : ''}
+                onClick={() => {
+                  setActiveCategory('')
+                  setPage(1)
+                }}
+              >
+                All gear
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat._id || cat.slug}
+                  type="button"
+                  className={activeCategory === cat.slug ? 'selected' : ''}
+                  onClick={() => {
+                    setActiveCategory(activeCategory === cat.slug ? '' : cat.slug)
+                    setPage(1)
+                  }}
+                >
+                  <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="catalog-tools">
+              <div className="filter-toolbar" aria-label="Filter products">
+                <label>
+                  <span>Condition</span>
+                  <select
+                    value={condition}
+                    onChange={(event) => {
+                      setCondition(event.target.value)
+                      setPage(1)
+                    }}
+                  >
+                    <option value="">Any condition</option>
+                    {conditions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Min price · PKR</span>
+                  <input
+                    aria-label="Minimum price in PKR"
+                    type="number"
+                    min="0"
+                    value={minimumPrice}
+                    onChange={(event) => {
+                      setMinimumPrice(event.target.value)
+                      setPage(1)
+                    }}
+                    placeholder="No minimum"
+                  />
+                </label>
+                <label>
+                  <span>Max price · PKR</span>
+                  <input
+                    aria-label="Maximum price in PKR"
+                    type="number"
+                    min="0"
+                    value={maximumPrice}
+                    onChange={(event) => {
+                      setMaximumPrice(event.target.value)
+                      setPage(1)
+                    }}
+                    placeholder="No maximum"
+                  />
+                </label>
+              </div>
+              <div className="catalog-result-row">
+                <span className="result-count" aria-live="polite">
+                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'item' : 'items'}
+                </span>
+                {hasFilters && (
+                  <button className="clear-filters" type="button" onClick={clearFilters}>
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {error && (
+          <div className="info-banner" role="alert" style={{ marginBottom: '1rem' }}>
+            <strong>Connection notice</strong>
+            <span>{error}</span>
           </div>
-          <div className="catalog-result-row"><span className="result-count" aria-live="polite"><strong>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? 'item' : 'items'}{!wishlistOnly && <span> · Sample listings</span>}</span>{hasFilters && <button className="clear-filters" onClick={clearFilters}>Reset filters</button>}</div>
-        </div>
-        {filteredProducts.length ? (
-          <div className="product-grid">
-            {filteredProducts.map((product) => <ProductCard key={product.id} product={product} saved={wishlist.includes(product.id)} onToggleSave={onToggleSave} onSelect={onSelect} />)}
+        )}
+
+        {loading ? (
+          <div className="info-banner">
+            <strong>Loading</strong>
+            <span>Fetching latest sports equipment...</span>
           </div>
+        ) : products.length ? (
+          <>
+            <div className="product-grid">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  saved={wishlistIds.includes(product.id)}
+                  onToggleSave={onToggleSave}
+                  onSelect={onSelect}
+                />
+              ))}
+            </div>
+
+            {pagination.totalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '2rem', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  disabled={!pagination.hasPrevPage}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span>
+                  Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <EmptyState
             icon={wishlistOnly ? 'heart' : 'search'}
             title={wishlistOnly ? 'No saved gear yet' : 'No gear found'}
-            description={wishlistOnly ? 'Tap the heart on a listing to save it here.' : 'Try another sport or search term.'}
-            action={wishlistOnly ? <a className="primary-action page-action" href="#/">Browse gear</a> : <button onClick={clearFilters}>Clear filters</button>}
+            description={
+              wishlistOnly
+                ? 'Tap the heart on a listing to save it here.'
+                : 'Try another sport, search term, or clear your filters.'
+            }
+            action={
+              wishlistOnly ? (
+                <a className="primary-action page-action" href="#/">
+                  Browse gear
+                </a>
+              ) : (
+                <button type="button" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              )
+            }
           />
         )}
-        {!wishlistOnly && <p className="catalog-disclaimer">Listings and prices shown are sample frontend data. Availability and seller details are not live.</p>}
       </section>
 
       {!wishlistOnly && (
         <>
           <section className="seller-promo">
             <div className="seller-promo-image">
-              <img src="https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1000&q=85" alt="Cricket equipment ready for a new player" loading="lazy" />
+              <img
+                src="https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1000&q=85"
+                alt="Cricket equipment ready for a new player"
+                loading="lazy"
+              />
               <span className="seller-image-label">Your gear has another game in it.</span>
             </div>
             <div className="seller-promo-copy">
               <p className="eyebrow">For players with extra gear</p>
-              <h2>Clear some space.<br /><em>Help someone play.</em></h2>
-              <p>List equipment you no longer use, add honest condition details, and connect with interested players nearby.</p>
-              <ul><li><Icon className="seller-check" name="check" size={14} />Show the real condition with clear photos</li><li><Icon className="seller-check" name="check" size={14} />Set your asking price in PKR</li><li><Icon className="seller-check" name="check" size={14} />Answer questions directly in messages</li></ul>
-              <a className="hero-primary" href="#/seller/new">Start a listing <Icon name="arrowUpRight" size={15} /></a>
+              <h2>
+                Clear some space.
+                <br />
+                <em>Help someone play.</em>
+              </h2>
+              <p>
+                List equipment you no longer use, add honest condition details, and connect with
+                interested players nearby.
+              </p>
+              <ul>
+                <li>
+                  <Icon className="seller-check" name="check" size={14} />
+                  Show the real condition with clear photos
+                </li>
+                <li>
+                  <Icon className="seller-check" name="check" size={14} />
+                  Set your asking price in PKR
+                </li>
+                <li>
+                  <Icon className="seller-check" name="check" size={14} />
+                  Answer questions directly in messages
+                </li>
+              </ul>
+              <a className="hero-primary" href="#/seller/new">
+                Start a listing <Icon name="arrowUpRight" size={15} />
+              </a>
             </div>
           </section>
 
           <section className="how-it-works" id="how-it-works">
             <div className="home-section-heading">
-              <div><p className="eyebrow">A better way to gear up</p><h2>From first look to <em>first game.</em></h2><p className="section-intro">A simple flow for buying and selling sports equipment in your community.</p></div>
+              <div>
+                <p className="eyebrow">A better way to gear up</p>
+                <h2>
+                  From first look to <em>first game.</em>
+                </h2>
+                <p className="section-intro">
+                  A simple flow for buying and selling sports equipment in your community.
+                </p>
+              </div>
               <span className="process-mark">SPORTX / 01—04</span>
             </div>
             <div className="steps-grid">
-              <article><span className="step-number">01</span><span className="step-symbol"><Icon name="search" size={19} /></span><h3>Find your fit</h3><p>Browse by sport, search for a specific item, and narrow your options by condition and price.</p><span className="step-link">Explore listings <b><Icon name="arrowUpRight" size={12} /></b></span></article>
-              <article><span className="step-number">02</span><span className="step-symbol"><Icon name="message" size={19} /></span><h3>Ask the seller</h3><p>Use messages to ask about sizing, wear, included accessories, and pickup arrangements.</p><span className="step-link">Ask a question <b><Icon name="arrowUpRight" size={12} /></b></span></article>
-              <article><span className="step-number">03</span><span className="step-symbol"><Icon name="pin" size={19} /></span><h3>Agree the handover</h3><p>Confirm the details together. Inspect the equipment and make a safe local handover plan.</p><span className="step-link">Plan with care <b><Icon name="arrowUpRight" size={12} /></b></span></article>
-              <article><span className="step-number">04</span><span className="step-symbol"><Icon name="star" size={19} /></span><h3>Pass it forward</h3><p>After a completed exchange, leave a thoughtful review to help the next player.</p><span className="step-link">Build community <b><Icon name="arrowUpRight" size={12} /></b></span></article>
+              <article>
+                <span className="step-number">01</span>
+                <span className="step-symbol">
+                  <Icon name="search" size={19} />
+                </span>
+                <h3>Find your fit</h3>
+                <p>
+                  Browse by sport, search for a specific item, and narrow your options by condition
+                  and price.
+                </p>
+                <span className="step-link">
+                  Explore listings <b><Icon name="arrowUpRight" size={12} /></b>
+                </span>
+              </article>
+              <article>
+                <span className="step-number">02</span>
+                <span className="step-symbol">
+                  <Icon name="message" size={19} />
+                </span>
+                <h3>Ask the seller</h3>
+                <p>
+                  Use messages to ask about sizing, wear, included accessories, and pickup
+                  arrangements.
+                </p>
+                <span className="step-link">
+                  Ask a question <b><Icon name="arrowUpRight" size={12} /></b>
+                </span>
+              </article>
+              <article>
+                <span className="step-number">03</span>
+                <span className="step-symbol">
+                  <Icon name="pin" size={19} />
+                </span>
+                <h3>Agree the handover</h3>
+                <p>
+                  Place an order, confirm details together, and inspect the equipment during a safe
+                  handover.
+                </p>
+                <span className="step-link">
+                  Plan with care <b><Icon name="arrowUpRight" size={12} /></b>
+                </span>
+              </article>
+              <article>
+                <span className="step-number">04</span>
+                <span className="step-symbol">
+                  <Icon name="star" size={19} />
+                </span>
+                <h3>Pass it forward</h3>
+                <p>
+                  After a completed exchange, leave a verified review to build trust across the
+                  community.
+                </p>
+                <span className="step-link">
+                  Build community <b><Icon name="arrowUpRight" size={12} /></b>
+                </span>
+              </article>
             </div>
-          </section>
-
-          <section className="safety-section">
-            <div className="safety-mark"><span>PLAY</span><strong>SMART</strong><small>SPORTX COMMUNITY NOTE</small></div>
-            <div className="safety-copy"><p className="eyebrow">Good gear. Good habits.</p><h2>Shop with confidence.<br /><em>Make the handover yours.</em></h2><p>SportX helps buyers and sellers connect. Before you complete a transaction, talk through the details and agree on a handover that feels right to both sides.</p></div>
-            <ul className="safety-checklist"><li><span>01</span>Ask for recent, clear photos</li><li><span>02</span>Confirm condition and price in chat</li><li><span>03</span>Meet in a public place when possible</li><li><span>04</span>Inspect before completing the exchange</li></ul>
-          </section>
-
-          <section className="closing-cta">
-            <div><p className="eyebrow">Your next move</p><h2>Ready to get back<br />in the <em>game?</em></h2><p>Explore the sample marketplace or make room for the next player.</p></div>
-            <div className="closing-actions"><button className="hero-primary" onClick={showResults}>Browse equipment <Icon name="arrowDownRight" size={15} /></button><a className="hero-secondary" href="#/seller/new">Sell your gear <Icon name="arrowUpRight" size={15} /></a></div>
-            <span className="closing-orbit"></span>
           </section>
         </>
       )}

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api'
+import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client'
 import AppShell from './components/AppShell'
-import Icon from './components/Icon'
-import SportIcon from './components/SportIcon'
+import AuthDialog from './components/AuthDialog'
+import ProductDialog from './components/ProductDialog'
 import AdminPage from './pages/AdminPage'
 import MarketplacePage from './pages/MarketplacePage'
 import MessagesPage from './pages/MessagesPage'
@@ -10,176 +12,254 @@ import ProfilePage from './pages/ProfilePage'
 import ReviewsPage from './pages/ReviewsPage'
 import SellListingPage from './pages/SellListingPage'
 import SellerHubPage from './pages/SellerHubPage'
-import {
-  initialConversations,
-  initialOrders,
-  initialPendingListings,
-  initialProducts,
-  initialReviews,
-  initialUsers,
-} from './data/marketplace'
 
-function ProductDialog({ product, saved, onClose, onToggleSave, onMessage }) {
-  if (!product) return null
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
-        <div className="modal-product-image" style={{ backgroundColor: product.color }}>
-          {!product.image && <SportIcon className="modal-sport-icon" name={product.sportIcon} size={100} />}
-          {product.image && <img src={product.image} alt={product.name} />}
-        </div>
-        <div className="modal-product-copy">
-          <p className="eyebrow">{product.category} · {product.condition}</p>
-          <h2 id="product-title">{product.name}</h2>
-          <div className="modal-price">PKR {new Intl.NumberFormat('en-PK').format(product.price)} {product.oldPrice && <del>PKR {new Intl.NumberFormat('en-PK').format(product.oldPrice)}</del>}</div>
-          <p>{product.description || `Quality ${product.condition.toLowerCase()} gear from ${product.brand}, ready for its next game.`}</p>
-          <span className="modal-location"><Icon name="pin" size={16} /> {product.location}{product.seller ? ` · Listed by ${product.seller}` : ''}</span>
-          <div className="modal-actions">
-            <button className="primary-action" onClick={() => onMessage(product)}>Message seller</button>
-            <button className="secondary-action" onClick={() => onToggleSave(product.id)}><Icon name="heart" size={18} />{saved ? 'Saved' : 'Save'}</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function AuthDialog({ onClose, onAuthenticated }) {
-  const [mode, setMode] = useState('login')
-  const submit = (event) => {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    onAuthenticated({
-      name: formData.get('fullName') || 'SportX Member',
-      email: formData.get('email') || 'member@sportx.example',
-    })
-  }
-
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="modal form-modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
-        <span className="brand-mark large">SX</span>
-        <h2 id="auth-title">{mode === 'login' ? 'Welcome to SportX' : 'Create your account'}</h2>
-        <p>{mode === 'login' ? 'Sign in to manage listings and connect with buyers.' : 'Join SportX as a buyer or seller.'}</p>
-        <form onSubmit={submit}>
-          {mode === 'register' && <>
-            <label>Full name<input name="fullName" required autoComplete="name" placeholder="Your name" /></label>
-            <label>Account type<select name="role" defaultValue="buyer"><option value="buyer">Buyer</option><option value="seller">Seller</option><option value="both">Buyer and seller</option></select></label>
-          </>}
-          <label>Email<input name="email" required type="email" autoComplete="email" placeholder="you@example.com" /></label>
-          <label>Password<input name="password" required type="password" minLength="8" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="At least 8 characters" /></label>
-          <button className="primary-action full-width" type="submit">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
-        </form>
-        <p className="auth-notice" role="note">Demo UI only. Passwords are not verified; this session resets on refresh.</p>
-        <button className="auth-switch" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? 'New to SportX? Create an account' : 'Already have an account? Sign in'}
-        </button>
-      </section>
-    </div>
-  )
+function readRoute() {
+  const hash = window.location.hash.replace(/^#/, '')
+  return hash.startsWith('/') ? hash : '/'
 }
 
 function NotFoundPage() {
-  return <main className="page-frame not-found"><p className="eyebrow">404 · Page not found</p><h1>This page is out of play.</h1><p>Choose a section from the navigation to continue.</p><a className="primary-action page-action" href="#/">Back to marketplace</a></main>
-}
-
-function getRoute() {
-  return window.location.hash.replace(/^#/, '') || '/'
+  return (
+    <main className="page-frame not-found">
+      <p className="eyebrow">404 · Page not found</p>
+      <h1>We could not find that page.</h1>
+      <p>Return to the marketplace to browse sports equipment.</p>
+      <a className="primary-action page-action" href="#/">
+        Back to marketplace
+      </a>
+    </main>
+  )
 }
 
 export default function App() {
-  const [route, setRoute] = useState(getRoute)
-  const [products, setProducts] = useState(initialProducts)
-  const [wishlist, setWishlist] = useState([2])
-  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [route, setRoute] = useState(readRoute)
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
-  const [isSignedIn, setIsSignedIn] = useState(false)
-  const [orders, setOrders] = useState(initialOrders)
-  const [conversations, setConversations] = useState(initialConversations)
-  const [reviews, setReviews] = useState(initialReviews)
-  const [users, setUsers] = useState(initialUsers)
-  const [pendingListings, setPendingListings] = useState(initialPendingListings)
-  const [profile, setProfile] = useState({ name: 'SportX Member', email: 'member@sportx.example', role: 'Buyer / Seller', city: 'Lahore', about: '' })
-  const imageUrls = useRef([])
+
+  const [categories, setCategories] = useState([])
+  const [wishlistIds, setWishlistIds] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [activeConversationId, setActiveConversationId] = useState('')
+  const [toast, setToast] = useState('')
 
   useEffect(() => {
-    const updateRoute = () => setRoute(getRoute())
-    window.addEventListener('hashchange', updateRoute)
-    return () => window.removeEventListener('hashchange', updateRoute)
-  }, [])
-
-  useEffect(() => () => {
-    imageUrls.current.forEach((url) => URL.revokeObjectURL(url))
-  }, [])
-
-  const toggleWishlist = (id) => {
-    setWishlist((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
-  }
-
-  const publishListing = (product) => {
-    setProducts((current) => [product, ...current])
-    window.location.hash = '#/seller'
-  }
-
-  const startConversation = (product) => {
-    const person = product.seller || 'Seller'
-    setConversations((current) => {
-      const exists = current.some((conversation) => conversation.person === person && conversation.item === product.name)
-      return exists ? current : [{ id: Date.now(), person, item: product.name, unread: 0, messages: [] }, ...current]
-    })
-    setSelectedProduct(null)
-    window.location.hash = '#/messages'
-  }
-
-  const sendMessage = (id, message) => setConversations((current) => current.map((conversation) => conversation.id === id
-    ? { ...conversation, messages: [...conversation.messages, { text: message, sender: 'you' }] }
-    : conversation))
-  const markConversationRead = (id) => setConversations((current) => current.map((conversation) => conversation.id === id ? { ...conversation, unread: 0 } : conversation))
-  const updateOrder = (id, status) => setOrders((current) => current.map((order) => order.id === id ? { ...order, status } : order))
-  const changeListingStatus = (id, status) => {
-    setProducts((current) => current.map((product) => product.id === id ? { ...product, status } : product))
-    if (status === 'Reserved') setWishlist((current) => current.filter((item) => item !== id))
-  }
-  const removeListing = (id) => {
-    setProducts((current) => current.filter((product) => product.id !== id))
-    setWishlist((current) => current.filter((item) => item !== id))
-  }
-  const updateUserStatus = (id) => setUsers((current) => current.map((user) => user.id === id ? { ...user, status: user.status === 'Suspended' ? 'Active' : 'Suspended' } : user))
-  const reviewListing = (id, decision) => {
-    if (decision === 'approved') {
-      const listing = pendingListings.find((item) => item.id === id)
-      if (listing) setProducts((current) => [{ ...listing, status: 'Active', oldPrice: null }, ...current])
+    const onHashChange = () => {
+      setRoute(readRoute())
+      window.scrollTo({ top: 0, behavior: 'instant' })
     }
-    setPendingListings((current) => current.filter((listing) => listing.id !== id))
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await categoriesApi.list()
+      setCategories(res?.data?.categories || [])
+    } catch {
+      // Categories will remain empty if backend is offline
+    }
+  }, [])
+
+  const loadUserBadges = useCallback(async () => {
+    try {
+      const [wishRes, convoRes] = await Promise.all([
+        wishlistApi.list({ limit: 50 }),
+        messagesApi.listConversations({ limit: 50 }),
+      ])
+      const ids = (wishRes?.data?.items || [])
+        .map((entry) => entry.product?._id)
+        .filter(Boolean)
+      setWishlistIds(ids)
+
+      const unread = (convoRes?.data?.conversations || []).reduce(
+        (sum, c) => sum + (c.unreadCount || 0),
+        0,
+      )
+      setUnreadCount(unread)
+    } catch {
+      // Ignore transient badge errors
+    }
+  }, [])
+
+  const signOut = useCallback(() => {
+    setAuthToken('')
+    setUser(null)
+    setWishlistIds([])
+    setUnreadCount(0)
+    setActiveConversationId('')
+    if (route !== '/') {
+      window.location.hash = '#/'
+    }
+  }, [route])
+
+  // Register global 401 handler to clear stale tokens
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      setWishlistIds([])
+      setUnreadCount(0)
+      setToast('Your session expired. Please sign in again.')
+    })
+  }, [])
+
+  // Hydrate categories + existing JWT session on startup
+  useEffect(() => {
+    loadCategories()
+
+    const token = getAuthToken()
+    if (!token) {
+      setAuthReady(true)
+      return
+    }
+
+    usersApi
+      .getMe()
+      .then((res) => {
+        if (res?.data?.user) {
+          setUser(res.data.user)
+          loadUserBadges()
+        }
+      })
+      .catch(() => {
+        setAuthToken('')
+      })
+      .finally(() => setAuthReady(true))
+  }, [loadCategories, loadUserBadges])
+
+  const handleAuthenticated = (authenticatedUser) => {
+    setUser(authenticatedUser)
+    setShowAuth(false)
+    setToast(`Welcome, ${authenticatedUser.fullName}!`)
+    loadUserBadges()
   }
-  const unreadCount = conversations.reduce((total, conversation) => total + conversation.unread, 0)
+
+  const handleToggleWishlist = async (productId) => {
+    if (!user) {
+      setShowAuth(true)
+      return
+    }
+    const alreadySaved = wishlistIds.includes(productId)
+    try {
+      if (alreadySaved) {
+        await wishlistApi.remove(productId)
+        setWishlistIds((prev) => prev.filter((id) => id !== productId))
+        setToast('Removed from wishlist.')
+      } else {
+        await wishlistApi.add(productId)
+        setWishlistIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]))
+        setToast('Saved to wishlist.')
+      }
+    } catch (err) {
+      setToast(err.message || 'Could not update wishlist.')
+    }
+  }
+
+  const handleStartConversation = async (product) => {
+    if (!user) {
+      setShowAuth(true)
+      return
+    }
+    try {
+      const res = await messagesApi.send({
+        productId: product.id,
+        messageText: `Hi! Is "${product.name}" still available?`,
+      })
+      const convoId = res?.data?.conversationId || ''
+      setActiveConversationId(convoId)
+      setSelectedProduct(null)
+      window.location.hash = '#/messages'
+    } catch (err) {
+      setToast(err.message || 'Could not start conversation.')
+    }
+  }
+
   const navRoute = route.startsWith('/seller') ? '/seller' : route
-  const signOut = () => {
-    setIsSignedIn(false)
-    if (route !== '/') window.location.hash = '#/'
-  }
 
   let page
-  if (route === '/' || route === '/marketplace') {
-    page = <MarketplacePage products={products.filter((product) => product.status !== 'Reserved')} wishlist={wishlist} onToggleSave={toggleWishlist} onSelect={setSelectedProduct} />
+  if (!authReady) {
+    page = (
+      <main className="page-frame">
+        <div className="info-banner">
+          <strong>Loading SportX</strong>
+          <span>Restoring your session...</span>
+        </div>
+      </main>
+    )
+  } else if (route === '/' || route === '/marketplace') {
+    page = (
+      <MarketplacePage
+        categories={categories}
+        wishlistIds={wishlistIds}
+        user={user}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={() => setShowAuth(true)}
+      />
+    )
   } else if (route === '/wishlist') {
-    page = <MarketplacePage products={products.filter((product) => product.status !== 'Reserved')} wishlist={wishlist} onToggleSave={toggleWishlist} onSelect={setSelectedProduct} wishlistOnly />
+    page = (
+      <MarketplacePage
+        categories={categories}
+        wishlistIds={wishlistIds}
+        user={user}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={() => setShowAuth(true)}
+        wishlistOnly
+      />
+    )
   } else if (route === '/seller') {
-    page = <SellerHubPage products={products} onChangeStatus={changeListingStatus} onRemove={removeListing} />
+    page = <SellerHubPage user={user} onRequireAuth={() => setShowAuth(true)} />
   } else if (route === '/seller/new') {
-    page = <SellListingPage onPublish={publishListing} onRegisterPhotoUrl={(url) => imageUrls.current.push(url)} />
+    page = (
+      <SellListingPage
+        user={user}
+        categories={categories}
+        onRequireAuth={() => setShowAuth(true)}
+        onPublished={() => setToast('Listing published successfully!')}
+      />
+    )
   } else if (route === '/orders') {
-    page = <OrdersPage orders={orders} onUpdateStatus={updateOrder} />
+    page = <OrdersPage user={user} onRequireAuth={() => setShowAuth(true)} />
   } else if (route === '/messages') {
-    page = <MessagesPage conversations={conversations} onSend={sendMessage} onRead={markConversationRead} />
+    page = (
+      <MessagesPage
+        user={user}
+        initialConversationId={activeConversationId}
+        onRequireAuth={() => setShowAuth(true)}
+        onUnreadChange={setUnreadCount}
+      />
+    )
   } else if (route === '/profile') {
-    page = <ProfilePage profile={profile} onSave={setProfile} />
+    page = (
+      <ProfilePage
+        user={user}
+        onUserUpdated={(updated) => {
+          setUser(updated)
+          setToast('Profile updated.')
+        }}
+        onSignOut={signOut}
+        onRequireAuth={() => setShowAuth(true)}
+      />
+    )
   } else if (route === '/reviews') {
-    page = <ReviewsPage reviews={reviews} onAddReview={(review) => setReviews((current) => [review, ...current])} />
+    page = <ReviewsPage user={user} onRequireAuth={() => setShowAuth(true)} />
   } else if (route === '/admin') {
-    page = <AdminPage users={users} pendingListings={pendingListings} onReviewListing={reviewListing} onToggleUser={updateUserStatus} />
+    page = (
+      <AdminPage
+        user={user}
+        onCategoriesChanged={loadCategories}
+        onRequireAuth={() => setShowAuth(true)}
+      />
+    )
   } else {
     page = <NotFoundPage />
   }
@@ -187,24 +267,51 @@ export default function App() {
   return (
     <AppShell
       page={navRoute}
-      wishlistCount={wishlist.length}
+      wishlistCount={wishlistIds.length}
       unreadCount={unreadCount}
-      profileName={profile.name}
-      profileEmail={profile.email}
-      isSignedIn={isSignedIn}
+      user={user}
       onSignIn={() => setShowAuth(true)}
       onSignOut={signOut}
     >
+      {toast && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: '1.25rem',
+            right: '1.25rem',
+            zIndex: 9999,
+            background: '#0f172a',
+            color: '#fff',
+            padding: '0.75rem 1.1rem',
+            borderRadius: '10px',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+            fontSize: '0.9rem',
+          }}
+        >
+          {toast}
+        </div>
+      )}
+
       {page}
-      <ProductDialog product={selectedProduct} saved={selectedProduct ? wishlist.includes(selectedProduct.id) : false} onClose={() => setSelectedProduct(null)} onToggleSave={toggleWishlist} onMessage={startConversation} />
-      {showAuth && <AuthDialog
-        onClose={() => setShowAuth(false)}
-        onAuthenticated={(account) => {
-          setProfile((current) => ({ ...current, name: account.name, email: account.email }))
-          setIsSignedIn(true)
-          setShowAuth(false)
-        }}
-      />}
+
+      <ProductDialog
+        product={selectedProduct}
+        user={user}
+        saved={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
+        onClose={() => setSelectedProduct(null)}
+        onToggleSave={handleToggleWishlist}
+        onMessage={handleStartConversation}
+        onRequireAuth={() => setShowAuth(true)}
+        onOrderPlaced={() => setToast('Order placed!')}
+      />
+
+      {showAuth && (
+        <AuthDialog
+          onClose={() => setShowAuth(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+      )}
     </AppShell>
   )
 }

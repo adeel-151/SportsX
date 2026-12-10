@@ -1,24 +1,215 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ordersApi } from '../api'
+import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
-import EmptyState from '../components/EmptyState'
-import { formatPrice } from '../data/marketplace'
+import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
 
-export default function OrdersPage({ orders, onUpdateStatus }) {
+export default function OrdersPage({ user, onRequireAuth }) {
+  const [roleTab, setRoleTab] = useState('all') // 'all' | 'buyer' | 'seller'
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState({ type: '', text: '' })
+
+  const loadOrders = useCallback(async () => {
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const res = await ordersApi.list({ role: roleTab, limit: 50 })
+      setOrders(res?.data?.orders || [])
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not load orders.' })
+    } finally {
+      setLoading(false)
+    }
+  }, [user, roleTab])
+
+  useEffect(() => {
+    loadOrders()
+  }, [loadOrders])
+
+  if (!user) {
+    return (
+      <PageFrame>
+        <EmptyState
+          icon="bag"
+          title="Sign in to track your orders"
+          description="Place orders, coordinate handovers, and track status updates."
+          action={
+            <button className="primary-action page-action" onClick={onRequireAuth}>
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  const handleStatusUpdate = async (orderId, nextStatus) => {
+    setNotice({ type: '', text: '' })
+    try {
+      await ordersApi.updateStatus(orderId, nextStatus)
+      setNotice({ type: 'success', text: `Order updated to ${getStatusLabel(nextStatus)}.` })
+      await loadOrders()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update order status.' })
+    }
+  }
+
   return (
     <PageFrame>
-      <PageHeader eyebrow="Buyer account" title="Orders" description="Review your recent purchases and update the status of items you have received." />
+      <PageHeader
+        eyebrow="Order management"
+        title="Orders"
+        description="Track your purchases and incoming buyer orders, confirm handovers, and unlock verified reviews."
+      />
+
+      <div className="admin-tabs" role="tablist" aria-label="Order role filter">
+        {[
+          ['all', 'All orders'],
+          ['buyer', 'My purchases'],
+          ['seller', 'Incoming sales'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={roleTab === key}
+            className={roleTab === key ? 'selected' : ''}
+            onClick={() => setRoleTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {notice.text && (
+        <p
+          className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+          role="status"
+          style={notice.type === 'error' ? { color: '#b42318', marginBottom: '0.75rem' } : { marginBottom: '0.75rem' }}
+        >
+          {notice.text}
+        </p>
+      )}
+
       <section className="panel table-panel">
-        <div className="panel-heading"><div><h2>Order history</h2><p>{orders.length} sample orders in this demo account</p></div></div>
-        {orders.length ? <div className="table-scroll"><table><thead><tr><th>Order</th><th>Item</th><th>Order date</th><th>Total</th><th>Status</th><th></th></tr></thead>
-          <tbody>{orders.map((order) => <tr key={order.id}>
-            <td><strong>{order.id}</strong></td><td>{order.item}<small className="cell-subtitle">Seller: {order.seller}</small></td>
-            <td>{order.date}</td><td>{formatPrice(order.amount)}</td>
-            <td><span className={`status-pill ${order.status.toLowerCase().replace(/\s+/g, '-')}`}>{order.status}</span></td>
-            <td>{order.status === 'In transit' && <button className="quiet-button" onClick={() => onUpdateStatus(order.id, 'Delivered')}>Mark delivered</button>}</td>
-          </tr>)}</tbody></table></div> : <EmptyState icon="bag" title="No orders yet" description="When you place an order, it will appear here." />}
+        <div className="panel-heading">
+          <div>
+            <h2>Order history</h2>
+            <p>{orders.length} order{orders.length === 1 ? '' : 's'} found</p>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="admin-empty">Loading orders...</div>
+        ) : orders.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Item</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => {
+                  const isSeller = String(order.sellerId?._id || order.sellerId) === String(user._id)
+                  const counterpartName = isSeller
+                    ? `Buyer: ${order.buyerId?.fullName || 'Buyer'}`
+                    : `Seller: ${order.sellerId?.fullName || 'Seller'}`
+
+                  return (
+                    <tr key={order._id}>
+                      <td>
+                        <strong>{order.orderNumber}</strong>
+                        <small className="cell-subtitle">
+                          {order.paymentMethod === 'cod' ? 'COD' : 'Meetup Cash'}
+                        </small>
+                      </td>
+                      <td>
+                        {order.productSnapshot?.title || 'Sports item'} × {order.quantity}
+                        <small className="cell-subtitle">
+                          {counterpartName} · {order.shippingAddress?.city || ''}
+                        </small>
+                      </td>
+                      <td>{formatDate(order.createdAt)}</td>
+                      <td>{formatPrice(order.totalAmount)}</td>
+                      <td>
+                        <span className={`status-pill ${order.orderStatus}`}>
+                          {getStatusLabel(order.orderStatus)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="row-actions">
+                          {order.orderStatus === 'pending' && isSeller && (
+                            <button
+                              type="button"
+                              className="quiet-button approve-button"
+                              onClick={() => handleStatusUpdate(order._id, 'confirmed')}
+                            >
+                              Confirm
+                            </button>
+                          )}
+                          {order.orderStatus === 'confirmed' && (
+                            <button
+                              type="button"
+                              className="quiet-button approve-button"
+                              onClick={() => handleStatusUpdate(order._id, 'completed')}
+                            >
+                              Mark completed
+                            </button>
+                          )}
+                          {(order.orderStatus === 'pending' || order.orderStatus === 'confirmed') && (
+                            <button
+                              type="button"
+                              className="quiet-button danger-button"
+                              onClick={() => handleStatusUpdate(order._id, 'cancelled')}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          {order.orderStatus === 'completed' && (
+                            <a className="quiet-button" href="#/reviews">
+                              Leave review
+                            </a>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            icon="bag"
+            title="No orders yet"
+            description="Browse the marketplace and place an order on any available item."
+            action={
+              <a className="primary-action page-action" href="#/">
+                Browse gear
+              </a>
+            }
+          />
+        )}
       </section>
-      <div className="info-banner"><strong>Marketplace safety</strong><span>Inspect an item before completing a handover, and keep conversations in the platform.</span></div>
-      <p className="demo-disclaimer">These are sample order records; checkout and payment processing are not connected in this frontend.</p>
+
+      <div className="info-banner">
+        <strong>Marketplace safety</strong>
+        <span>
+          Inspect items carefully before completing a handover, and keep all coordination inside
+          SportX messages.
+        </span>
+      </div>
     </PageFrame>
   )
 }

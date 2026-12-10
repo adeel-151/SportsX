@@ -1,71 +1,275 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { productsApi } from '../api'
+import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
-import { categories } from '../data/marketplace'
 
-export default function SellListingPage({ onPublish, onRegisterPhotoUrl }) {
-  const [images, setImages] = useState([])
-  const [notice, setNotice] = useState('')
+const DEFAULT_CONDITIONS = [
+  { value: 'new', label: 'Brand New' },
+  { value: 'like_new', label: 'Like New' },
+  { value: 'good', label: 'Good' },
+  { value: 'fair', label: 'Fair' },
+]
 
-  const selectPhotos = (event) => {
-    const files = Array.from(event.target.files || [])
-    const nextImages = files.map((file) => {
-      const url = URL.createObjectURL(file)
-      onRegisterPhotoUrl(url)
-      return { name: file.name, url }
-    })
-    setImages(nextImages)
+export default function SellListingPage({ user, categories = [], onRequireAuth, onPublished }) {
+  const [selectedFiles, setSelectedFiles] = useState([])
+  const [previews, setPreviews] = useState([])
+  const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
+  const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState({ type: '', text: '' })
+
+  useEffect(() => {
+    productsApi
+      .getConditions()
+      .then((res) => {
+        if (res?.data?.conditions?.length) {
+          setConditions(res.data.conditions)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      previews.forEach((p) => URL.revokeObjectURL(p.url))
+    }
+  }, [previews])
+
+  if (!user) {
+    return (
+      <PageFrame className="narrow-page">
+        <EmptyState
+          icon="plus"
+          title="Sign in to sell gear"
+          description="Create a seller account or sign in to publish sports equipment listings."
+          action={
+            <button className="primary-action page-action" onClick={onRequireAuth}>
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
   }
 
-  const submitListing = (event) => {
+  if (user.role !== 'seller' && user.role !== 'admin') {
+    return (
+      <PageFrame className="narrow-page">
+        <EmptyState
+          icon="plus"
+          title="Switch to a Seller account"
+          description="Your account is currently set to Buyer. Switch to Seller in your profile to publish listings."
+          action={
+            <a className="primary-action page-action" href="#/profile">
+              Go to Profile
+            </a>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  const selectPhotos = (event) => {
+    const files = Array.from(event.target.files || []).slice(0, 6)
+    previews.forEach((p) => URL.revokeObjectURL(p.url))
+    setSelectedFiles(files)
+    setPreviews(files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })))
+    setNotice({ type: '', text: '' })
+  }
+
+  const submitListing = async (event) => {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    if (!images.length) {
-      setNotice('Add at least one product photo to continue.')
+    const formData = new FormData(event.currentTarget)
+
+    if (!selectedFiles.length) {
+      setNotice({ type: 'error', text: 'Please add at least one product photo (JPEG, PNG, or WebP).' })
       return
     }
-    onPublish({
-      id: Date.now(),
-      name: data.get('name').trim(),
-      description: data.get('description').trim(),
-      category: data.get('category'),
-      brand: data.get('brand').trim(),
-      price: Number(data.get('price')),
-      oldPrice: null,
-      condition: data.get('condition'),
-      location: data.get('location').trim(),
-      seller: 'You',
-      sportIcon: categories.find(([name]) => name === data.get('category'))?.[1] || 'fitness',
-      color: '#e5eadd',
-      image: images[0].url,
-      status: 'Active',
-    })
+
+    setSubmitting(true)
+    setNotice({ type: '', text: '' })
+
+    try {
+      const uploadRes = await productsApi.uploadImages(selectedFiles)
+      const uploadedImages = uploadRes?.data?.images || []
+
+      const createRes = await productsApi.create({
+        categoryId: String(formData.get('categoryId') || ''),
+        title: String(formData.get('title') || '').trim(),
+        description: String(formData.get('description') || '').trim(),
+        brand: String(formData.get('brand') || '').trim(),
+        price: Number(formData.get('price')),
+        condition: String(formData.get('condition') || 'good'),
+        quantity: Number(formData.get('quantity') || 1),
+        location: {
+          city: String(formData.get('city') || '').trim(),
+          area: String(formData.get('area') || '').trim(),
+        },
+        images: uploadedImages,
+        status: String(formData.get('status') || 'active'),
+      })
+
+      setNotice({ type: 'success', text: 'Listing published successfully!' })
+      onPublished?.(createRes?.data?.product)
+      window.location.hash = '#/seller'
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not publish listing.' })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <PageFrame className="narrow-page">
-      <PageHeader eyebrow="Seller hub" title="Create a listing" description="Add clear details and photos so buyers know exactly what they are getting." />
-      <section className="panel listing-form-panel">
+      <PageHeader
+        eyebrow="Sell on SportX"
+        title="Create a listing"
+        description="Upload clear photos, select a sport category, and set a fair asking price in PKR."
+        action={
+          <a className="secondary-action page-action" href="#/seller">
+            Back to Seller hub
+          </a>
+        }
+      />
+      <section className="panel">
         <form className="listing-form" onSubmit={submitListing}>
-          <label>Product name<input required name="name" maxLength="90" placeholder="e.g. Yonex badminton racket" /></label>
-          <div className="form-row">
-            <label>Sport<select required name="category">{categories.map(([category]) => <option key={category}>{category}</option>)}</select></label>
-            <label>Condition<select required name="condition"><option>New</option><option>Like New</option><option>Excellent</option><option>Good</option></select></label>
-          </div>
-          <div className="form-row">
-            <label>Brand<input required name="brand" maxLength="60" placeholder="Brand name" /></label>
-            <label>Price (PKR)<input required name="price" type="number" min="1" step="1" placeholder="0" /></label>
-          </div>
-          <label>City<input required name="location" maxLength="60" placeholder="e.g. Lahore" /></label>
-          <label>Description<textarea name="description" rows="4" maxLength="1000" placeholder="Describe the condition and included accessories." /></label>
-          <label className="photo-upload">
-            Product photos <span>Upload multiple images for your listing</span>
-            <input required name="images" type="file" accept="image/*" multiple onChange={selectPhotos} />
+          <label>
+            Product title
+            <input
+              name="title"
+              required
+              minLength={3}
+              maxLength={140}
+              placeholder="e.g. CA Plus 15000 English Willow Cricket Bat"
+            />
           </label>
-          {images.length > 0 && <div className="photo-previews" aria-label="Selected photos">{images.map((photo) => <img key={photo.url} src={photo.url} alt={photo.name} />)}</div>}
-          {notice && <p className="form-notice" role="status">{notice}</p>}
-          <button className="primary-action full-width" type="submit">Publish listing</button>
-          <p className="demo-disclaimer">Demo only: your listing is kept in this browser session and is not sent to a server.</p>
+
+          <div className="form-row">
+            <label>
+              Sport category
+              <select name="categoryId" required defaultValue={categories[0]?._id || ''}>
+                <option value="" disabled>
+                  Select sport category
+                </option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat._id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Condition grade
+              <select name="condition" required defaultValue="like_new">
+                {conditions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              Brand
+              <input name="brand" maxLength={80} placeholder="e.g. Yonex, Nike, CA, Wilson" />
+            </label>
+            <label>
+              Price (PKR)
+              <input name="price" type="number" min="0" required placeholder="e.g. 12500" />
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              Quantity
+              <input name="quantity" type="number" min="1" defaultValue="1" required />
+            </label>
+            <label>
+              Listing visibility
+              <select name="status" defaultValue="active">
+                <option value="active">Publish immediately (Active)</option>
+                <option value="draft">Save as Draft</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              City
+              <input
+                name="city"
+                required
+                defaultValue={user.location?.city || ''}
+                placeholder="e.g. Lahore, Karachi, Islamabad"
+              />
+            </label>
+            <label>
+              Area / Neighborhood (optional)
+              <input
+                name="area"
+                defaultValue={user.location?.area || ''}
+                placeholder="e.g. DHA Phase 5, Gulberg"
+              />
+            </label>
+          </div>
+
+          <label>
+            Description
+            <textarea
+              name="description"
+              required
+              rows={4}
+              maxLength={3000}
+              placeholder="Include size, weight, wear details, and any included accessories."
+            />
+          </label>
+
+          <label>
+            Product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={selectPhotos}
+            />
+          </label>
+
+          {previews.length > 0 && (
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              {previews.map((img, index) => (
+                <div key={img.url} style={{ textAlign: 'center', fontSize: '0.75rem' }}>
+                  <img
+                    src={img.url}
+                    alt={img.name}
+                    style={{
+                      width: 84,
+                      height: 84,
+                      objectFit: 'cover',
+                      borderRadius: 8,
+                      border: index === 0 ? '2px solid #0d9488' : '1px solid #d0d5dd',
+                    }}
+                  />
+                  <div>{index === 0 ? 'Primary' : `Photo ${index + 1}`}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {notice.text && (
+            <p
+              className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+              role="status"
+              style={notice.type === 'error' ? { color: '#b42318' } : undefined}
+            >
+              {notice.text}
+            </p>
+          )}
+
+          <button className="primary-action full-width" type="submit" disabled={submitting}>
+            {submitting ? 'Uploading photos & publishing...' : 'Publish listing'}
+          </button>
         </form>
       </section>
     </PageFrame>

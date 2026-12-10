@@ -1,40 +1,178 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { authApi, usersApi } from '../api'
+import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { getInitials } from '../utils/formatters'
 
-export default function ProfilePage({ profile, onSave }) {
-  const [form, setForm] = useState(profile)
-  const [saved, setSaved] = useState(false)
+export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireAuth }) {
+  const [fullName, setFullName] = useState(user?.fullName || '')
+  const [phone, setPhone] = useState(user?.phone || '')
+  const [role, setRole] = useState(user?.role || 'buyer')
+  const [city, setCity] = useState(user?.location?.city || '')
+  const [area, setArea] = useState(user?.location?.area || '')
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState({ type: '', text: '' })
 
-  const updateField = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value })
-    setSaved(false)
+  useEffect(() => {
+    if (!user) return
+    setFullName(user.fullName || '')
+    setPhone(user.phone || '')
+    setRole(user.role || 'buyer')
+    setCity(user.location?.city || '')
+    setArea(user.location?.area || '')
+  }, [user])
+
+  if (!user) {
+    return (
+      <PageFrame className="narrow-page">
+        <EmptyState
+          icon="user"
+          title="Sign in to view your profile"
+          description="Update your contact details, city, and buyer/seller account settings."
+          action={
+            <button className="primary-action page-action" onClick={onRequireAuth}>
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
   }
 
-  const submitProfile = (event) => {
+  const submitProfile = async (event) => {
     event.preventDefault()
-    onSave(form)
-    setSaved(true)
+    setSaving(true)
+    setNotice({ type: '', text: '' })
+
+    try {
+      const payload = {
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        location: { city: city.trim(), area: area.trim() },
+      }
+      if (user.role !== 'admin') {
+        payload.role = role
+      }
+
+      const res = await usersApi.updateMe(payload)
+      if (res?.data?.user) {
+        onUserUpdated(res.data.user)
+      }
+      setNotice({ type: 'success', text: 'Profile saved successfully.' })
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update profile.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleLogoutAll = async () => {
+    try {
+      await authApi.logoutAll()
+    } catch {
+      // Sign out locally even if token already expired
+    } finally {
+      onSignOut()
+    }
   }
 
   return (
     <PageFrame className="narrow-page">
-      <PageHeader eyebrow="Your account" title="Profile" description="Keep your contact and location details current for smoother marketplace handovers." />
+      <PageHeader
+        eyebrow="Your account"
+        title="Profile"
+        description="Keep your contact, location, and role settings up to date for smoother handovers."
+      />
       <section className="panel profile-panel">
-        <div className="profile-summary"><span className="profile-avatar">{form.name.split(' ').map((part) => part[0]).join('')}</span><div><h2>{form.name}</h2><p>{form.role} account · Demo profile</p></div></div>
-        <form className="listing-form" onSubmit={submitProfile}>
-          <label>Full name<input required name="name" value={form.name} onChange={updateField} /></label>
-          <label>Email address<input required type="email" name="email" value={form.email} onChange={updateField} /></label>
-          <div className="form-row">
-            <label>Account type<select name="role" value={form.role} onChange={updateField}><option>Buyer</option><option>Seller</option><option>Buyer / Seller</option></select></label>
-            <label>City<input name="city" value={form.city} onChange={updateField} placeholder="Your city" /></label>
+        <div className="profile-summary">
+          <span className="profile-avatar">{getInitials(fullName || user.fullName)}</span>
+          <div>
+            <h2>{fullName || user.fullName}</h2>
+            <p>
+              {(user.role || 'buyer').toUpperCase()} account · {user.email}
+            </p>
           </div>
-          <label>About you<textarea name="about" rows="3" maxLength="300" value={form.about} onChange={updateField} placeholder="Share a little about your sports interests." /></label>
-          <button className="primary-action full-width" type="submit">Save profile</button>
-          {saved && <p className="form-notice success-notice" role="status">Profile updated for this demo session.</p>}
+        </div>
+
+        <form className="listing-form" onSubmit={submitProfile}>
+          <label>
+            Full name
+            <input
+              required
+              minLength={2}
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+            />
+          </label>
+
+          <label>
+            Email address
+            <input type="email" value={user.email} disabled />
+          </label>
+
+          <div className="form-row">
+            <label>
+              Phone
+              <input
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+92 300 1234567"
+              />
+            </label>
+            <label>
+              Account role
+              {user.role === 'admin' ? (
+                <input value="Administrator" disabled />
+              ) : (
+                <select value={role} onChange={(event) => setRole(event.target.value)}>
+                  <option value="buyer">Buyer</option>
+                  <option value="seller">Seller</option>
+                </select>
+              )}
+            </label>
+          </div>
+
+          <div className="form-row">
+            <label>
+              City
+              <input
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                placeholder="e.g. Lahore, Karachi"
+              />
+            </label>
+            <label>
+              Area (optional)
+              <input
+                value={area}
+                onChange={(event) => setArea(event.target.value)}
+                placeholder="e.g. Gulberg, Clifton"
+              />
+            </label>
+          </div>
+
+          <button className="primary-action full-width" type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save profile'}
+          </button>
+
+          {notice.text && (
+            <p
+              className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+              role="status"
+              style={notice.type === 'error' ? { color: '#b42318' } : undefined}
+            >
+              {notice.text}
+            </p>
+          )}
         </form>
+
+        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
+          <button type="button" className="quiet-button danger-button" onClick={handleLogoutAll}>
+            Sign out of all devices
+          </button>
+        </div>
       </section>
-      <p className="demo-disclaimer">Profile edits are local only. Secure authentication and database storage will be implemented with the backend.</p>
     </PageFrame>
   )
 }

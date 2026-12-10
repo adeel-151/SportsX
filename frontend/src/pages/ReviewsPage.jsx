@@ -1,55 +1,220 @@
-import { useState } from 'react'
-import PageFrame from '../components/PageFrame'
-import PageHeader from '../components/PageHeader'
+import { useCallback, useEffect, useState } from 'react'
+import { ordersApi, reviewsApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
+import PageFrame from '../components/PageFrame'
+import PageHeader from '../components/PageHeader'
+import { formatDate } from '../utils/formatters'
 
-export default function ReviewsPage({ reviews, onAddReview }) {
-  const [notice, setNotice] = useState('')
+export default function ReviewsPage({ user, onRequireAuth }) {
+  const [completedOrders, setCompletedOrders] = useState([])
+  const [receivedReviews, setReceivedReviews] = useState([])
+  const [summary, setSummary] = useState({ ratingAvg: 0, ratingCount: 0 })
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState({ type: '', text: '' })
 
-  const submitReview = (event) => {
+  const loadData = useCallback(async () => {
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const [ordersRes, reviewsRes] = await Promise.all([
+        ordersApi.list({ status: 'completed', limit: 50 }),
+        reviewsApi.getForUser(user._id, { limit: 50 }),
+      ])
+      setCompletedOrders(ordersRes?.data?.orders || [])
+      setReceivedReviews(reviewsRes?.data?.reviews || [])
+      setSummary(reviewsRes?.data?.summary || { ratingAvg: user.ratingAvg || 0, ratingCount: user.ratingCount || 0 })
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not load reviews.' })
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  if (!user) {
+    return (
+      <PageFrame>
+        <EmptyState
+          icon="star"
+          title="Sign in to view & submit reviews"
+          description="Verified reviews unlock after completing an order on SportX."
+          action={
+            <button className="primary-action page-action" onClick={onRequireAuth}>
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  const submitReview = async (event) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    onAddReview({
-      id: Date.now(),
-      reviewer: 'You',
-      seller: formData.get('seller').trim(),
-      rating: Number(formData.get('rating')),
-      item: formData.get('item').trim(),
-      comment: formData.get('comment').trim(),
-      date: new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()),
-    })
-    event.currentTarget.reset()
-    setNotice('Your review has been added to this demo session.')
+    const orderId = String(formData.get('orderId') || '')
+    if (!orderId) {
+      setNotice({ type: 'error', text: 'Select a completed order to review.' })
+      return
+    }
+
+    setSubmitting(true)
+    setNotice({ type: '', text: '' })
+
+    try {
+      await reviewsApi.create({
+        orderId,
+        rating: Number(formData.get('rating') || 5),
+        comment: String(formData.get('comment') || '').trim(),
+      })
+      event.currentTarget.reset()
+      setNotice({ type: 'success', text: 'Verified review submitted successfully!' })
+      await loadData()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not submit review.' })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <PageFrame>
-      <PageHeader eyebrow="Community trust" title="Ratings & reviews" description="Share a fair, useful review after a completed marketplace handover." />
+      <PageHeader
+        eyebrow="Community trust"
+        title="Ratings & reviews"
+        description="Submit verified reviews tied to completed orders and view feedback you have received."
+      />
+
       <div className="review-layout">
         <section className="panel review-form-panel">
-          <div className="panel-heading"><div><h2>Leave a review</h2><p>Reviews should reflect a genuine completed transaction.</p></div></div>
-          <form className="listing-form" onSubmit={submitReview}>
-            <label>Seller name<input required name="seller" placeholder="Who did you transact with?" /></label>
-            <div className="form-row">
-              <label>Item<input required name="item" placeholder="Item name" /></label>
-              <label>Rating<select name="rating" defaultValue="5"><option value="5">5 / 5 · Excellent</option><option value="4">4 / 5 · Good</option><option value="3">3 / 5 · Okay</option><option value="2">2 / 5 · Poor</option><option value="1">1 / 5 · Very poor</option></select></label>
+          <div className="panel-heading">
+            <div>
+              <h2>Leave a verified review</h2>
+              <p>Select one of your completed orders below.</p>
             </div>
-            <label>Your review<textarea required name="comment" rows="4" maxLength="500" placeholder="Describe the communication, item condition, and handover." /></label>
-            <button className="primary-action full-width" type="submit">Submit review</button>
-            {notice && <p className="form-notice success-notice" role="status">{notice}</p>}
-          </form>
+          </div>
+
+          {completedOrders.length ? (
+            <form className="listing-form" onSubmit={submitReview}>
+              <label>
+                Completed order
+                <select name="orderId" required defaultValue={completedOrders[0]._id}>
+                  {completedOrders.map((order) => {
+                    const isBuyer = String(order.buyerId?._id || order.buyerId) === String(user._id)
+                    const other = isBuyer
+                      ? order.sellerId?.fullName || 'Seller'
+                      : order.buyerId?.fullName || 'Buyer'
+                    return (
+                      <option key={order._id} value={order._id}>
+                        {order.orderNumber} · {order.productSnapshot?.title} (with {other})
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+
+              <label>
+                Rating
+                <select name="rating" defaultValue="5">
+                  <option value="5">5 / 5 · Excellent</option>
+                  <option value="4">4 / 5 · Good</option>
+                  <option value="3">3 / 5 · Okay</option>
+                  <option value="2">2 / 5 · Poor</option>
+                  <option value="1">1 / 5 · Very poor</option>
+                </select>
+              </label>
+
+              <label>
+                Your review
+                <textarea
+                  name="comment"
+                  rows={4}
+                  maxLength={1000}
+                  placeholder="Describe the communication, item condition, and handover."
+                />
+              </label>
+
+              <button className="primary-action full-width" type="submit" disabled={submitting}>
+                {submitting ? 'Submitting...' : 'Submit verified review'}
+              </button>
+
+              {notice.text && (
+                <p
+                  className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+                  role="status"
+                  style={notice.type === 'error' ? { color: '#b42318' } : undefined}
+                >
+                  {notice.text}
+                </p>
+              )}
+            </form>
+          ) : (
+            <EmptyState
+              icon="bag"
+              title="No completed orders yet"
+              description="Once an order is marked Completed, it will appear here so you can submit a verified review."
+              action={
+                <a className="secondary-action page-action" href="#/orders">
+                  View orders
+                </a>
+              }
+            />
+          )}
         </section>
+
         <section className="panel review-list-panel">
-          <div className="panel-heading"><div><h2>Recent reviews</h2><p>Reviews from the SportX community</p></div></div>
-          {reviews.length ? <div className="review-list">{reviews.map((review) => <article className="review-card" key={review.id}>
-            <div className="review-topline"><strong>{review.reviewer}</strong><time>{review.date}</time></div>
-            <div className="review-rating" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, index) => <Icon key={index} className={index < review.rating ? 'rated' : ''} name="star" size={14} />)}</div>
-            <p>{review.comment}</p><small>{review.item} · Seller: {review.seller}</small>
-          </article>)}</div> : <EmptyState icon="star" title="No reviews yet" description="Completed transactions can be reviewed here." />}
+          <div className="panel-heading">
+            <div>
+              <h2>Reviews about you</h2>
+              <p>
+                {summary.ratingCount
+                  ? `Average ${Number(summary.ratingAvg || 0).toFixed(1)} / 5 across ${summary.ratingCount} review${summary.ratingCount === 1 ? '' : 's'}`
+                  : 'No reviews received yet'}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="admin-empty">Loading reviews...</div>
+          ) : receivedReviews.length ? (
+            <div className="review-list">
+              {receivedReviews.map((review) => (
+                <article className="review-card" key={review._id}>
+                  <div className="review-topline">
+                    <strong>{review.reviewerId?.fullName || 'SportX Member'}</strong>
+                    <time>{formatDate(review.createdAt)}</time>
+                  </div>
+                  <div className="review-rating" aria-label={`${review.rating} out of 5 stars`}>
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Icon
+                        key={index}
+                        className={index < review.rating ? 'rated' : ''}
+                        name="star"
+                        size={14}
+                      />
+                    ))}
+                  </div>
+                  {review.comment && <p>{review.comment}</p>}
+                  <small>{review.productId?.title || 'Completed SportX transaction'}</small>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon="star"
+              title="No reviews received yet"
+              description="Ratings left by buyers and sellers after completed orders will appear here."
+            />
+          )}
         </section>
       </div>
-      <p className="demo-disclaimer">Demo only: reviews are not verified or published to a live marketplace.</p>
     </PageFrame>
   )
 }
