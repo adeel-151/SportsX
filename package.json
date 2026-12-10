@@ -8,9 +8,11 @@
   "scripts": {
     "predev:frontend": "node scripts/use-rollup-wasm.cjs",
     "prebuild": "node scripts/use-rollup-wasm.cjs",
+    "dev:all": "node scripts/dev-all.cjs",
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
-    "build": "npm run build --workspace frontend"
+    "build": "npm run build --workspace frontend",
+    "test:all": "npm test --workspace backend && npm test --workspace frontend"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.70.1"
