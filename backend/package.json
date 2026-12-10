@@ -8,7 +8,9 @@
     "start": "node src/server.js",
     "test": "node --test tests/*.test.js",
     "seed:categories": "node src/seeds/categories.seed.js",
-    "seed:admin": "node src/seeds/admin.seed.js"
+    "seed:admin": "node src/seeds/admin.seed.js",
+    "seed:users": "node src/seeds/users.seed.js",
+    "seed:all": "node src/seeds/categories.seed.js && node src/seeds/users.seed.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
