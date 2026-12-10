@@ -1,18 +1,20 @@
 :root {
-  --sx-canvas: #f6f7f4;
+  --sx-canvas: #f5f8fa;
   --sx-surface: #ffffff;
-  --sx-surface-soft: #edf1e9;
-  --sx-border: #dfe5de;
-  --sx-primary: #17372e;
-  --sx-primary-deep: #112c25;
-  --sx-primary-soft: #e8eee7;
-  --sx-accent: #b88a4a;
-  --sx-accent-soft: #f2ead8;
-  --sx-ink: #172821;
-  --sx-muted: #6e7b73;
-  --sx-subtle: #8c9790;
-  --sx-danger: #ad5147;
-  --sx-success: #49724f;
+  --sx-surface-soft: #eef4f6;
+  --sx-border: #dce5ea;
+  --sx-primary: #0f8178;
+  --sx-primary-hover: #0b6b63;
+  --sx-primary-deep: #101b2b;
+  --sx-primary-soft: #e6f4f2;
+  --sx-accent: #b6e34a;
+  --sx-accent-hover: #c6ec68;
+  --sx-accent-soft: #eff8d8;
+  --sx-ink: #101b2b;
+  --sx-muted: #5b6b7c;
+  --sx-subtle: #7e8f9f;
+  --sx-danger: #c43d3d;
+  --sx-success: #0f8178;
   --sx-font-body: "DM Sans", "Segoe UI", sans-serif;
   --sx-font-display: "Manrope", "DM Sans", "Segoe UI", sans-serif;
   font-family: var(--sx-font-body);
@@ -972,3 +974,105 @@ h1, h2, h3, .brand, .product-meta strong, .modal-price, .stat-card > strong,
   .brand-logo { height: 34px; }
   .footer-brand-logo { height: 32px; }
 }
+
+/* ==========================================================================
+   SportX Unified Brand Palette (Matches Official SVG Logos)
+   Deep Navy #101B2B · Brand Teal #0F8178 · Athletic Lime #B6E34A
+   ========================================================================== */
+.app-shell { background: var(--sx-canvas); }
+
+/* Topbar & Navigation */
+.topbar { border-bottom-color: var(--sx-border); background: rgba(255, 255, 255, .97); }
+.topbar .nav-links a { color: var(--sx-muted); }
+.topbar .nav-links a::after { background: var(--sx-primary); }
+.topbar .nav-links a:hover, .topbar .nav-links a.active { color: var(--sx-primary-deep); }
+.topbar .sell-button { border-color: var(--sx-primary); background: var(--sx-primary); color: #fff; }
+.topbar .sell-button:hover { border-color: var(--sx-primary-hover); background: var(--sx-primary-hover); }
+.topbar .sign-in-button { border-color: var(--sx-border); color: var(--sx-primary-deep); }
+.topbar .sign-in-button:hover { border-color: var(--sx-primary); background: var(--sx-primary-soft); color: var(--sx-primary); }
+.topbar .profile-trigger { border-color: var(--sx-border); color: var(--sx-primary-deep); }
+.topbar .profile-trigger:hover, .topbar .profile-trigger[aria-expanded="true"] { border-color: var(--sx-primary); background: var(--sx-canvas); }
+.profile-trigger-avatar { background: var(--sx-primary-deep); color: #fff; }
+.profile-trigger-copy strong { color: var(--sx-primary-deep); }
+.profile-dropdown { border-color: var(--sx-border); box-shadow: 0 18px 42px rgba(16, 27, 43, .18); }
+.profile-dropdown-heading { background: var(--sx-primary-deep); }
+.profile-dropdown-label { color: var(--sx-accent); }
+.profile-dropdown-links a { color: var(--sx-muted); }
+.profile-dropdown-links a:hover, .profile-dropdown-links a.active { background: var(--sx-primary-soft); color: var(--sx-primary); }
+.profile-menu-badge { background: var(--sx-accent-soft); color: #36520e; }
+.mobile-nav { border-bottom-color: var(--sx-border); }
+.mobile-nav a { color: var(--sx-muted); }
+.mobile-nav a:hover { border-color: var(--sx-border); color: var(--sx-primary-deep); }
+.mobile-nav a.active { border-color: var(--sx-primary); background: var(--sx-primary); color: #fff; }
+
+/* Primary & Secondary Buttons */
+.primary-action { background: var(--sx-primary); color: #fff; }
+.primary-action:hover { background: var(--sx-primary-hover); }
+.secondary-action { border: 1px solid var(--sx-border); background: #fff; color: var(--sx-primary-deep); }
+.secondary-action:hover { border-color: var(--sx-primary); color: var(--sx-primary); }
+
+/* Hero Section */
+.home-page .hero { background: linear-gradient(135deg, #101b2b 0%, #0d2b33 58%, #0f4c52 100%); }
+.home-page .hero h1 { color: #f8fafc; }
+.home-page .hero h1 em { color: var(--sx-accent); }
+.hero-kicker { color: var(--sx-accent); }
+.hero-kicker > span { background: var(--sx-accent); }
+.home-page .hero-search button, .home-page .hero .hero-primary { background: var(--sx-accent); color: var(--sx-primary-deep); font-weight: 800; }
+.home-page .hero-search button:hover, .home-page .hero .hero-primary:hover { background: var(--sx-accent-hover); }
+.home-page .hero-secondary { border-color: rgba(255, 255, 255, .42); color: #f8fafc; }
+.home-page .hero-secondary:hover { border-color: var(--sx-accent); color: var(--sx-accent); }
+
+/* Section Headings & Accents */
+.home-section-heading h2 em,
+.seller-promo-copy h2 em,
+.safety-copy h2 em,
+.closing-cta h2 em { color: var(--sx-primary); }
+.seller-promo .hero-primary { background: var(--sx-primary); color: #fff; }
+.seller-promo .hero-primary:hover { background: var(--sx-primary-hover); }
+.seller-check { color: var(--sx-primary); }
+
+/* Dark Catalog Band */
+.home-page .catalog {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(15, 129, 120, .28), transparent 36%),
+    linear-gradient(135deg, #101b2b 0%, #0c1724 72%);
+  color: #f4f7fa;
+}
+.home-page .catalog::before { background: var(--sx-accent); }
+.home-page .catalog .catalog-heading .eyebrow { color: var(--sx-accent); }
+.home-page .catalog .catalog-heading h2 { color: #f8fafc; }
+.home-page .catalog .sort-control select { border-color: rgba(255, 255, 255, .18); background: #17273c; color: #f8fafc; }
+.home-page .catalog .sport-chips button:hover,
+.home-page .catalog .sport-chips button.selected { border-color: var(--sx-accent); background: var(--sx-accent); color: var(--sx-primary-deep); }
+.home-page .catalog .filter-toolbar select,
+.home-page .catalog .filter-toolbar input { border-color: rgba(255, 255, 255, .16); background: #152336; color: #f8fafc; }
+.home-page .catalog .catalog-result-row .result-count strong,
+.home-page .catalog .catalog-result-row .clear-filters { color: var(--sx-accent); }
+.home-page .catalog .product-card { background: #ffffff; }
+.home-page .catalog .product-name { color: var(--sx-primary-deep); }
+.home-page .catalog .product-meta strong { color: var(--sx-primary); }
+.home-page .catalog .condition { background: rgba(255, 255, 255, .94); color: var(--sx-primary-deep); }
+.home-page .catalog .wishlist-button { background: rgba(255, 255, 255, .95); color: var(--sx-primary-deep); }
+.home-page .catalog .wishlist-button:hover { background: var(--sx-accent); color: var(--sx-primary-deep); }
+.home-page .catalog .wishlist-button.saved { color: var(--sx-danger); }
+
+/* How It Works & Footer */
+.home-page .how-it-works { background: var(--sx-primary-deep); }
+.home-page .how-it-works .eyebrow { color: var(--sx-accent); }
+.step-number, .step-link b { color: var(--sx-accent); }
+.site-footer { background: var(--sx-primary-deep); }
+.footer-brand-block > p { color: #b7c4d3; }
+.footer-location { color: var(--sx-accent); }
+.footer-link-group a:hover, .footer-bottom a:hover { color: var(--sx-accent); }
+
+/* Forms, Tables, Pills & Focus */
+.listing-form input:focus,
+.listing-form select:focus,
+.listing-form textarea:focus { border-color: var(--sx-primary); box-shadow: 0 0 0 3px rgba(15, 129, 120, .15); }
+.status-pill.active, .status-pill.completed, .status-pill.confirmed { background: var(--sx-primary-soft); color: var(--sx-primary); }
+.status-pill.pending, .status-pill.reserved, .status-pill.open { background: var(--sx-accent-soft); color: #3d5b10; }
+.status-pill.flagged, .status-pill.removed, .status-pill.cancelled, .status-pill.suspended { background: #fdecec; color: var(--sx-danger); }
+.info-banner { border-color: #c8e5e2; background: var(--sx-primary-soft); color: var(--sx-primary-deep); }
+.star-inline, .review-rating svg.rated { color: #eab308; fill: currentColor; stroke: currentColor; }
+:focus-visible { outline: 2px solid var(--sx-primary); outline-offset: 3px; }
+::selection { background: var(--sx-accent-soft); color: var(--sx-primary-deep); }
