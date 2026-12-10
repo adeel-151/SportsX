@@ -1,0 +1,477 @@
+import mongoose from 'mongoose'
+import { Category, Product, UserInteraction } from '../models/index.js'
+import { saveProductImages } from '../services/storage.service.js'
+import { ApiError } from '../utils/ApiError.js'
+import { asyncHandler } from '../utils/asyncHandler.js'
+import {
+  buildProductBrowseQuery,
+  PRODUCT_CONDITION_OPTIONS,
+  VALID_CONDITIONS,
+} from '../utils/productQuery.js'
+
+const SELLER_ALLOWED_CREATE_STATUSES = new Set(['draft', 'active'])
+const SELLER_ALLOWED_TRANSITION_STATUSES = new Set(['draft', 'active', 'reserved', 'sold'])
+const ADMIN_LOCKED_STATUSES = new Set(['flagged', 'removed'])
+const ALL_PRODUCT_STATUSES = new Set(['draft', 'active', 'reserved', 'sold', 'flagged', 'removed'])
+
+function normalizeImages(images) {
+  if (images === undefined) {
+    return undefined
+  }
+  if (!Array.isArray(images)) {
+    throw new ApiError(400, 'images must be an array.')
+  }
+  if (images.length > 6) {
+    throw new ApiError(400, 'A product listing can have at most 6 images.')
+  }
+
+  const normalized = images.map((img, index) => {
+    if (!img || typeof img !== 'object' || !img.url || typeof img.url !== 'string') {
+      throw new ApiError(400, `Image at index ${index} must include a valid url.`)
+    }
+    return {
+      url: img.url.trim(),
+      publicId: img.publicId ? String(img.publicId).trim() : '',
+      isPrimary: Boolean(img.isPrimary),
+    }
+  })
+
+  if (normalized.length > 0 && !normalized.some((img) => img.isPrimary)) {
+    normalized[0].isPrimary = true
+  }
+
+  return normalized
+}
+
+function normalizeLocation(location) {
+  if (!location || typeof location !== 'object') {
+    return undefined
+  }
+  return {
+    city: location.city !== undefined ? String(location.city).trim() : '',
+    area: location.area !== undefined ? String(location.area).trim() : '',
+  }
+}
+
+function normalizeAiMetadata(aiMetadata) {
+  if (!aiMetadata || typeof aiMetadata !== 'object') {
+    return undefined
+  }
+  const result = {}
+  if (aiMetadata.suggestedCategory !== undefined) {
+    result.suggestedCategory = String(aiMetadata.suggestedCategory).trim()
+  }
+  if (aiMetadata.classificationConfidence !== undefined && aiMetadata.classificationConfidence !== null) {
+    const conf = Number(aiMetadata.classificationConfidence)
+    if (Number.isFinite(conf) && conf >= 0 && conf <= 1) {
+      result.classificationConfidence = conf
+    }
+  }
+  if (aiMetadata.estimatedPriceMin !== undefined && aiMetadata.estimatedPriceMin !== null) {
+    const min = Number(aiMetadata.estimatedPriceMin)
+    if (Number.isFinite(min) && min >= 0) {
+      result.estimatedPriceMin = min
+    }
+  }
+  if (aiMetadata.estimatedPriceMax !== undefined && aiMetadata.estimatedPriceMax !== null) {
+    const max = Number(aiMetadata.estimatedPriceMax)
+    if (Number.isFinite(max) && max >= 0) {
+      result.estimatedPriceMax = max
+    }
+  }
+  return result
+}
+
+function assertOwnershipOrAdmin(product, user) {
+  const isOwner = product.sellerId.toString() === user._id.toString()
+  const isAdmin = user.role === 'admin'
+  if (!isOwner && !isAdmin) {
+    throw new ApiError(403, 'You do not have permission to modify this product listing.')
+  }
+}
+
+export const getProductConditions = asyncHandler(async (_req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      conditions: PRODUCT_CONDITION_OPTIONS,
+    },
+  })
+})
+
+export const uploadProductImages = asyncHandler(async (req, res) => {
+  if (!req.files || req.files.length === 0) {
+    throw new ApiError(400, 'Please upload at least one image under the "images" field.')
+  }
+
+  const host = req.get('host')
+  const baseUrl = host ? `${req.protocol}://${host}` : ''
+  const images = await saveProductImages(req.files, baseUrl)
+
+  res.status(201).json({
+    success: true,
+    message: `${images.length} image(s) uploaded successfully.`,
+    data: { images },
+  })
+})
+
+export const listProducts = asyncHandler(async (req, res) => {
+  const { filter, projection, sort, page, limit, skip, searchText } = buildProductBrowseQuery(req.query)
+
+  const [products, total] = await Promise.all([
+    Product.find(filter, projection)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .populate('categoryId', 'name slug icon')
+      .populate('sellerId', 'fullName avatarUrl location ratingAvg ratingCount'),
+    Product.countDocuments(filter),
+  ])
+
+  // Non-blocking AI search interaction logging
+  if (searchText) {
+    UserInteraction.create({
+      userId: req.user?._id || null,
+      categorySlug: filter.categorySlug || '',
+      eventType: 'search',
+      searchQuery: searchText.slice(0, 200),
+      weight: 2,
+    }).catch(() => {})
+  }
+
+  const totalPages = Math.ceil(total / limit) || 1
+
+  res.status(200).json({
+    success: true,
+    data: {
+      products,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    },
+  })
+})
+
+export const getMyListings = asyncHandler(async (req, res) => {
+  const filter = { sellerId: req.user._id }
+
+  if (req.query.status) {
+    const requestedStatus = String(req.query.status).trim().toLowerCase()
+    if (!ALL_PRODUCT_STATUSES.has(requestedStatus)) {
+      throw new ApiError(400, `Invalid status filter: ${requestedStatus}`)
+    }
+    filter.status = requestedStatus
+  }
+
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 12))
+  const skip = (page - 1) * limit
+
+  const [products, total] = await Promise.all([
+    Product.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('categoryId', 'name slug icon'),
+    Product.countDocuments(filter),
+  ])
+
+  const totalPages = Math.ceil(total / limit) || 1
+
+  res.status(200).json({
+    success: true,
+    data: {
+      products,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    },
+  })
+})
+
+export const getProductById = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+
+  const product = await Product.findById(id)
+    .populate('categoryId', 'name slug icon')
+    .populate('sellerId', 'fullName avatarUrl location ratingAvg ratingCount createdAt')
+
+  if (!product) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  const sellerObjectId = product.sellerId?._id?.toString() || product.sellerId?.toString()
+  const isOwner = req.user && sellerObjectId === req.user._id.toString()
+  const isAdmin = req.user?.role === 'admin'
+
+  if (!['active', 'reserved', 'sold'].includes(product.status) && !isOwner && !isAdmin) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  // Increment view count and log AI view interaction for non-owner viewers
+  if (product.status === 'active' && !isOwner) {
+    Product.updateOne({ _id: product._id }, { $inc: { viewsCount: 1 } }).catch(() => {})
+    UserInteraction.create({
+      userId: req.user?._id || null,
+      productId: product._id,
+      categorySlug: product.categorySlug,
+      eventType: 'view',
+      weight: 1,
+    }).catch(() => {})
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { product },
+  })
+})
+
+export const createProduct = asyncHandler(async (req, res) => {
+  const {
+    categoryId,
+    title,
+    description,
+    brand = '',
+    price,
+    condition,
+    quantity = 1,
+    location,
+    images = [],
+    status = 'active',
+    aiMetadata,
+  } = req.body || {}
+
+  if (!categoryId || !title || !description || price === undefined || !condition) {
+    throw new ApiError(400, 'categoryId, title, description, price, and condition are required.')
+  }
+
+  if (!mongoose.isValidObjectId(categoryId)) {
+    throw new ApiError(400, 'Invalid categoryId.')
+  }
+
+  if (!VALID_CONDITIONS.includes(condition)) {
+    throw new ApiError(400, `Condition must be one of: ${VALID_CONDITIONS.join(', ')}.`)
+  }
+
+  const numericPrice = Number(price)
+  if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+    throw new ApiError(400, 'Price must be a non-negative number.')
+  }
+
+  const numericQuantity = Number(quantity)
+  if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
+    throw new ApiError(400, 'Quantity must be a non-negative whole number.')
+  }
+
+  if (!SELLER_ALLOWED_CREATE_STATUSES.has(status)) {
+    throw new ApiError(400, 'Initial listing status must be either "active" or "draft".')
+  }
+
+  const category = await Category.findOne({ _id: categoryId, isActive: true })
+  if (!category) {
+    throw new ApiError(404, 'Selected sport category was not found or is inactive.')
+  }
+
+  const normalizedImages = normalizeImages(images) || []
+  const resolvedLocation = normalizeLocation(location) || {
+    city: req.user.location?.city || '',
+    area: req.user.location?.area || '',
+  }
+
+  const product = await Product.create({
+    sellerId: req.user._id,
+    categoryId: category._id,
+    categorySlug: category.slug,
+    title: String(title).trim(),
+    description: String(description).trim(),
+    brand: String(brand || '').trim(),
+    price: numericPrice,
+    condition,
+    quantity: numericQuantity,
+    location: resolvedLocation,
+    images: normalizedImages,
+    status,
+    aiMetadata: normalizeAiMetadata(aiMetadata),
+  })
+
+  await product.populate('categoryId', 'name slug icon')
+
+  res.status(201).json({
+    success: true,
+    message: 'Product listing created successfully.',
+    data: { product },
+  })
+})
+
+export const updateProduct = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+
+  const product = await Product.findById(id)
+  if (!product) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  assertOwnershipOrAdmin(product, req.user)
+
+  if (product.status === 'removed' && req.user.role !== 'admin') {
+    throw new ApiError(400, 'Removed listings cannot be edited.')
+  }
+
+  const {
+    categoryId,
+    title,
+    description,
+    brand,
+    price,
+    condition,
+    quantity,
+    location,
+    images,
+    aiMetadata,
+  } = req.body || {}
+
+  if (categoryId !== undefined) {
+    if (!mongoose.isValidObjectId(categoryId)) {
+      throw new ApiError(400, 'Invalid categoryId.')
+    }
+    const category = await Category.findOne({ _id: categoryId, isActive: true })
+    if (!category) {
+      throw new ApiError(404, 'Selected sport category was not found or is inactive.')
+    }
+    product.categoryId = category._id
+    product.categorySlug = category.slug
+  }
+
+  if (title !== undefined) {
+    product.title = String(title).trim()
+  }
+  if (description !== undefined) {
+    product.description = String(description).trim()
+  }
+  if (brand !== undefined) {
+    product.brand = String(brand).trim()
+  }
+  if (price !== undefined) {
+    const numericPrice = Number(price)
+    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+      throw new ApiError(400, 'Price must be a non-negative number.')
+    }
+    product.price = numericPrice
+  }
+  if (condition !== undefined) {
+    if (!VALID_CONDITIONS.includes(condition)) {
+      throw new ApiError(400, `Condition must be one of: ${VALID_CONDITIONS.join(', ')}.`)
+    }
+    product.condition = condition
+  }
+  if (quantity !== undefined) {
+    const numericQuantity = Number(quantity)
+    if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
+      throw new ApiError(400, 'Quantity must be a non-negative whole number.')
+    }
+    product.quantity = numericQuantity
+  }
+  if (location !== undefined) {
+    const resolvedLocation = normalizeLocation(location)
+    if (resolvedLocation) {
+      product.location = resolvedLocation
+    }
+  }
+  if (images !== undefined) {
+    product.images = normalizeImages(images)
+  }
+  if (aiMetadata !== undefined) {
+    const resolvedAi = normalizeAiMetadata(aiMetadata)
+    if (resolvedAi) {
+      product.aiMetadata = { ...product.aiMetadata?.toObject?.(), ...resolvedAi }
+    }
+  }
+
+  await product.save()
+  await product.populate('categoryId', 'name slug icon')
+
+  res.status(200).json({
+    success: true,
+    message: 'Product listing updated successfully.',
+    data: { product },
+  })
+})
+
+export const updateProductStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  const { status } = req.body || {}
+
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+  if (!status || !ALL_PRODUCT_STATUSES.has(status)) {
+    throw new ApiError(400, 'A valid product status is required.')
+  }
+
+  const product = await Product.findById(id)
+  if (!product) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  assertOwnershipOrAdmin(product, req.user)
+
+  if (req.user.role !== 'admin') {
+    if (ADMIN_LOCKED_STATUSES.has(product.status)) {
+      throw new ApiError(
+        403,
+        `Listing is currently "${product.status}" by moderation and cannot be changed by the seller.`,
+      )
+    }
+    if (!SELLER_ALLOWED_TRANSITION_STATUSES.has(status)) {
+      throw new ApiError(400, 'Sellers can only set status to draft, active, reserved, or sold.')
+    }
+  }
+
+  product.status = status
+  await product.save()
+
+  res.status(200).json({
+    success: true,
+    message: `Product status updated to "${status}".`,
+    data: { product },
+  })
+})
+
+export const deleteProduct = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+
+  const product = await Product.findById(id)
+  if (!product) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  assertOwnershipOrAdmin(product, req.user)
+
+  product.status = 'removed'
+  await product.save()
+
+  res.status(200).json({
+    success: true,
+    message: 'Product listing removed successfully.',
+    data: { productId: product._id, status: product.status },
+  })
+})

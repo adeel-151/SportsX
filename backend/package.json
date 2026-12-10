@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "seed:categories": "node src/seeds/categories.seed.js",
+    "seed:admin": "node src/seeds/admin.seed.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -14,6 +17,7 @@
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.19.1"
+    "mongoose": "^8.19.1",
+    "multer": "^2.5.0"
   }
 }
