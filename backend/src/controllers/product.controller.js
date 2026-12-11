@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
-import { Category, Product, UserInteraction } from '../models/index.js'
-import { saveProductImages } from '../services/storage.service.js'
+import { Category, Order, Product, UserInteraction } from '../models/index.js'
+import { deleteStoredImage, sanitizeProductImages, saveProductImages } from '../services/storage.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import {
@@ -8,13 +8,57 @@ import {
   PRODUCT_CONDITION_OPTIONS,
   VALID_CONDITIONS,
 } from '../utils/productQuery.js'
+import {
+  MAX_PRODUCT_PRICE,
+  MAX_PRODUCT_QUANTITY,
+  optionalString,
+  requireString,
+  validateSafeMediaUrl,
+} from '../utils/validators.js'
 
 const SELLER_ALLOWED_CREATE_STATUSES = new Set(['draft', 'active'])
 const SELLER_ALLOWED_TRANSITION_STATUSES = new Set(['draft', 'active', 'reserved', 'sold'])
 const ADMIN_LOCKED_STATUSES = new Set(['flagged', 'removed'])
 const ALL_PRODUCT_STATUSES = new Set(['draft', 'active', 'reserved', 'sold', 'flagged', 'removed'])
 
-function normalizeImages(images) {
+async function deleteUnreferencedImages(productId, images, retainedImages = []) {
+  const retainedPublicIds = new Set(retainedImages.map((image) => image.publicId).filter(Boolean))
+  const candidates = images.filter((image) => image.publicId && !retainedPublicIds.has(image.publicId))
+  if (candidates.length === 0) {
+    return
+  }
+
+  const candidateIds = candidates.map((image) => image.publicId)
+  const candidateUrls = candidates.map((image) => image.url)
+  const [products, orders] = await Promise.all([
+    Product.find({
+      _id: { $ne: productId },
+      status: { $ne: 'removed' },
+      'images.publicId': { $in: candidateIds },
+    })
+      .select('images.publicId')
+      .lean(),
+    Order.find({ 'productSnapshot.imageUrl': { $in: candidateUrls } })
+      .select('productSnapshot.imageUrl')
+      .lean(),
+  ])
+  const referencedPublicIds = new Set(
+    products.flatMap((product) => (product.images || []).map((image) => image.publicId)),
+  )
+  const referencedUrls = new Set(orders.map((order) => order.productSnapshot.imageUrl))
+
+  await Promise.all(
+    candidates
+      .filter(
+        (image) => !referencedPublicIds.has(image.publicId) && !referencedUrls.has(image.url),
+      )
+      .map((image) => deleteStoredImage(image.publicId)),
+  )
+}
+
+const PUBLIC_ID_REGEX = /^products\/prod_\d+_([a-f0-9]+)\.(?:jpg|png|webp)$/
+
+function normalizeImages(images, user) {
   if (images === undefined) {
     return undefined
   }
@@ -29,9 +73,30 @@ function normalizeImages(images) {
     if (!img || typeof img !== 'object' || !img.url || typeof img.url !== 'string') {
       throw new ApiError(400, `Image at index ${index} must include a valid url.`)
     }
+    const safeUrl = validateSafeMediaUrl(img.url, `images[${index}].url`)
+    let safePublicId = ''
+    if (img.publicId !== undefined && img.publicId !== null && img.publicId !== '') {
+      if (typeof img.publicId !== 'string') {
+        throw new ApiError(400, `images[${index}].publicId must be a string.`)
+      }
+      const trimmedPubId = img.publicId.trim()
+      const match = trimmedPubId.match(PUBLIC_ID_REGEX)
+      if (!match) {
+        throw new ApiError(400, `images[${index}].publicId is invalid.`)
+      }
+      const hexToken = match[1]
+      if (hexToken.length === 36 && user && user.role !== 'admin') {
+        const uploadedOwnerHex = hexToken.slice(0, 24)
+        if (uploadedOwnerHex !== user._id.toString().toLowerCase()) {
+          throw new ApiError(403, 'You cannot attach an uploaded image belonging to another seller.')
+        }
+      }
+      safePublicId = trimmedPubId
+    }
+
     return {
-      url: img.url.trim(),
-      publicId: img.publicId ? String(img.publicId).trim() : '',
+      url: safeUrl,
+      publicId: safePublicId,
       isPrimary: Boolean(img.isPrimary),
     }
   })
@@ -44,12 +109,15 @@ function normalizeImages(images) {
 }
 
 function normalizeLocation(location) {
-  if (!location || typeof location !== 'object') {
+  if (location === undefined || location === null) {
     return undefined
   }
+  if (typeof location !== 'object' || Array.isArray(location)) {
+    throw new ApiError(400, 'location must be an object.')
+  }
   return {
-    city: location.city !== undefined ? String(location.city).trim() : '',
-    area: location.area !== undefined ? String(location.area).trim() : '',
+    city: location.city !== undefined ? optionalString(location.city, 'city', { max: 80 }) : '',
+    area: location.area !== undefined ? optionalString(location.area, 'area', { max: 120 }) : '',
   }
 }
 
@@ -106,7 +174,8 @@ export const uploadProductImages = asyncHandler(async (req, res) => {
 
   const host = req.get('host')
   const baseUrl = host ? `${req.protocol}://${host}` : ''
-  const images = await saveProductImages(req.files, baseUrl)
+  const sanitizedFiles = await sanitizeProductImages(req.files)
+  const images = await saveProductImages(sanitizedFiles, baseUrl, req.user._id.toString())
 
   res.status(201).json({
     success: true,
@@ -266,18 +335,30 @@ export const createProduct = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Condition must be one of: ${VALID_CONDITIONS.join(', ')}.`)
   }
 
+  const validTitle = requireString(title, 'title', { min: 3, max: 140 })
+  const validDescription = requireString(description, 'description', {
+    min: 3,
+    max: 3000,
+    allowHtml: true,
+  })
+  const validBrand = optionalString(brand, 'brand', { max: 80 }) ?? ''
+
   const numericPrice = Number(price)
-  if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-    throw new ApiError(400, 'Price must be a non-negative number.')
+  if (typeof price === 'boolean' || !Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > MAX_PRODUCT_PRICE) {
+    throw new ApiError(400, `Price must be between 0 and ${MAX_PRODUCT_PRICE} PKR.`)
   }
 
   const numericQuantity = Number(quantity)
-  if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
-    throw new ApiError(400, 'Quantity must be a non-negative whole number.')
+  if (typeof quantity === 'boolean' || !Number.isInteger(numericQuantity) || numericQuantity < 0 || numericQuantity > MAX_PRODUCT_QUANTITY) {
+    throw new ApiError(400, `Quantity must be a whole number between 0 and ${MAX_PRODUCT_QUANTITY}.`)
   }
 
   if (!SELLER_ALLOWED_CREATE_STATUSES.has(status)) {
     throw new ApiError(400, 'Initial listing status must be either "active" or "draft".')
+  }
+
+  if (status === 'active' && numericQuantity < 1) {
+    throw new ApiError(400, 'Active product listings must have a quantity of at least 1.')
   }
 
   const category = await Category.findOne({ _id: categoryId, isActive: true })
@@ -285,7 +366,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Selected sport category was not found or is inactive.')
   }
 
-  const normalizedImages = normalizeImages(images) || []
+  const normalizedImages = normalizeImages(images, req.user) || []
   const resolvedLocation = normalizeLocation(location) || {
     city: req.user.location?.city || '',
     area: req.user.location?.area || '',
@@ -295,9 +376,9 @@ export const createProduct = asyncHandler(async (req, res) => {
     sellerId: req.user._id,
     categoryId: category._id,
     categorySlug: category.slug,
-    title: String(title).trim(),
-    description: String(description).trim(),
-    brand: String(brand || '').trim(),
+    title: validTitle,
+    description: validDescription,
+    brand: validBrand,
     price: numericPrice,
     condition,
     quantity: numericQuantity,
@@ -345,6 +426,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
     images,
     aiMetadata,
   } = req.body || {}
+  const previousImages = images === undefined ? [] : product.images.map((image) => image.toObject())
 
   if (categoryId !== undefined) {
     if (!mongoose.isValidObjectId(categoryId)) {
@@ -359,18 +441,18 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
 
   if (title !== undefined) {
-    product.title = String(title).trim()
+    product.title = requireString(title, 'title', { min: 3, max: 140 })
   }
   if (description !== undefined) {
-    product.description = String(description).trim()
+    product.description = requireString(description, 'description', { min: 3, max: 3000, allowHtml: true })
   }
   if (brand !== undefined) {
-    product.brand = String(brand).trim()
+    product.brand = optionalString(brand, 'brand', { max: 80 })
   }
   if (price !== undefined) {
     const numericPrice = Number(price)
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-      throw new ApiError(400, 'Price must be a non-negative number.')
+    if (typeof price === 'boolean' || !Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > MAX_PRODUCT_PRICE) {
+      throw new ApiError(400, `Price must be between 0 and ${MAX_PRODUCT_PRICE} PKR.`)
     }
     product.price = numericPrice
   }
@@ -382,8 +464,11 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
   if (quantity !== undefined) {
     const numericQuantity = Number(quantity)
-    if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
-      throw new ApiError(400, 'Quantity must be a non-negative whole number.')
+    if (typeof quantity === 'boolean' || !Number.isInteger(numericQuantity) || numericQuantity < 0 || numericQuantity > MAX_PRODUCT_QUANTITY) {
+      throw new ApiError(400, `Quantity must be a whole number between 0 and ${MAX_PRODUCT_QUANTITY}.`)
+    }
+    if (product.status === 'active' && numericQuantity < 1) {
+      throw new ApiError(400, 'Active listings must keep a quantity of at least 1.')
     }
     product.quantity = numericQuantity
   }
@@ -394,7 +479,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
     }
   }
   if (images !== undefined) {
-    product.images = normalizeImages(images)
+    product.images = normalizeImages(images, req.user)
   }
   if (aiMetadata !== undefined) {
     const resolvedAi = normalizeAiMetadata(aiMetadata)
@@ -404,6 +489,9 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
 
   await product.save()
+  if (images !== undefined) {
+    await deleteUnreferencedImages(product._id, previousImages, product.images)
+  }
   await product.populate('categoryId', 'name slug icon')
 
   res.status(200).json({
@@ -443,6 +531,10 @@ export const updateProductStatus = asyncHandler(async (req, res) => {
     }
   }
 
+  if (status === 'active' && product.quantity < 1) {
+    throw new ApiError(400, 'Cannot activate a listing with 0 quantity. Update quantity first.')
+  }
+
   product.status = status
   await product.save()
 
@@ -466,8 +558,10 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
   assertOwnershipOrAdmin(product, req.user)
 
+  const previousImages = product.images.map((image) => image.toObject())
   product.status = 'removed'
   await product.save()
+  await deleteUnreferencedImages(product._id, previousImages)
 
   res.status(200).json({
     success: true,

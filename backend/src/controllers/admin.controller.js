@@ -105,7 +105,7 @@ export const updateUserAccountStatus = asyncHandler(async (req, res) => {
       ? { $set: { accountStatus }, $inc: { tokenVersion: 1 } }
       : { $set: { accountStatus } }
 
-  const user = await User.findByIdAndUpdate(id, updateOp, { new: true })
+  const user = await User.findByIdAndUpdate(id, updateOp, { returnDocument: 'after' })
   if (!user) {
     throw new ApiError(404, 'User not found.')
   }
@@ -134,7 +134,7 @@ export const updateUserRole = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     id,
     { $set: { role }, $inc: { tokenVersion: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   )
   if (!user) {
     throw new ApiError(404, 'User not found.')
@@ -203,7 +203,7 @@ export const moderateListing = asyncHandler(async (req, res) => {
   const product = await Product.findByIdAndUpdate(
     id,
     { $set: { status } },
-    { new: true },
+    { returnDocument: 'after' },
   )
 
   if (!product) {
@@ -278,6 +278,13 @@ export const resolveReport = asyncHandler(async (req, res) => {
   const report = await Report.findById(id)
   if (!report) {
     throw new ApiError(404, 'Report not found.')
+  }
+
+  if ((action === 'flag_product' || action === 'remove_product') && report.targetType !== 'product') {
+    throw new ApiError(400, `Action "${action}" can only be applied to product reports.`)
+  }
+  if (action === 'suspend_user' && report.targetType !== 'user') {
+    throw new ApiError(400, 'Action "suspend_user" can only be applied to user reports.')
   }
 
   // Optional one-step enforcement action on the reported target

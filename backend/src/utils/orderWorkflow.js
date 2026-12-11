@@ -21,7 +21,7 @@ export function generateOrderNumber(date = new Date()) {
   const yyyy = date.getUTCFullYear()
   const mm = String(date.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(date.getUTCDate()).padStart(2, '0')
-  const rand = crypto.randomInt(1000, 10000)
+  const rand = crypto.randomInt(100000, 1000000)
   return `SX-${yyyy}${mm}${dd}-${rand}`
 }
 

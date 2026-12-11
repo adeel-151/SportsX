@@ -1,6 +1,12 @@
 import { User } from '../models/index.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
+import {
+  optionalString,
+  requireString,
+  validatePhoneInput,
+  validateSafeMediaUrl,
+} from '../utils/validators.js'
 
 export const getMyProfile = asyncHandler(async (req, res) => {
   res.status(200).json({
@@ -16,37 +22,48 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
   const updates = {}
 
   if (fullName !== undefined) {
-    const trimmed = String(fullName).trim()
-    if (trimmed.length < 2) {
-      throw new ApiError(400, 'Full name must be at least 2 characters.')
-    }
-    updates.fullName = trimmed
+    updates.fullName = requireString(fullName, 'fullName', { min: 2, max: 100 })
   }
 
   if (phone !== undefined) {
-    updates.phone = String(phone).trim()
+    updates.phone = validatePhoneInput(phone)
   }
 
   if (avatarUrl !== undefined) {
-    updates.avatarUrl = String(avatarUrl).trim()
+    updates.avatarUrl = validateSafeMediaUrl(avatarUrl, 'avatarUrl', { allowEmpty: true })
   }
 
-  if (location !== undefined && typeof location === 'object' && location !== null) {
+  if (location !== undefined) {
+    if (location === null || typeof location !== 'object' || Array.isArray(location)) {
+      throw new ApiError(400, 'location must be an object.')
+    }
     updates.location = {
-      city: location.city !== undefined ? String(location.city).trim() : req.user.location?.city || '',
-      area: location.area !== undefined ? String(location.area).trim() : req.user.location?.area || '',
+      city:
+        location.city !== undefined
+          ? optionalString(location.city, 'city', { max: 80 })
+          : req.user.location?.city || '',
+      area:
+        location.area !== undefined
+          ? optionalString(location.area, 'area', { max: 120 })
+          : req.user.location?.area || '',
     }
   }
 
-  if (role !== undefined && req.user.role !== 'admin') {
-    if (!['buyer', 'seller'].includes(role)) {
-      throw new ApiError(400, 'Role can only be switched between "buyer" and "seller".')
+  if (role !== undefined) {
+    if (req.user.role === 'admin') {
+      if (role !== 'admin') {
+        throw new ApiError(400, 'Administrators cannot change their own role via profile settings.')
+      }
+    } else {
+      if (typeof role !== 'string' || !['buyer', 'seller'].includes(role)) {
+        throw new ApiError(400, 'Role can only be switched between "buyer" and "seller".')
+      }
+      updates.role = role
     }
-    updates.role = role
   }
 
   const updatedUser = await User.findByIdAndUpdate(req.user._id, updates, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   })
 

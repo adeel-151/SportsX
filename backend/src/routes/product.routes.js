@@ -11,9 +11,17 @@ import {
   uploadProductImages,
 } from '../controllers/product.controller.js'
 import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.middleware.js'
+import { createRateLimiter } from '../middleware/rateLimit.middleware.js'
 import { uploadProductImagesMiddleware } from '../middleware/upload.middleware.js'
 
 const router = Router()
+
+const uploadLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 30,
+  keyPrefix: 'products:upload',
+  message: 'Too many image upload requests. Please try again shortly.',
+})
 
 // Static / utility routes must be defined before "/:id"
 router.get('/conditions', getProductConditions)
@@ -22,6 +30,7 @@ router.post(
   '/upload-images',
   requireAuth,
   requireRole('seller', 'admin'),
+  uploadLimiter,
   uploadProductImagesMiddleware,
   uploadProductImages,
 )

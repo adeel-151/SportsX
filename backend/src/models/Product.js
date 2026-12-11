@@ -60,6 +60,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Price is required'],
       min: [0, 'Price cannot be negative'],
+      max: [100_000_000, 'Price cannot exceed 100,000,000 PKR'],
     },
     condition: {
       type: String,
@@ -70,6 +71,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       default: 1,
       min: [0, 'Quantity cannot be negative'],
+      max: [10_000, 'Quantity cannot exceed 10,000'],
     },
     location: {
       city: { type: String, trim: true, maxlength: 80, default: '' },
