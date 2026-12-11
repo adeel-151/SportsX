@@ -22,12 +22,16 @@
 
 The latest rerun on 11 December passed **49/49 backend cases across 11 suites** and **4/4 frontend cases across 1 suite**. The production frontend build succeeded and `npm audit` found no vulnerable dependencies. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
 
+## Current delivery scope
+
+The current v1 direction is a responsive web marketplace. The original 12-week plan also lists a React Native Android app, and the original technical specification lists AI inference; the user has deferred Android and AI inference until after web v1. The AI service currently exposes health only. The frontend visual refresh is in the local working tree and has not been deployed.
+
 ## Latest verification run — 11 December 2026
 
 | Check | Result |
 |---|---|
 | `npm run test:all` | PASS — backend 49/49 across 11 suites; frontend 4/4 across 1 suite |
-| `npm run build` | PASS — Vite production build; 49 modules transformed |
+| `npm run build` | PASS — Vite production build; latest local redesign build transformed 55 modules |
 | `npm audit` | PASS — 0 vulnerabilities |
 | `npm run lint --workspace frontend` | PASS with 12 `react(set-state-in-effect)` warnings |
 | Browser E2E | NOT CONFIGURED — no E2E script or Playwright/Cypress config found |

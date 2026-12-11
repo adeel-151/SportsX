@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SportX Project Manager Report</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm 14mm 17mm;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #17263b;
+      font: 9.5pt/1.45 Arial, Helvetica, sans-serif;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: 30pt; line-height: 1.08; margin-bottom: 12px; }
+    h2 {
+      color: #102338;
+      font-size: 19pt;
+      line-height: 1.15;
+      margin: 0 0 12px;
+      padding-bottom: 7px;
+      border-bottom: 3px solid #b5e43a;
+    }
+    h3 { color: #137e78; font-size: 12pt; margin: 17px 0 7px; }
+    p { margin-bottom: 8px; }
+    ul, ol { margin: 5px 0 10px 20px; padding: 0; }
+    li { margin: 3px 0; }
+    a { color: #137e78; }
+    .cover {
+      min-height: 260mm;
+      color: #fff;
+      background: #102338;
+      padding: 22mm 18mm;
+      position: relative;
+      page-break-after: always;
+    }
+    .brand { color: #b5e43a; font-weight: 800; letter-spacing: 3px; font-size: 14pt; }
+    .cover h1 { margin-top: 45mm; max-width: 150mm; }
+    .cover .subtitle { color: #cbd6df; font-size: 15pt; max-width: 145mm; }
+    .cover .accent { color: #b5e43a; }
+    .cover-meta { margin-top: 22mm; color: #d7e0e8; font-size: 10pt; }
+    .cover-note {
+      position: absolute;
+      left: 18mm;
+      right: 18mm;
+      bottom: 20mm;
+      border-left: 4px solid #b5e43a;
+      padding: 10px 13px;
+      background: #1b344c;
+      color: #e7eef4;
+    }
+    .section { page-break-before: always; }
+    .intro { color: #4a5a6c; font-size: 10.5pt; }
+    .callout {
+      border-left: 4px solid #137e78;
+      padding: 10px 12px;
+      margin: 12px 0;
+      background: #eef7f5;
+    }
+    .warning {
+      border-left-color: #db8a13;
+      background: #fff6e8;
+    }
+    .good { color: #137e78; font-weight: bold; }
+    .partial { color: #9c6100; font-weight: bold; }
+    .not-done { color: #a53d3d; font-weight: bold; }
+    .metrics {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 7px;
+      margin: 12px -7px;
+    }
+    .metrics td {
+      width: 25%;
+      vertical-align: top;
+      padding: 12px;
+      background: #102338;
+      color: #fff;
+      border-radius: 5px;
+    }
+    .metrics strong { display: block; color: #b5e43a; font-size: 22pt; }
+    .metrics span { display: block; margin-top: 4px; font-size: 8.5pt; }
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 8.4pt;
+    }
+    table.data th {
+      background: #102338;
+      color: #fff;
+      text-align: left;
+      padding: 7px;
+      vertical-align: top;
+    }
+    table.data td {
+      border: 1px solid #d5dde5;
+      padding: 6px 7px;
+      vertical-align: top;
+    }
+    table.data tr:nth-child(even) td { background: #f3f6f8; }
+    tr { page-break-inside: avoid; }
+    .small { color: #5e6c7b; font-size: 8pt; }
+    .pill {
+      display: inline-block;
+      border-radius: 10px;
+      padding: 2px 7px;
+      background: #e6f4cf;
+      color: #315b15;
+      font-size: 7.5pt;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .pill.partial { background: #fff0d6; color: #895500; }
+    .pill.todo { background: #f8e3e3; color: #8c2525; }
+    .shot {
+      width: 100%;
+      max-height: 175mm;
+      object-fit: contain;
+      border: 1px solid #ccd5de;
+      background: #f5f7f8;
+    }
+    figure { margin: 10px 0; page-break-inside: avoid; }
+    figcaption { color: #566578; font-size: 8pt; margin-top: 5px; }
+    .code {
+      font: 8.5pt/1.4 Consolas, "Courier New", monospace;
+      background: #f0f3f6;
+      border: 1px solid #d5dde5;
+      padding: 9px;
+      white-space: pre-wrap;
+    }
+    .route { font-family: Consolas, "Courier New", monospace; font-size: 8pt; }
+    .nowrap { white-space: nowrap; }
+    .sources { font-size: 8.5pt; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="brand">SPORTX</div>
+    <h1>Project Status,<br><span class="accent">QA &amp; Security Report</span></h1>
+    <p class="subtitle">A manager-ready summary of working features, verification evidence, security fixes, and remaining work.</p>
+    <div class="cover-meta">
+      <p><strong>Prepared for:</strong> Project Manager</p>
+      <p><strong>Report date:</strong> 11 December 2026</p>
+      <p><strong>Environment:</strong> Local development services and user-confirmed disposable test database</p>
+      <p><strong>Current release view:</strong> Web marketplace is the v1 target; core flows are verified, but broader audit and release sign-off remain open</p>
+    </div>
+    <div class="cover-note">
+      <strong>Roman Urdu brief:</strong> Current v1 scope web marketplace hai; Android aur AI inference baad ke liye defer hain. Core flows aur 5/5 identified security findings verify hue. Latest baseline backend 49/49 aur frontend 4/4 tests hai, build pass aur dependency audit zero. Full audit abhi partial hai: browser E2E, tamam endpoint-role combinations, auth recovery requirements, approved load targets, failure-recovery tests, aur production readiness review baqi hain.
+    </div>
+  </section>
+
+  <section>
+    <h2>1. Executive summary</h2>
+    <p class="intro">SportX is a sports-equipment marketplace with a React frontend, Express/MongoDB API, and a separate FastAPI service reserved for future AI features. The evidence below distinguishes implemented and exercised flows from areas that have not yet been fully audited.</p>
+    <table class="metrics">
+      <tr>
+        <td><strong>5 / 5</strong><span>Security findings remediated and checked</span></td>
+        <td><strong>49 / 49</strong><span>Backend automated tests passing</span></td>
+        <td><strong>4 / 4</strong><span>Frontend automated tests passing</span></td>
+        <td><strong>0</strong><span>Known dependency vulnerabilities in final npm audit</span></td>
+      </tr>
+    </table>
+    <table class="data">
+      <thead><tr><th>Workstream</th><th>Current status</th><th>What the evidence means</th></tr></thead>
+      <tbody>
+        <tr><td>Marketplace and transaction features</td><td><span class="pill">Implemented / exercised</span></td><td>Buyer, seller, and admin workflows were exercised with disposable data; 84 authenticated assertions passed, alongside public API and validation checks.</td></tr>
+        <tr><td>Security remediation</td><td><span class="pill">5 of 5 addressed</span></td><td>Seed credentials, active legacy demo credentials, vulnerable dependency, image MIME spoofing, and stale/orphaned uploads were addressed and rechecked.</td></tr>
+        <tr><td>Automated regression</td><td><span class="pill">Passing</span></td><td>Latest recorded baseline: 49 backend tests and 4 frontend tests passed; the frontend production build succeeded. Lint passes with 12 React effect warnings.</td></tr>
+        <tr><td>Overall QA audit</td><td><span class="pill partial">Partial</span></td><td>Not every endpoint/role/payload combination, recovery path, or production-like workload has been tested. Do not treat test pass counts as a full product-completion percentage.</td></tr>
+        <tr><td>AI inference</td><td><span class="pill partial">Deferred from web v1</span></td><td>The AI service currently exposes health only. Recommendations, image classification, natural-language search, and price estimation are deferred until after web v1.</td></tr>
+        <tr><td>Android application</td><td><span class="pill partial">Deferred from web v1</span></td><td>The earlier 12-week plan includes React Native Android, but no Android project is present in the repository. The current delivery target is web-only.</td></tr>
+        <tr><td>Premium frontend refresh</td><td><span class="pill partial">In progress locally</span></td><td>Local sports imagery and visual updates are in the frontend working tree; these changes have not yet been pushed or deployed.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warning"><strong>Scope note:</strong> The source PDFs describe broader historical targets: the 12-week plan includes Android and AI, while the 14-week technical specification focuses on web and AI. The current v1 direction is web-only; Android and AI inference are deferred. The five identified security findings are 5/5 closed. Automated tests are a regression baseline, not a measure of overall feature completion.</div>
+    <p><strong>Recommendation:</strong> Not ready for production sign-off until the remaining QA/reliability work is completed.</p>
+  </section>
+
+  <section class="section">
+    <h2>2. Product features: what they do and how they work</h2>
+    <p class="intro">The table describes user-facing capability and the main application flow. “Exercised” means representative live or automated checks passed; it does not mean every edge case or role permutation has been exhausted.</p>
+    <table class="data">
+      <thead><tr><th>Feature</th><th>What it does</th><th>How the application handles it</th><th>Status / evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Accounts and authentication</td><td>Buyer and seller registration, login, profile access, and logout-all.</td><td>Passwords are hashed; login issues a signed JWT. Auth middleware verifies the token, active account status, role, and token version. Suspended or revoked sessions are rejected.</td><td>Registration/login, role escalation prevention, account suspension/revocation, expired and modified JWTs were checked. Current demo credentials were rotated and are stored locally, not in this report.</td></tr>
+        <tr><td>Sports categories</td><td>Browse the marketplace by sport; admins can manage category availability.</td><td>Public category endpoints return active categories. Admin-only create/update/deactivate endpoints control category metadata. Inactive categories are hidden from public lookup.</td><td>10 categories returned in the live check; admin create/update/deactivate and public not-found behavior were tested.</td></tr>
+        <tr><td>Marketplace search and filters</td><td>Browse and narrow active product listings by keyword, sport, condition, price, brand, city, seller, and sort order.</td><td>API builds validated MongoDB queries, escapes user-supplied regex values, sorts, and paginates results (page size capped at 50).</td><td>Query-builder tests cover filters, range validation, sort, pagination, and escaping. Live browse returned 2 products at the time checked.</td></tr>
+        <tr><td>Seller listings and inventory</td><td>Create, edit, view, change status, and remove product listings.</td><td>Seller/admin routes are protected. Ownership checks prevent another seller from editing/removing a listing. Removal is a soft status change so listing records remain available for business history.</td><td>Live create/read/remove and ownership-denial workflows passed. Removed listings are hidden from buyers.</td></tr>
+        <tr><td>Image upload and lifecycle</td><td>Attach JPEG, PNG, or WebP images to listings.</td><td>Multipart size/count limits apply; Sharp decodes and re-encodes the image, checks declared format against content, rejects animation, and caps decoded pixels at 20 million. Listing removal/replacement deletes media only if no active listing or order snapshot needs it. A daily sweeper removes old unreferenced generated uploads after 30 days.</td><td>Fake PNG bytes rejected (HTTP 400); valid PNG accepted (HTTP 201); removed media returned 404; order-snapshot image remained 200; orphan cleanup preserved referenced files.</td></tr>
+        <tr><td>Wishlist</td><td>Save and unsave listings and check saved status.</td><td>Authenticated per-user collection with duplicate prevention.</td><td>Add, duplicate add, check, list, and remove workflows passed.</td></tr>
+        <tr><td>Messaging</td><td>Buyer/seller inquiries and conversation history.</td><td>Conversation endpoints restrict thread reads to participants; message creation ties a conversation to the listing participants.</td><td>Buyer/seller conversation and message reads passed; unrelated seller was denied.</td></tr>
+        <tr><td>Orders and stock reservation</td><td>Place, view, confirm, complete, or cancel marketplace orders.</td><td>Order creation validates quantity/address/payment method, prevents buying one's own listing, and atomically decrements stock. An order snapshot preserves product details/image for history. State transitions and stock restoration are controlled.</td><td>One-stock concurrency test produced exactly one HTTP 201 and one HTTP 409. Confirm/complete/cancel and access-control checks passed.</td></tr>
+        <tr><td>Reviews</td><td>Publish buyer feedback about a completed transaction.</td><td>Review creation checks transaction eligibility and prevents duplicate reviews for the same order/reviewer.</td><td>Eligible review creation passed; duplicate review returned HTTP 409; public reads passed.</td></tr>
+        <tr><td>Reports and moderation</td><td>Allow users to report listings and admins to review/resolve cases and moderate listings.</td><td>Admin-only moderation routes are separate from seller routes; sellers cannot override moderation-locked statuses. Admin self-suspension/self-demotion safeguards are enforced.</td><td>Report create/list/resolve, moderation, role denial, and self-protection checks passed.</td></tr>
+        <tr><td>AI service</td><td>Provides an integration point for future AI capabilities.</td><td>FastAPI health endpoint confirms service availability. No inference API routes are currently implemented.</td><td><span class="not-done">Health only; inference is not implemented.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="callout"><strong>Current local demo:</strong> The storefront was live at <span class="nowrap">http://localhost:5173</span>; API at port 5000; AI service at port 8000. Data can change, so verify inventory before a meeting. Avoid placing orders on a shared demo database because stock is reserved.</div>
+  </section>
+
+  <section class="section">
+    <h2>3. Screenshot evidence</h2>
+    <p class="intro">The image is a screenshot of the real storefront from the earlier visual version, not a mockup. The premium refresh is currently local-only and has not been pushed or deployed; the screenshot should be refreshed after the web v1 design is accepted. A separate live API-health response was verified as HTTP 200 during the recorded checks.</p>
+    <figure>
+      <img class="shot" src="assets/PM-Marketplace.png" alt="SportX marketplace homepage captured from the running local app">
+      <figcaption>Figure 1. SportX marketplace homepage at localhost:5173. Live demo inventory and product cards should be reconfirmed before presentation.</figcaption>
+    </figure>
+    <div class="callout">
+      <strong>Live API evidence:</strong>
+      <div class="code">GET http://localhost:5000/api/health
+HTTP 200
+{"service":"sportx-api","status":"ok"}</div>
+      This endpoint response was captured directly from the running API. The AI health endpoint also returned HTTP 200; it does not imply inference features exist.
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>4. Security issues found and how they were handled</h2>
+    <p class="intro">The initial evidence was collected first. The user approved fixing all findings; fixes were then applied and the relevant tests rerun. No production database was used.</p>
+    <table class="data">
+      <thead><tr><th>Finding</th><th>What was observed</th><th>How it was handled</th><th>Verification</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Seed account defaults / overwrite risk</strong><br>High</td><td>Seed code contained predictable built-in credentials and could overwrite an existing account's role/password on rerun.</td><td>Removed built-in passwords, require explicit per-role passwords (minimum length enforced), and skip existing accounts. Added seed-safety regression tests and environment-template entries.</td><td>3 focused seed tests pass; rerun does not mutate existing account role/password hash.</td></tr>
+        <tr><td><strong>Active legacy demo credentials</strong><br>High</td><td>A known legacy admin password still logged into an existing seeded admin before remediation. A code fix alone would not rotate an already-created database account.</td><td>Rotated admin, seller, and buyer demo account passwords in the user-confirmed disposable database. Current passwords are stored in ignored <code>backend/.env</code>; none are embedded in this report or source control.</td><td>All three current role logins returned HTTP 200; legacy defaults were rejected. Credentials and tokens were not recorded here.</td></tr>
+        <tr><td><strong>MongoDB/Mongoose dependency advisories</strong><br>Critical / High</td><td>Initial npm audit found vulnerable Mongoose 8 / MongoDB driver dependencies, including Critical severity.</td><td>Approved major upgrade to Mongoose 9.13.4 (MongoDB driver 7.9.1); lockfile updated.</td><td>45 backend tests pass with upgraded dependency; final repository-wide <code>npm audit</code> reports 0 vulnerabilities.</td></tr>
+        <tr><td><strong>Image MIME spoofing</strong><br>Medium</td><td>Live test uploaded non-image bytes while declaring <code>image/png</code>; initial API accepted and publicly served the bytes.</td><td>Use Sharp to decode and re-encode JPEG/PNG/WebP; enforce MIME/actual-format match, 20 MP decoded limit, reject animated media; existing 5 MiB/file and six-file caps remain.</td><td>Live spoof request HTTP 400; valid PNG upload HTTP 201; oversized-pixel regression rejects 20,005,000 pixels.</td></tr>
+        <tr><td><strong>Public/stale/orphaned images</strong><br>Medium</td><td>Initial live test showed image URLs stayed public after a listing was removed. Unattached successful uploads could accumulate.</td><td>Delete image files after listing removal or replacement only when no active product or order snapshot references them. Startup plus daily sweeper purges generated unreferenced uploads older than 30 days.</td><td>Removed listing media HTTP 404; order image remained HTTP 200; isolated MongoDB cleanup removed orphan file and preserved product/order references.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warning"><strong>Credential handling:</strong> The rotated demo passwords are local in ignored <code>backend/.env</code>. Do not paste passwords, access tokens, or the environment file into the PM report or screenshots. Share demo access privately if required.</div>
+  </section>
+
+  <section class="section">
+    <h2>5. Testing approach and results</h2>
+    <h3>How the QA work was performed</h3>
+    <ol>
+      <li>Reviewed registered backend routes, existing tests, data models, and PM/API documentation to define the endpoint inventory and testable behaviors.</li>
+      <li>Ran baseline automated checks and tested the running local application/API instead of inferring success from source code alone.</li>
+      <li>The user confirmed the configured database was disposable. Generated QA accounts/listings/orders/messages/reviews/reports/categories were uniquely identified; synthetic records and test images were removed after checks.</li>
+      <li>Tested both expected success and denial/failure paths: role/ownership access, malformed values, invalid tokens, duplicate actions, stock concurrency, spoofed image bytes, and media lifecycle.</li>
+      <li>Fixed the approved findings, repeated targeted and full regression checks, then recorded remaining untested areas instead of claiming full completion.</li>
+    </ol>
+    <h3>Automated and live verification snapshot</h3>
+    <table class="data">
+      <thead><tr><th>Check</th><th>Result</th><th>Meaning / limitation</th></tr></thead>
+      <tbody>
+        <tr><td>Backend test suite</td><td><strong>49 passed / 0 failed</strong>, 11 suites</td><td>Latest recorded regression baseline across model, JWT/RBAC, order workflow, product query, seed safety, upload/storage, CORS, keep-alive, and HTTP pipeline tests.</td></tr>
+        <tr><td>Frontend test suite</td><td><strong>4 passed / 0 failed</strong></td><td>UI formatters, API client query helpers, and product mapping; not full browser end-to-end coverage.</td></tr>
+        <tr><td>Frontend production build</td><td><strong>PASS</strong>; latest redesign build transformed 55 modules</td><td>Build succeeded with the local sports imagery and current working-tree frontend changes.</td></tr>
+        <tr><td>Dependency audit</td><td><strong>0 vulnerabilities</strong></td><td>Repository-wide <code>npm audit</code> after Mongoose upgrade.</td></tr>
+        <tr><td>Live authenticated workflows</td><td><strong>84 assertions passed</strong></td><td>Representative buyer/seller/admin activities, ownership denials, moderation, and order states; not every route × role combination.</td></tr>
+        <tr><td>Public/validation smoke</td><td><strong>18 status checks passed</strong></td><td>Health, categories, product conditions/browse, invalid filters/IDs, role guards, and AI health.</td></tr>
+        <tr><td>Order race</td><td><strong>1 success / 1 conflict</strong></td><td>Two concurrent purchases of one stock item resulted in one HTTP 201 and one HTTP 409.</td></tr>
+        <tr><td>JWT security</td><td><strong>401 / 401</strong></td><td>Expired token and tampered-signature token were rejected.</td></tr>
+        <tr><td>Bounded health smoke</td><td><strong>100/100 HTTP 200</strong> at concurrency 20</td><td>p50 32.32 ms, p95 104.13 ms, maximum 247.93 ms. This is a local read-only smoke check, not capacity/load certification.</td></tr>
+        <tr><td>Browser E2E and responsive acceptance</td><td><strong>Not configured / incomplete</strong></td><td>Manual visual checks are not a repeatable buyer/seller/admin acceptance suite; current frontend changes are not yet deployed.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Live API error smoke asserted HTTP status; it did not assert every field in every error response. Test details and complete endpoint inventory are in <code>API-Test-Results.md</code> and <code>QA-Security-Test-Results.md</code>.</p>
+  </section>
+
+  <section class="section">
+    <h2>6. Work remaining and decisions for the PM</h2>
+    <table class="data">
+      <thead><tr><th>Priority</th><th>Remaining task</th><th>Why it matters / exit evidence</th></tr></thead>
+      <tbody>
+        <tr><td>P1 - QA sign-off</td><td>Complete endpoint-by-role and payload coverage for all 45 backend routes.</td><td>Current live tests cover representative workflows, not the full route × role × method matrix. Produce a final matrix with pass/fail evidence.</td></tr>
+        <tr><td>P1 - Auth completeness</td><td>Confirm whether password reset/change is required for web v1; implement it if in scope, then verify token lifecycle and account-recovery UX.</td><td>JWT expiry/tampering are verified. No password reset/change route is documented in the current API inventory; this is a scope/feature gap, not just untested behavior.</td></tr>
+        <tr><td>P1 - Reliability</td><td>Run controlled database/storage/API outage and restart/recovery checks in an isolated environment.</td><td>AI inference is deferred from web v1. Outage injection was not performed; verify recovery and data integrity without using production data.</td></tr>
+        <tr><td>P1 - Performance</td><td>Define expected traffic and run approved load/stress testing with resource and percentile measurements.</td><td>Only 100 concurrent health calls were made; this does not represent marketplace query or transaction load.</td></tr>
+        <tr><td>P2 - Deferred scope</td><td>Keep Android and AI inference out of the web v1 release gate; plan separate follow-up phases if they are reactivated.</td><td>The current web-only direction defers the broader Android/AI commitments in the historical planning PDFs.</td></tr>
+        <tr><td>P2 - Frontend acceptance</td><td>Run browser-based end-to-end and responsive tests for buyer/seller/admin UI paths.</td><td>Frontend unit tests and a live storefront screenshot pass; there is no complete browser acceptance suite yet.</td></tr>
+        <tr><td>Release gate</td><td>Review production configuration, backups, access, monitoring, and approved deployment environment.</td><td>No production database was used and no deployment/backup recovery audit was performed.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>PM decisions requested:</strong>
+      <ol>
+        <li>Set load targets (expected users/requests, acceptable p95 latency) before stress testing.</li>
+        <li>Approve a dedicated isolated environment for outage/recovery tests and final endpoint-role testing.</li>
+        <li>Confirm whether password reset/change is required for web v1, since no such route is currently listed.</li>
+      </ol>
+    </div>
+    <p><strong>Release position:</strong> Not ready for production sign-off based on current audit coverage, even though the discovered vulnerabilities are remediated and current automated checks pass.</p>
+  </section>
+
+  <section class="section">
+    <h2>Appendix A. Backend API endpoint inventory</h2>
+    <p class="intro">45 registered backend endpoints are listed below. Access labels describe intended access; route presence does not imply every input/role combination has been live-tested. Backend base URL: <code>http://localhost:5000</code>.</p>
+
+    <h3>Health, authentication, and users</h3>
+    <table class="data">
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Access / purpose</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td class="route">/api/health</td><td>Public; backend/database health.</td></tr>
+        <tr><td>POST</td><td class="route">/api/auth/register</td><td>Public; self-register buyer or seller.</td></tr>
+        <tr><td>POST</td><td class="route">/api/auth/login</td><td>Public; authenticate and receive JWT.</td></tr>
+        <tr><td>POST</td><td class="route">/api/auth/logout-all</td><td>Authenticated; revoke active token version.</td></tr>
+        <tr><td>GET</td><td class="route">/api/users/me</td><td>Authenticated; own profile.</td></tr>
+        <tr><td>PUT</td><td class="route">/api/users/me</td><td>Authenticated; update own profile.</td></tr>
+        <tr><td>GET</td><td class="route">/api/users/:id</td><td>Public profile.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Categories and products</h3>
+    <table class="data">
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Access / purpose</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td class="route">/api/categories</td><td>Public; list active categories.</td></tr>
+        <tr><td>GET</td><td class="route">/api/categories/:slugOrId</td><td>Public; category details.</td></tr>
+        <tr><td>POST</td><td class="route">/api/categories</td><td>Admin; create category.</td></tr>
+        <tr><td>PUT</td><td class="route">/api/categories/:id</td><td>Admin; update category.</td></tr>
+        <tr><td>DELETE</td><td class="route">/api/categories/:id</td><td>Admin; deactivate category.</td></tr>
+        <tr><td>GET</td><td class="route">/api/products/conditions</td><td>Public; available condition grades.</td></tr>
+        <tr><td>GET</td><td class="route">/api/products/me/listings</td><td>Seller/admin; own listings.</td></tr>
+        <tr><td>POST</td><td class="route">/api/products/upload-images</td><td>Seller/admin; multipart image upload.</td></tr>
+        <tr><td>GET</td><td class="route">/api/products</td><td>Public; browse/search/filter listings.</td></tr>
+        <tr><td>GET</td><td class="route">/api/products/:id</td><td>Public; listing details (visibility rules apply).</td></tr>
+        <tr><td>POST</td><td class="route">/api/products</td><td>Seller/admin; create listing.</td></tr>
+        <tr><td>PUT</td><td class="route">/api/products/:id</td><td>Listing owner/admin; edit listing.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/products/:id/status</td><td>Listing owner/admin; status transition.</td></tr>
+        <tr><td>DELETE</td><td class="route">/api/products/:id</td><td>Listing owner/admin; soft-remove listing.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Wishlist, messages, and orders</h3>
+    <table class="data">
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Access / purpose</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td class="route">/api/wishlist</td><td>Authenticated; list own wishlist.</td></tr>
+        <tr><td>GET</td><td class="route">/api/wishlist/check/:productId</td><td>Authenticated; check saved status.</td></tr>
+        <tr><td>POST</td><td class="route">/api/wishlist/:productId</td><td>Authenticated; save listing.</td></tr>
+        <tr><td>DELETE</td><td class="route">/api/wishlist/:productId</td><td>Authenticated; remove saved listing.</td></tr>
+        <tr><td>GET</td><td class="route">/api/messages/conversations</td><td>Authenticated; list own conversations.</td></tr>
+        <tr><td>GET</td><td class="route">/api/messages/conversations/:conversationId</td><td>Conversation participant; read thread.</td></tr>
+        <tr><td>POST</td><td class="route">/api/messages</td><td>Authenticated; send message.</td></tr>
+        <tr><td>POST</td><td class="route">/api/orders</td><td>Authenticated buyer; place order/reserve stock.</td></tr>
+        <tr><td>GET</td><td class="route">/api/orders</td><td>Authenticated; list own buyer/seller orders.</td></tr>
+        <tr><td>GET</td><td class="route">/api/orders/:id</td><td>Order participant/admin; order details.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/orders/:id/status</td><td>Order participant/admin; valid status change.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Reviews, reports, and admin</h3>
+    <table class="data">
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Access / purpose</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td class="route">/api/reviews/product/:productId</td><td>Public; listing reviews.</td></tr>
+        <tr><td>GET</td><td class="route">/api/reviews/user/:userId</td><td>Public; user reviews.</td></tr>
+        <tr><td>POST</td><td class="route">/api/reviews</td><td>Eligible completed-order participant; submit review.</td></tr>
+        <tr><td>POST</td><td class="route">/api/reports</td><td>Authenticated; submit report.</td></tr>
+        <tr><td>GET</td><td class="route">/api/reports/me</td><td>Authenticated; own reports.</td></tr>
+        <tr><td>GET</td><td class="route">/api/admin/overview</td><td>Admin; platform overview.</td></tr>
+        <tr><td>GET</td><td class="route">/api/admin/users</td><td>Admin; user listing.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/admin/users/:id/status</td><td>Admin; suspend/reactivate user.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/admin/users/:id/role</td><td>Admin; update user role subject to safeguards.</td></tr>
+        <tr><td>GET</td><td class="route">/api/admin/listings</td><td>Admin; listing moderation queue.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/admin/listings/:id/moderate</td><td>Admin; moderate listing.</td></tr>
+        <tr><td>GET</td><td class="route">/api/admin/reports</td><td>Admin; moderation reports.</td></tr>
+        <tr><td>PATCH</td><td class="route">/api/admin/reports/:id/resolve</td><td>Admin; resolve report.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>AI service</h3>
+    <table class="data">
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Access / purpose</th></tr></thead>
+      <tbody><tr><td>GET</td><td class="route">/health</td><td>Public; AI service health only; no inference endpoint is currently registered.</td></tr></tbody>
+    </table>
+    <p class="small">The AI service's <code>/docs</code> page is interactive API documentation, not an inference endpoint. Full endpoint testing instructions and results are in <code>API-Test-Results.md</code>.</p>
+  </section>
+
+  <section class="section">
+    <h2>Appendix B. Fast, safe demo/test checklist</h2>
+    <ol>
+      <li>Start the approved local services and verify <code>GET /api/health</code> and <code>GET /health</code>.</li>
+      <li>Run <code>npm run test:all</code>; capture the final backend/frontend summary for the manager.</li>
+      <li>Use read-only API calls first: categories, product conditions, product browse, and health.</li>
+      <li>For protected APIs, use a privately shared demo account and Bearer token. Never put a password/token into screenshots or this PDF.</li>
+      <li>Run write flows only on the confirmed disposable test database. Orders reserve stock; listing/category/report/message actions write persistent data.</li>
+      <li>For submission, send this PDF with <code>docs/assets/PM-Marketplace.png</code>, plus the detailed API/QA Markdown reports if the PM needs test matrices.</li>
+    </ol>
+    <h3>Source records</h3>
+    <p class="sources">This report consolidates <code>QA-Security-Test-Results.md</code>, <code>API-Test-Results.md</code>, <code>PM-Demo-Guide.md</code>, the live local checks, and final automated test/build/audit output. Secrets and access tokens were intentionally excluded.</p>
+  </section>
+</body>
+</html>

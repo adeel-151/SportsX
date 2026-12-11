@@ -16,6 +16,8 @@
 - Render keep-alive requests the public `/api/health` URL every 10 minutes using Render's `RENDER_EXTERNAL_URL`; this is best-effort and does not guarantee uptime.
 - Frontend lint completed successfully with 12 `react(set-state-in-effect)` warnings.
 - No browser E2E runner or E2E script is configured; the in-process HTTP pipeline tests are not browser E2E coverage.
+- Current v1 direction is the responsive web marketplace. Android and AI inference from the original planning documents are deferred; the AI service remains health-only.
+- The premium frontend refresh is in the local working tree only and has not yet been pushed or deployed. Latest local build includes the refreshed SportX visual styling and locally stored category/hero imagery.
 - SEC-01 was identified in the user seeder; its approved mitigation removes default passwords, requires explicit seed passwords, and skips existing accounts.
 - SEC-02 was addressed by rotating the seeded admin, seller, and buyer credentials in the confirmed disposable database. New credentials are stored locally in ignored `backend/.env`; no values are included in this report.
 - SEC-03 was addressed by upgrading to Mongoose 9.13.4; the subsequent repository-wide `npm audit` reports zero vulnerabilities.
@@ -248,6 +250,8 @@ The single-request timings and bounded concurrency smoke are observations only, 
 The change also adds required seed-password variable names to `backend/.env.example`. The `seed:users` command was not run. The separate admin seeding helper was used only to create a uniquely named temporary QA admin in the confirmed disposable database; that account was removed during cleanup.
 
 ## Phase coverage and limitations
+
+The original planning documents do not describe one identical release scope: the 12-week plan lists Web, Android, and AI, while the 14-week technical specification describes Web and AI. The current user-confirmed v1 direction is web-only, with Android and AI inference deferred to a later phase.
 
 | Audit area | Status | Evidence / limitation |
 |---|---|---|

@@ -5,6 +5,21 @@ import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
 import SportIcon from '../components/SportIcon'
 import { getSportIconName, mapProductForUi } from '../utils/formatters'
+import badmintonImage from '../assets/sports/badminton.jpg'
+import basketballImage from '../assets/sports/basketball.jpg'
+import cricketImage from '../assets/sports/cricket.jpg'
+import fitnessImage from '../assets/sports/fitness.jpg'
+import footballImage from '../assets/sports/football.jpg'
+import tennisImage from '../assets/sports/tennis.jpg'
+
+const CATEGORY_IMAGES = {
+  badminton: badmintonImage,
+  basketball: basketballImage,
+  cricket: cricketImage,
+  'gym-fitness': fitnessImage,
+  football: footballImage,
+  tennis: tennisImage,
+}
 
 const DEFAULT_CONDITIONS = [
   { value: 'new', label: 'Brand New' },
@@ -161,8 +176,8 @@ export default function MarketplacePage({
             <div className="hero-art">
               <img
                 className="hero-main-photo"
-                src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1800&q=90"
-                alt="Football match under the lights"
+                src={footballImage}
+                alt="Football gear on the pitch"
               />
               <div className="hero-photo-shade" />
               <div className="hero-image-index">
@@ -249,6 +264,11 @@ export default function MarketplacePage({
                     className={`category-card ${activeCategory === cat.slug ? 'selected' : ''}`}
                     key={cat._id || cat.slug}
                     type="button"
+                    style={
+                      CATEGORY_IMAGES[cat.slug]
+                        ? { '--category-image': `url("${CATEGORY_IMAGES[cat.slug]}")` }
+                        : undefined
+                    }
                     onClick={() => {
                       setActiveCategory(activeCategory === cat.slug ? '' : cat.slug)
                       setPage(1)
@@ -484,7 +504,7 @@ export default function MarketplacePage({
           <section className="seller-promo">
             <div className="seller-promo-image">
               <img
-                src="https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1000&q=85"
+                src={cricketImage}
                 alt="Cricket equipment ready for a new player"
                 loading="lazy"
               />

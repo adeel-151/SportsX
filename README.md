@@ -6,6 +6,14 @@ Development starter for the SportX sports-equipment marketplace. The stack follo
 - Express API with MongoDB/Mongoose
 - Python FastAPI service for future AI/ML endpoints
 
+## Current delivery phase
+
+The current v1 delivery target is the responsive web marketplace. The project PDFs describe earlier, broader scopes (one includes Android; both include AI features). The current direction defers the Android app and AI inference until after web v1; the FastAPI service remains health-only.
+
+The web marketplace and core API workflows are implemented and deployed to Vercel/Render. The frontend premium refresh is in progress locally and has not been pushed or deployed. Core security remediations and regression checks are complete, but production sign-off is still pending browser acceptance coverage, the documented API/role audit gaps, isolated recovery and performance checks, and a production configuration/backup/monitoring review.
+
+Latest recorded automated baseline: backend **49/49**, frontend **4/4**, frontend production build passed, `npm audit` found **0 vulnerabilities**, and frontend lint passed with 12 existing `react(set-state-in-effect)` warnings. Browser E2E is not configured. See [API-Test-Results.md](docs/API-Test-Results.md), [QA-Security-Test-Results.md](docs/QA-Security-Test-Results.md), and the [Project Manager report](docs/SportX-Project-Manager-Report.html) for evidence and remaining gates.
+
 ## Requirements
 
 - Node.js 20.19+ or 22.12+
