@@ -10,6 +10,7 @@
     "prebuild": "node scripts/use-rollup-wasm.cjs",
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
+    "start": "node backend/src/server.js",
     "build": "npm run build --workspace frontend"
   },
   "overrides": {
