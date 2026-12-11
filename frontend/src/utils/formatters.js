@@ -2,10 +2,20 @@ import { API_BASE_URL } from '../api/client.js'
 
 export function resolveMediaUrl(url) {
   if (!url || typeof url !== 'string') return ''
-  if (url.startsWith('/uploads/') && API_BASE_URL) {
-    return `${API_BASE_URL}${url}`
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('/uploads/')) {
+    return API_BASE_URL ? `${API_BASE_URL}${trimmed}` : trimmed
   }
-  return url
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return trimmed
+    }
+  } catch {
+    return ''
+  }
+  return ''
 }
 
 export const CONDITION_LABELS = {

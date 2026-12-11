@@ -8,6 +8,7 @@ import { formatDate } from '../utils/formatters'
 
 export default function ReviewsPage({ user, onRequireAuth }) {
   const [completedOrders, setCompletedOrders] = useState([])
+  const [reviewedOrderIds, setReviewedOrderIds] = useState([])
   const [receivedReviews, setReceivedReviews] = useState([])
   const [summary, setSummary] = useState({ ratingAvg: 0, ratingCount: 0 })
   const [loading, setLoading] = useState(true)
@@ -74,6 +75,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
         rating: Number(formData.get('rating') || 5),
         comment: String(formData.get('comment') || '').trim(),
       })
+      setReviewedOrderIds((prev) => (prev.includes(orderId) ? prev : [...prev, orderId]))
       event.currentTarget.reset()
       setNotice({ type: 'success', text: 'Verified review submitted successfully!' })
       await loadData()
@@ -101,12 +103,18 @@ export default function ReviewsPage({ user, onRequireAuth }) {
             </div>
           </div>
 
-          {completedOrders.length ? (
+          {completedOrders.filter((o) => !reviewedOrderIds.includes(o._id)).length ? (
             <form className="listing-form" onSubmit={submitReview}>
               <label>
                 Completed order
-                <select name="orderId" required defaultValue={completedOrders[0]._id}>
-                  {completedOrders.map((order) => {
+                <select
+                  name="orderId"
+                  required
+                  defaultValue={completedOrders.filter((o) => !reviewedOrderIds.includes(o._id))[0]._id}
+                >
+                  {completedOrders
+                    .filter((o) => !reviewedOrderIds.includes(o._id))
+                    .map((order) => {
                     const isBuyer = String(order.buyerId?._id || order.buyerId) === String(user._id)
                     const other = isBuyer
                       ? order.sellerId?.fullName || 'Seller'

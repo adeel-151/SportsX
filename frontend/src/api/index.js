@@ -1,4 +1,4 @@
-import { apiFetch, buildQueryString } from './client'
+import { apiFetch, buildQueryString } from './client.js'
 
 export const authApi = {
   register: (payload) => apiFetch('/api/auth/register', { method: 'POST', body: payload, auth: false }),

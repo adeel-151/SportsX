@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { getInitials } from '../utils/formatters'
 import Icon from './Icon'
 
+const COPYRIGHT_YEAR = new Date().getFullYear()
+
 const baseNavLinks = [
   ['/', 'Marketplace'],
   ['/wishlist', 'Wishlist'],
@@ -188,7 +190,7 @@ export default function AppShell({
           </div>
         </div>
         <div className="footer-bottom">
-          <span>Copyright {new Date().getFullYear()} SportX Marketplace</span>
+          <span>Copyright {COPYRIGHT_YEAR} SportX Marketplace</span>
           <span>Dedicated AI-Assisted Sports Equipment Marketplace</span>
           {isAdmin && <a href="#/admin">Admin dashboard</a>}
         </div>

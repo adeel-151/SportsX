@@ -96,14 +96,34 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
   }
 
   const handleToggleUserStatus = async (targetUser) => {
-    setNotice({ type: '', text: '' })
     const nextStatus = targetUser.accountStatus === 'suspended' ? 'active' : 'suspended'
+    if (
+      nextStatus === 'suspended' &&
+      typeof window !== 'undefined' &&
+      typeof window.confirm === 'function' &&
+      !window.confirm(`Suspend user "${targetUser.fullName}"?`)
+    ) {
+      return
+    }
+    setNotice({ type: '', text: '' })
     try {
       await adminApi.updateUserStatus(targetUser._id, nextStatus)
       setNotice({ type: 'success', text: `${targetUser.fullName} set to "${nextStatus}".` })
       await loadAll()
     } catch (err) {
       setNotice({ type: 'error', text: err.message || 'Could not update user status.' })
+    }
+  }
+
+  const handleRoleChange = async (targetUser, nextRole) => {
+    if (!nextRole || nextRole === targetUser.role) return
+    setNotice({ type: '', text: '' })
+    try {
+      await adminApi.updateUserRole(targetUser._id, nextRole)
+      setNotice({ type: 'success', text: `${targetUser.fullName} role updated to "${nextRole}".` })
+      await loadAll()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update user role.' })
     }
   }
 
@@ -323,7 +343,22 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                         <tr key={u._id}>
                           <td><strong>{u.fullName}</strong></td>
                           <td>{u.email}</td>
-                          <td>{u.role}</td>
+                          <td>
+                            {String(u._id) !== String(user._id) ? (
+                              <select
+                                aria-label={`Role for ${u.fullName}`}
+                                value={u.role}
+                                onChange={(e) => handleRoleChange(u, e.target.value)}
+                                style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid #dce5ea' }}
+                              >
+                                <option value="buyer">buyer</option>
+                                <option value="seller">seller</option>
+                                <option value="admin">admin</option>
+                              </select>
+                            ) : (
+                              u.role
+                            )}
+                          </td>
                           <td>
                             <span className={`status-pill ${u.accountStatus}`}>
                               {getStatusLabel(u.accountStatus)}

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { ordersApi, productsApi, reportsApi, reviewsApi } from '../api'
-import { formatDate, formatPrice, mapProductForUi } from '../utils/formatters'
+import { useEffect, useRef, useState } from 'react'
+import { ordersApi, productsApi, reportsApi, reviewsApi } from '../api/index.js'
+import { formatDate, formatPrice, mapProductForUi } from '../utils/formatters.js'
 import Icon from './Icon'
 import SportIcon from './SportIcon'
 
@@ -14,31 +14,46 @@ export default function ProductDialog({
   onRequireAuth,
   onOrderPlaced,
 }) {
-  const [detail, setDetail] = useState(product)
+  const [fetchedDetail, setFetchedDetail] = useState(null)
   const [reviews, setReviews] = useState([])
-  const [activeImage, setActiveImage] = useState(product?.image || '')
+  const [selectedImageUrl, setSelectedImageUrl] = useState('')
   const [activePanel, setActivePanel] = useState('details') // 'details' | 'order' | 'report'
+  const [orderQty, setOrderQty] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState({ type: '', text: '' })
+  const redirectTimerRef = useRef(null)
+
+  const productId = product?.id || ''
 
   useEffect(() => {
-    if (!product?.id) return undefined
+    if (!productId) return undefined
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', onKeyDown)
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current)
+        redirectTimerRef.current = null
+      }
+    }
+  }, [productId, onClose])
+
+  useEffect(() => {
+    if (!productId) return undefined
     let cancelled = false
 
-    setDetail(product)
-    setActiveImage(product.image || '')
-    setActivePanel('details')
-    setFeedback({ type: '', text: '' })
-
     Promise.all([
-      productsApi.getById(product.id).catch(() => null),
-      reviewsApi.getForProduct(product.id, { limit: 3 }).catch(() => null),
+      productsApi.getById(productId).catch(() => null),
+      reviewsApi.getForProduct(productId, { limit: 3 }).catch(() => null),
     ]).then(([productRes, reviewsRes]) => {
       if (cancelled) return
       if (productRes?.data?.product) {
-        const mapped = mapProductForUi(productRes.data.product)
-        setDetail(mapped)
-        setActiveImage(mapped.image || '')
+        setFetchedDetail(mapProductForUi(productRes.data.product))
       }
       if (reviewsRes?.data?.reviews) {
         setReviews(reviewsRes.data.reviews)
@@ -48,13 +63,16 @@ export default function ProductDialog({
     return () => {
       cancelled = true
     }
-  }, [product])
+  }, [productId])
 
   if (!product) return null
 
-  const current = detail || product
+  const current = fetchedDetail && fetchedDetail.id === product.id ? fetchedDetail : product
+  const activeImage = selectedImageUrl || current.image || ''
   const isOwner = Boolean(user && current.sellerId && String(current.sellerId) === String(user._id))
   const canOrder = current.statusRaw === 'active' && current.quantity > 0 && !isOwner
+  const clampedQty = Math.min(Math.max(1, Number(orderQty) || 1), Math.max(1, current.quantity))
+  const computedOrderTotal = current.price * clampedQty
 
   const handleOrderSubmit = async (event) => {
     event.preventDefault()
@@ -69,7 +87,7 @@ export default function ProductDialog({
     try {
       const response = await ordersApi.place({
         productId: current.id,
-        quantity: Number(formData.get('quantity') || 1),
+        quantity: clampedQty,
         paymentMethod: String(formData.get('paymentMethod') || 'meetup_cash'),
         shippingAddress: {
           fullName: String(formData.get('fullName') || '').trim(),
@@ -84,7 +102,8 @@ export default function ProductDialog({
         text: `Order ${response.data.order.orderNumber} placed! Redirecting to your orders...`,
       })
       onOrderPlaced?.(response.data.order)
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null
         onClose()
         window.location.hash = '#/orders'
       }, 900)
@@ -145,14 +164,14 @@ export default function ProductDialog({
                 <button
                   key={`${img.url}-${index}`}
                   type="button"
-                  onClick={() => setActiveImage(img.url)}
+                  onClick={() => setSelectedImageUrl(img.url)}
                   style={{
                     width: 44,
                     height: 44,
                     padding: 0,
                     borderRadius: 6,
                     overflow: 'hidden',
-                    border: activeImage === img.url ? '2px solid #0d9488' : '2px solid rgba(255,255,255,0.8)',
+                    border: activeImage === img.url ? '2px solid #0f8178' : '2px solid rgba(255,255,255,0.8)',
                     cursor: 'pointer',
                   }}
                 >
@@ -198,6 +217,7 @@ export default function ProductDialog({
                     type="button"
                     onClick={() => {
                       if (!user) return onRequireAuth()
+                      setOrderQty(1)
                       setActivePanel('order')
                     }}
                   >
@@ -262,7 +282,8 @@ export default function ProductDialog({
                     type="number"
                     min={1}
                     max={current.quantity}
-                    defaultValue={1}
+                    value={orderQty}
+                    onChange={(event) => setOrderQty(event.target.value)}
                     required
                   />
                 </label>
@@ -300,7 +321,7 @@ export default function ProductDialog({
               </label>
               <div className="modal-actions">
                 <button className="primary-action" type="submit" disabled={submitting}>
-                  {submitting ? 'Placing order...' : `Confirm order · ${formatPrice(current.price)}`}
+                  {submitting ? 'Placing order...' : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
                   className="secondary-action"

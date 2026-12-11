@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildQueryString } from '../src/api/client.js'
+import * as apiModules from '../src/api/index.js'
 import {
   formatPrice,
   getConditionLabel,
   getInitials,
   getStatusLabel,
   mapProductForUi,
+  resolveMediaUrl,
 } from '../src/utils/formatters.js'
 
 describe('Frontend Formatters & API Client Helpers', () => {
@@ -53,5 +55,14 @@ describe('Frontend Formatters & API Client Helpers', () => {
     assert.equal(mapped.location, 'Gulberg, Lahore')
     assert.equal(mapped.image, '/uploads/products/b.jpg')
     assert.equal(mapped.sellerRatingAvg, 4.8)
+  })
+
+  it('rejects dangerous javascript/data media URLs while allowing http(s) and /uploads/ paths', () => {
+    assert.equal(resolveMediaUrl('javascript:alert(1)'), '')
+    assert.equal(resolveMediaUrl('data:text/html,<script>alert(1)</script>'), '')
+    assert.equal(resolveMediaUrl('https://images.unsplash.com/photo-1.jpg'), 'https://images.unsplash.com/photo-1.jpg')
+    assert.equal(resolveMediaUrl('/uploads/products/prod_1.jpg'), '/uploads/products/prod_1.jpg')
+    assert.equal(typeof apiModules.productsApi.update, 'function')
+    assert.equal(typeof apiModules.adminApi.updateUserRole, 'function')
   })
 })

@@ -1,12 +1,25 @@
-import { useState } from 'react'
-import { authApi } from '../api'
-import { setAuthToken } from '../api/client'
+import { useEffect, useState } from 'react'
+import { authApi } from '../api/index.js'
+import { setAuthToken } from '../api/client.js'
 import Icon from './Icon'
 
 export default function AuthDialog({ onClose, onAuthenticated }) {
   const [mode, setMode] = useState('login')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
 
   const submit = async (event) => {
     event.preventDefault()

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api'
-import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client'
+import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
+import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
 import AppShell from './components/AppShell'
 import AuthDialog from './components/AuthDialog'
 import ProductDialog from './components/ProductDialog'
@@ -39,9 +39,11 @@ export default function App() {
 
   const [categories, setCategories] = useState([])
   const [wishlistIds, setWishlistIds] = useState([])
+  const [wishlistTotal, setWishlistTotal] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [activeConversationId, setActiveConversationId] = useState('')
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0)
   const [toast, setToast] = useState('')
 
   useEffect(() => {
@@ -51,6 +53,21 @@ export default function App() {
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // Cross-tab auth session sync
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === 'sportx_token' && !event.newValue) {
+        setUser(null)
+        setWishlistIds([])
+        setWishlistTotal(0)
+        setUnreadCount(0)
+        setActiveConversationId('')
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   useEffect(() => {
@@ -64,7 +81,7 @@ export default function App() {
       const res = await categoriesApi.list()
       setCategories(res?.data?.categories || [])
     } catch {
-      // Categories will remain empty if backend is offline
+      // Categories remain empty if backend is offline
     }
   }, [])
 
@@ -78,6 +95,7 @@ export default function App() {
         .map((entry) => entry.product?._id)
         .filter(Boolean)
       setWishlistIds(ids)
+      setWishlistTotal(wishRes?.data?.pagination?.total ?? ids.length)
 
       const unread = (convoRes?.data?.conversations || []).reduce(
         (sum, c) => sum + (c.unreadCount || 0),
@@ -93,6 +111,7 @@ export default function App() {
     setAuthToken('')
     setUser(null)
     setWishlistIds([])
+    setWishlistTotal(0)
     setUnreadCount(0)
     setActiveConversationId('')
     if (route !== '/') {
@@ -105,6 +124,7 @@ export default function App() {
     setUnauthorizedHandler(() => {
       setUser(null)
       setWishlistIds([])
+      setWishlistTotal(0)
       setUnreadCount(0)
       setToast('Your session expired. Please sign in again.')
     })
@@ -151,10 +171,12 @@ export default function App() {
       if (alreadySaved) {
         await wishlistApi.remove(productId)
         setWishlistIds((prev) => prev.filter((id) => id !== productId))
+        setWishlistTotal((prev) => Math.max(0, prev - 1))
         setToast('Removed from wishlist.')
       } else {
         await wishlistApi.add(productId)
         setWishlistIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]))
+        setWishlistTotal((prev) => prev + 1)
         setToast('Saved to wishlist.')
       }
     } catch (err) {
@@ -168,6 +190,19 @@ export default function App() {
       return
     }
     try {
+      // Check if a conversation on this product already exists before sending an initial inquiry
+      const existingRes = await messagesApi.listConversations({ limit: 50 }).catch(() => null)
+      const existingThread = (existingRes?.data?.conversations || []).find(
+        (c) => String(c.productId?._id || c.productId) === String(product.id),
+      )
+
+      if (existingThread) {
+        setActiveConversationId(existingThread._id)
+        setSelectedProduct(null)
+        window.location.hash = '#/messages'
+        return
+      }
+
       const res = await messagesApi.send({
         productId: product.id,
         messageText: `Hi! Is "${product.name}" still available?`,
@@ -182,6 +217,9 @@ export default function App() {
   }
 
   const navRoute = route.startsWith('/seller') ? '/seller' : route
+  const editProductId = route.startsWith('/seller/edit/')
+    ? route.slice('/seller/edit/'.length).trim()
+    : ''
 
   let page
   if (!authReady) {
@@ -199,6 +237,7 @@ export default function App() {
         categories={categories}
         wishlistIds={wishlistIds}
         user={user}
+        refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
         onRequireAuth={() => setShowAuth(true)}
@@ -210,6 +249,7 @@ export default function App() {
         categories={categories}
         wishlistIds={wishlistIds}
         user={user}
+        refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
         onRequireAuth={() => setShowAuth(true)}
@@ -218,13 +258,17 @@ export default function App() {
     )
   } else if (route === '/seller') {
     page = <SellerHubPage user={user} onRequireAuth={() => setShowAuth(true)} />
-  } else if (route === '/seller/new') {
+  } else if (route === '/seller/new' || editProductId) {
     page = (
       <SellListingPage
         user={user}
         categories={categories}
+        editProductId={editProductId}
         onRequireAuth={() => setShowAuth(true)}
-        onPublished={() => setToast('Listing published successfully!')}
+        onPublished={() => {
+          setCatalogRefreshKey((k) => k + 1)
+          setToast(editProductId ? 'Listing updated!' : 'Listing published successfully!')
+        }}
       />
     )
   } else if (route === '/orders') {
@@ -267,7 +311,7 @@ export default function App() {
   return (
     <AppShell
       page={navRoute}
-      wishlistCount={wishlistIds.length}
+      wishlistCount={Math.max(wishlistTotal, wishlistIds.length)}
       unreadCount={unreadCount}
       user={user}
       onSignIn={() => setShowAuth(true)}
@@ -281,11 +325,11 @@ export default function App() {
             bottom: '1.25rem',
             right: '1.25rem',
             zIndex: 9999,
-            background: '#0f172a',
+            background: '#101b2b',
             color: '#fff',
             padding: '0.75rem 1.1rem',
             borderRadius: '10px',
-            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+            boxShadow: '0 8px 24px rgba(16, 27, 43, 0.25)',
             fontSize: '0.9rem',
           }}
         >
@@ -303,7 +347,10 @@ export default function App() {
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
         onRequireAuth={() => setShowAuth(true)}
-        onOrderPlaced={() => setToast('Order placed!')}
+        onOrderPlaced={() => {
+          setCatalogRefreshKey((k) => k + 1)
+          setToast('Order placed!')
+        }}
       />
 
       {showAuth && (

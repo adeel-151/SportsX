@@ -17,6 +17,7 @@ export default function MarketplacePage({
   categories = [],
   wishlistIds = [],
   user,
+  refreshKey = 0,
   onToggleSave,
   onSelect,
   onRequireAuth,
@@ -29,6 +30,8 @@ export default function MarketplacePage({
   const [condition, setCondition] = useState('')
   const [minimumPrice, setMinimumPrice] = useState('')
   const [maximumPrice, setMaximumPrice] = useState('')
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState('')
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('')
   const [page, setPage] = useState(1)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
@@ -51,12 +54,24 @@ export default function MarketplacePage({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim())
+      setDebouncedMinPrice(minimumPrice.trim())
+      setDebouncedMaxPrice(maximumPrice.trim())
       setPage(1)
-    }, 300)
+    }, 350)
     return () => clearTimeout(timer)
-  }, [searchInput])
+  }, [searchInput, minimumPrice, maximumPrice])
+
+  const invalidPriceRange =
+    debouncedMinPrice !== '' &&
+    debouncedMaxPrice !== '' &&
+    Number(debouncedMinPrice) > Number(debouncedMaxPrice)
 
   const loadCatalog = useCallback(async () => {
+    if (!wishlistOnly && invalidPriceRange) {
+      setError('Minimum price cannot be greater than maximum price.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
 
@@ -79,8 +94,8 @@ export default function MarketplacePage({
           q: debouncedSearch || undefined,
           category: activeCategory || undefined,
           condition: condition || undefined,
-          minPrice: minimumPrice || undefined,
-          maxPrice: maximumPrice || undefined,
+          minPrice: debouncedMinPrice || undefined,
+          maxPrice: debouncedMaxPrice || undefined,
           sort,
           page,
           limit: 12,
@@ -95,11 +110,11 @@ export default function MarketplacePage({
     } finally {
       setLoading(false)
     }
-  }, [wishlistOnly, user, debouncedSearch, activeCategory, condition, minimumPrice, maximumPrice, sort, page])
+  }, [wishlistOnly, user, debouncedSearch, activeCategory, condition, debouncedMinPrice, debouncedMaxPrice, invalidPriceRange, sort, page])
 
   useEffect(() => {
     loadCatalog()
-  }, [loadCatalog])
+  }, [loadCatalog, refreshKey])
 
   const hasFilters = Boolean(searchInput || activeCategory || condition || minimumPrice || maximumPrice)
   const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
@@ -111,6 +126,8 @@ export default function MarketplacePage({
     setCondition('')
     setMinimumPrice('')
     setMaximumPrice('')
+    setDebouncedMinPrice('')
+    setDebouncedMaxPrice('')
     setSort('newest')
     setPage(1)
   }

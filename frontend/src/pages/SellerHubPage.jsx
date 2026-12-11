@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { productsApi } from '../api'
+import { productsApi } from '../api/index.js'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
-import { formatPrice, mapProductForUi } from '../utils/formatters'
+import { formatPrice, mapProductForUi } from '../utils/formatters.js'
 
 const STATUS_TABS = ['all', 'active', 'draft', 'reserved', 'sold', 'flagged']
 
 export default function SellerHubPage({ user, onRequireAuth }) {
-  const [listings, setListings] = useState([])
+  const [allListings, setAllListings] = useState([])
   const [statusFilter, setStatusFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
@@ -21,17 +21,14 @@ export default function SellerHubPage({ user, onRequireAuth }) {
     }
     setLoading(true)
     try {
-      const res = await productsApi.getMyListings({
-        status: statusFilter === 'all' ? undefined : statusFilter,
-        limit: 50,
-      })
-      setListings((res?.data?.products || []).map(mapProductForUi).filter(Boolean))
+      const res = await productsApi.getMyListings({ limit: 50 })
+      setAllListings((res?.data?.products || []).map(mapProductForUi).filter(Boolean))
     } catch (err) {
       setNotice(err.message || 'Could not load your listings.')
     } finally {
       setLoading(false)
     }
-  }, [user, statusFilter])
+  }, [user])
 
   useEffect(() => {
     loadListings()
@@ -81,26 +78,35 @@ export default function SellerHubPage({ user, onRequireAuth }) {
     }
   }
 
-  const handleRemove = async (id) => {
+  const handleRemove = async (item) => {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (!window.confirm(`Remove listing "${item.name}"?`)) return
+    }
     setNotice('')
     try {
-      await productsApi.remove(id)
+      await productsApi.remove(item.id)
       await loadListings()
     } catch (err) {
       setNotice(err.message || 'Could not remove listing.')
     }
   }
 
-  const activeCount = listings.filter((item) => item.statusRaw === 'active').length
-  const reservedCount = listings.filter((item) => item.statusRaw === 'reserved').length
-  const soldCount = listings.filter((item) => item.statusRaw === 'sold').length
+  const totalStorefrontCount = allListings.filter((item) => item.statusRaw !== 'removed').length
+  const activeCount = allListings.filter((item) => item.statusRaw === 'active').length
+  const reservedCount = allListings.filter((item) => item.statusRaw === 'reserved').length
+  const soldCount = allListings.filter((item) => item.statusRaw === 'sold').length
+
+  const visibleListings =
+    statusFilter === 'all'
+      ? allListings.filter((item) => item.statusRaw !== 'removed')
+      : allListings.filter((item) => item.statusRaw === statusFilter)
 
   return (
     <PageFrame>
       <PageHeader
         eyebrow="Seller hub"
         title="Your listings"
-        description="Manage your gear, update availability, and track your seller activity."
+        description="Manage your gear, edit details, update availability, and track your seller activity."
         action={
           <a className="primary-action page-action" href="#/seller/new">
             ＋ New listing
@@ -110,9 +116,9 @@ export default function SellerHubPage({ user, onRequireAuth }) {
 
       <div className="stat-grid">
         <div className="stat-card">
-          <span>Visible listings</span>
-          <strong>{listings.length}</strong>
-          <small>Matching current filter</small>
+          <span>Total listings</span>
+          <strong>{totalStorefrontCount}</strong>
+          <small>Across your storefront</small>
         </div>
         <div className="stat-card">
           <span>Active</span>
@@ -163,12 +169,12 @@ export default function SellerHubPage({ user, onRequireAuth }) {
         <div className="panel-heading">
           <div>
             <h2>Manage listings</h2>
-            <p>Change availability or remove an item from your storefront.</p>
+            <p>Edit details, change availability, or remove an item from your storefront.</p>
           </div>
         </div>
         {loading ? (
           <div className="admin-empty">Loading your listings...</div>
-        ) : listings.length ? (
+        ) : visibleListings.length ? (
           <div className="table-scroll">
             <table>
               <thead>
@@ -181,7 +187,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                 </tr>
               </thead>
               <tbody>
-                {listings.map((item) => (
+                {visibleListings.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <div className="table-product">
@@ -202,6 +208,9 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                     <td>
                       {item.statusRaw !== 'flagged' && item.statusRaw !== 'removed' ? (
                         <div className="row-actions">
+                          <a className="quiet-button" href={`#/seller/edit/${item.id}`}>
+                            Edit
+                          </a>
                           {item.statusRaw !== 'active' && (
                             <button
                               type="button"
@@ -232,7 +241,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           <button
                             type="button"
                             className="quiet-button danger-button"
-                            onClick={() => handleRemove(item.id)}
+                            onClick={() => handleRemove(item)}
                           >
                             Remove
                           </button>
