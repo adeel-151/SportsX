@@ -16,11 +16,17 @@ export default function ProductDialog({
 }) {
   const [fetchedDetail, setFetchedDetail] = useState(null)
   const [reviews, setReviews] = useState([])
-  const [selectedImageUrl, setSelectedImageUrl] = useState('')
+  const [selectedImageIndex, setSelectedImageIndex] = useState(-1)
   const [activePanel, setActivePanel] = useState('details') // 'details' | 'order' | 'report'
   const [orderQty, setOrderQty] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState({ type: '', text: '' })
+  const [loadingDetails, setLoadingDetails] = useState(true)
+  const [detailError, setDetailError] = useState('')
+  const [reviewsError, setReviewsError] = useState('')
+  const [detailAttempt, setDetailAttempt] = useState(0)
+  const dialogRef = useRef(null)
+  const closeButtonRef = useRef(null)
   const redirectTimerRef = useRef(null)
 
   const productId = product?.id || ''
@@ -28,14 +34,35 @@ export default function ProductDialog({
   useEffect(() => {
     if (!productId) return undefined
     const prevOverflow = document.body.style.overflow
+    const previousActiveElement = document.activeElement
     document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const focusable = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]',
+      )
+      if (!focusable?.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', onKeyDown)
+      previousActiveElement?.focus?.()
       if (redirectTimerRef.current) {
         clearTimeout(redirectTimerRef.current)
         redirectTimerRef.current = null
@@ -47,32 +74,57 @@ export default function ProductDialog({
     if (!productId) return undefined
     let cancelled = false
 
-    Promise.all([
-      productsApi.getById(productId).catch(() => null),
-      reviewsApi.getForProduct(productId, { limit: 3 }).catch(() => null),
-    ]).then(([productRes, reviewsRes]) => {
+    Promise.allSettled([
+      productsApi.getById(productId),
+      reviewsApi.getForProduct(productId, { limit: 3 }),
+    ]).then(([productResult, reviewsResult]) => {
       if (cancelled) return
-      if (productRes?.data?.product) {
-        setFetchedDetail(mapProductForUi(productRes.data.product))
+      if (productResult.status === 'fulfilled' && productResult.value?.data?.product) {
+        setFetchedDetail(mapProductForUi(productResult.value.data.product))
+      } else {
+        const message =
+          productResult.status === 'rejected'
+            ? productResult.reason?.message
+            : ''
+        setDetailError(message || 'Could not load the latest listing details.')
       }
-      if (reviewsRes?.data?.reviews) {
-        setReviews(reviewsRes.data.reviews)
+      if (reviewsResult.status === 'fulfilled' && Array.isArray(reviewsResult.value?.data?.reviews)) {
+        setReviews(reviewsResult.value.data.reviews)
+      } else {
+        const message =
+          reviewsResult.status === 'rejected'
+            ? reviewsResult.reason?.message
+            : ''
+        setReviewsError(message || 'Could not load product reviews.')
       }
+      setLoadingDetails(false)
     })
 
     return () => {
       cancelled = true
     }
-  }, [productId])
+  }, [productId, detailAttempt])
 
   if (!product) return null
 
   const current = fetchedDetail && fetchedDetail.id === product.id ? fetchedDetail : product
-  const activeImage = selectedImageUrl || current.image || ''
+  const galleryImages = current.images?.filter((image) => image.url) || []
+  const primaryImageIndex = galleryImages.findIndex((image) => image.url === current.image)
+  const activeImageIndex =
+    selectedImageIndex >= 0 && selectedImageIndex < galleryImages.length
+      ? selectedImageIndex
+      : Math.max(primaryImageIndex, 0)
+  const activeImage = galleryImages[activeImageIndex]?.url || current.image || ''
   const isOwner = Boolean(user && current.sellerId && String(current.sellerId) === String(user._id))
   const canOrder = current.statusRaw === 'active' && current.quantity > 0 && !isOwner
   const clampedQty = Math.min(Math.max(1, Number(orderQty) || 1), Math.max(1, current.quantity))
   const computedOrderTotal = current.price * clampedQty
+  const retryDetails = () => {
+    setLoadingDetails(true)
+    setDetailError('')
+    setReviewsError('')
+    setDetailAttempt((attempt) => attempt + 1)
+  }
 
   const handleOrderSubmit = async (event) => {
     event.preventDefault()
@@ -143,13 +195,20 @@ export default function ProductDialog({
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
+        ref={dialogRef}
         className="modal product-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose} aria-label="Close">
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close product details"
+        >
           <Icon name="close" />
         </button>
 
@@ -158,27 +217,50 @@ export default function ProductDialog({
             <SportIcon className="modal-sport-icon" name={current.sportIcon} size={100} />
           )}
           {activeImage && <img src={activeImage} alt={current.name} />}
-          {current.images?.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.4rem', position: 'absolute', bottom: '0.75rem', left: '0.75rem' }}>
-              {current.images.map((img, index) => (
+          {galleryImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="gallery-arrow gallery-previous"
+                aria-label="Show previous product photo"
+                onClick={() => {
+                  const index = activeImageIndex < 0 ? 0 : activeImageIndex
+                  const previous = (index - 1 + galleryImages.length) % galleryImages.length
+                  setSelectedImageIndex(previous)
+                }}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                className="gallery-arrow gallery-next"
+                aria-label="Show next product photo"
+                onClick={() => {
+                  const index = activeImageIndex < 0 ? 0 : activeImageIndex
+                  const next = (index + 1) % galleryImages.length
+                  setSelectedImageIndex(next)
+                }}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+              <div className="product-gallery-thumbnails" aria-label="Product photos">
+                {galleryImages.map((img, index) => (
                 <button
                   key={`${img.url}-${index}`}
                   type="button"
-                  onClick={() => setSelectedImageUrl(img.url)}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    padding: 0,
-                    borderRadius: 6,
-                    overflow: 'hidden',
-                    border: activeImage === img.url ? '2px solid #0f8178' : '2px solid rgba(255,255,255,0.8)',
-                    cursor: 'pointer',
-                  }}
+                  onClick={() => setSelectedImageIndex(index)}
+                  className={`product-gallery-thumbnail ${activeImageIndex === index ? 'selected' : ''}`}
+                  aria-label={`Show product photo ${index + 1}`}
+                  aria-pressed={activeImageIndex === index}
                 >
-                  <img src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={img.url} alt="" />
                 </button>
               ))}
-            </div>
+              </div>
+              <span className="product-gallery-count" aria-live="polite">
+                {Math.max(activeImageIndex + 1, 1)} / {galleryImages.length}
+              </span>
+            </>
           )}
         </div>
 
@@ -188,6 +270,20 @@ export default function ProductDialog({
           </p>
           <h2 id="product-title">{current.name}</h2>
           <div className="modal-price">{formatPrice(current.price)}</div>
+
+          {loadingDetails && (
+            <p className="detail-loading" role="status">
+              Checking the latest listing details...
+            </p>
+          )}
+          {detailError && (
+            <div className="detail-error" role="alert">
+              <span>{detailError} Showing the available listing information.</span>
+              <button type="button" className="quiet-button" onClick={retryDetails}>
+                Try again
+              </button>
+            </div>
+          )}
 
           {feedback.text && (
             <p
@@ -206,7 +302,12 @@ export default function ProductDialog({
                   `Quality ${current.condition.toLowerCase()} gear from ${current.brand}.`}
               </p>
               <span className="modal-location">
-                <Icon name="pin" size={16} /> {current.location} · Listed by {current.seller}
+                <Icon name="pin" size={16} /> {current.location} · Listed by{' '}
+                {current.sellerId ? (
+                  <a className="seller-store-link" href={`#/sellers/${current.sellerId}`}>
+                    {current.seller}
+                  </a>
+                ) : current.seller}
                 {current.sellerRatingCount > 0 && ` (${current.sellerRatingAvg}★ · ${current.sellerRatingCount})`}
               </span>
 
@@ -257,18 +358,32 @@ export default function ProductDialog({
                 </button>
               )}
 
-              {reviews.length > 0 && (
-                <div style={{ marginTop: '1rem', borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: '0.75rem' }}>
-                  <p className="eyebrow" style={{ marginBottom: '0.4rem' }}>Recent product reviews</p>
-                  {reviews.map((rev) => (
-                    <div key={rev._id} style={{ fontSize: '0.85rem', marginBottom: '0.5rem' }}>
-                      <strong>{rev.reviewerId?.fullName || 'Buyer'}</strong> · {rev.rating}/5★ ·{' '}
-                      <small>{formatDate(rev.createdAt)}</small>
-                      {rev.comment && <p style={{ margin: '0.2rem 0 0' }}>{rev.comment}</p>}
-                    </div>
-                  ))}
+              <section className="product-reviews" aria-label="Product reviews">
+                <div className="product-reviews-heading">
+                  <p className="eyebrow">Recent product reviews</p>
+                  {reviews.length > 0 && <span>{reviews.length} shown</span>}
                 </div>
-              )}
+                {loadingDetails ? (
+                  <p className="product-review-state" role="status">Loading reviews...</p>
+                ) : reviewsError ? (
+                  <div className="product-review-state" role="alert">
+                    <span>{reviewsError}</span>
+                    <button type="button" className="quiet-button" onClick={retryDetails}>
+                      Retry
+                    </button>
+                  </div>
+                ) : reviews.length > 0 ? (
+                  reviews.map((rev) => (
+                    <article key={rev._id} className="product-review">
+                      <strong>{rev.reviewerId?.fullName || 'Buyer'}</strong>
+                      <span>{rev.rating}/5 ★ · {formatDate(rev.createdAt)}</span>
+                      {rev.comment && <p>{rev.comment}</p>}
+                    </article>
+                  ))
+                ) : (
+                  <p className="product-review-state">No product reviews yet.</p>
+                )}
+              </section>
             </>
           )}
 

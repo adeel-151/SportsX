@@ -23,7 +23,9 @@ export default function AppShell({
   onSignOut,
 }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const profileMenuRef = useRef(null)
+  const mobileMoreRef = useRef(null)
   const isSignedIn = Boolean(user)
   const profileName = user?.fullName || 'Member'
   const profileEmail = user?.email || ''
@@ -35,6 +37,12 @@ export default function AppShell({
     ...baseNavLinks,
     ...(isAdmin ? [['/admin', 'Admin']] : []),
   ]
+  const mobilePrimaryLinks = navLinks.filter(([href]) =>
+    ['/', '/wishlist', '/orders', '/messages'].includes(href),
+  )
+  const mobileMoreLinks = navLinks.filter(([href]) =>
+    !['/', '/wishlist', '/orders', '/messages'].includes(href),
+  )
 
   const accountLinks = [
     ['/profile', 'Profile'],
@@ -46,7 +54,10 @@ export default function AppShell({
     ...(isAdmin ? [['/admin', 'Admin dashboard']] : []),
   ]
 
-  useEffect(() => setProfileMenuOpen(false), [page, isSignedIn])
+  useEffect(() => {
+    setProfileMenuOpen(false)
+    setMobileMoreOpen(false)
+  }, [page, isSignedIn])
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined
@@ -65,6 +76,24 @@ export default function AppShell({
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [profileMenuOpen])
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return undefined
+    const closeOnOutsideClick = (event) => {
+      if (mobileMoreRef.current && !mobileMoreRef.current.contains(event.target)) {
+        setMobileMoreOpen(false)
+      }
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMobileMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [mobileMoreOpen])
 
   const renderAccountLinks = () =>
     accountLinks.map(([href, label]) => (
@@ -151,11 +180,45 @@ export default function AppShell({
         </div>
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navLinks.map(([href, label]) => (
+        {mobilePrimaryLinks.map(([href, label]) => (
           <a key={href} className={page === href ? 'active' : ''} href={`#${href}`}>
-            {label}
+            {{ '/': 'Shop', '/wishlist': 'Saved', '/messages': 'Inbox' }[href] || label}
+            {href === '/wishlist' && wishlistCount > 0 && (
+              <span className="mobile-nav-badge">{wishlistCount}</span>
+            )}
+            {href === '/messages' && unreadCount > 0 && (
+              <span className="mobile-nav-badge">{unreadCount}</span>
+            )}
           </a>
         ))}
+        {mobileMoreLinks.length > 0 && (
+          <div className="mobile-more" ref={mobileMoreRef}>
+            <button
+              type="button"
+              className={`mobile-more-trigger ${mobileMoreLinks.some(([href]) => page === href) ? 'active' : ''}`}
+              aria-expanded={mobileMoreOpen}
+              aria-controls="mobile-more-menu"
+              onClick={() => setMobileMoreOpen((open) => !open)}
+            >
+              <Icon name="menu" size={15} />
+              More
+            </button>
+            {mobileMoreOpen && (
+              <div className="mobile-more-menu" id="mobile-more-menu">
+                {mobileMoreLinks.map(([href, label]) => (
+                  <a
+                    key={href}
+                    className={page === href ? 'active' : ''}
+                    href={`#${href}`}
+                    onClick={() => setMobileMoreOpen(false)}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </nav>
       {children}
       <footer className="site-footer">
@@ -187,6 +250,7 @@ export default function AppShell({
             <a href="#/orders">Orders</a>
             <a href="#/profile">Profile</a>
             <a href="#/reviews">Ratings &amp; reviews</a>
+            <a href="#/trust-safety">Trust &amp; Safety</a>
           </div>
         </div>
         <div className="footer-bottom">

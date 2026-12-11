@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { messagesApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
@@ -7,22 +7,29 @@ import { formatTime, getInitials } from '../utils/formatters'
 
 export default function MessagesPage({ user, initialConversationId, onRequireAuth, onUnreadChange }) {
   const [conversations, setConversations] = useState([])
+  const conversationsRef = useRef([])
   const [activeId, setActiveId] = useState(initialConversationId || '')
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(null)
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [loadingList, setLoadingList] = useState(true)
-  const [loadingThread, setLoadingThread] = useState(false)
+  const [listLoaded, setListLoaded] = useState(false)
+  const [loadedConversationId, setLoadedConversationId] = useState('')
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState('')
+  const [listError, setListError] = useState('')
+  const [threadError, setThreadError] = useState({ conversationId: '', message: '' })
+  const loadingList = Boolean(user && !listLoaded)
+  const activeThreadError =
+    threadError.conversationId === activeId ? threadError.message : ''
+  const loadingThread = Boolean(activeId && loadedConversationId !== activeId && !activeThreadError)
+  const showMobileThread = mobileThreadOpen ?? Boolean(initialConversationId)
 
   const loadConversations = useCallback(async () => {
-    if (!user) {
-      setLoadingList(false)
-      return
-    }
+    if (!user) return
     try {
       const res = await messagesApi.listConversations({ limit: 50 })
       const list = res?.data?.conversations || []
+      setListError('')
+      conversationsRef.current = list
       setConversations(list)
       const totalUnread = list.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
       onUnreadChange?.(totalUnread)
@@ -35,9 +42,9 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
         return list[0]?._id || ''
       })
     } catch (err) {
-      setError(err.message || 'Could not load conversations.')
+      setListError(err.message || 'Could not load conversations.')
     } finally {
-      setLoadingList(false)
+      setListLoaded(true)
     }
   }, [user, initialConversationId, onUnreadChange])
 
@@ -46,24 +53,23 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
   }, [loadConversations])
 
   const loadMessages = useCallback(async (conversationId) => {
-    if (!conversationId || !user) {
-      setMessages([])
-      return
-    }
-    setLoadingThread(true)
-    setError('')
+    if (!conversationId || !user) return
     try {
       const res = await messagesApi.getMessages(conversationId, { limit: 100 })
       setMessages(res?.data?.messages || [])
-      setConversations((prev) => {
-        const next = prev.map((c) => (c._id === conversationId ? { ...c, unreadCount: 0 } : c))
-        onUnreadChange?.(next.reduce((sum, c) => sum + (c.unreadCount || 0), 0))
-        return next
-      })
+      setLoadedConversationId(conversationId)
+      setThreadError({ conversationId: '', message: '' })
+      const next = conversationsRef.current.map((conversation) =>
+        conversation._id === conversationId ? { ...conversation, unreadCount: 0 } : conversation,
+      )
+      conversationsRef.current = next
+      setConversations(next)
+      onUnreadChange?.(next.reduce((sum, conversation) => sum + (conversation.unreadCount || 0), 0))
     } catch (err) {
-      setError(err.message || 'Could not load messages.')
-    } finally {
-      setLoadingThread(false)
+      setThreadError({
+        conversationId,
+        message: err.message || 'Could not load messages.',
+      })
     }
   }, [user, onUnreadChange])
 
@@ -92,11 +98,23 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
 
   const active = conversations.find((c) => c._id === activeId)
 
+  const retryConversations = () => {
+    setListLoaded(false)
+    setListError('')
+    loadConversations()
+  }
+
+  const retryThread = () => {
+    setThreadError({ conversationId: '', message: '' })
+    setLoadedConversationId('')
+    loadMessages(activeId)
+  }
+
   const handleSend = async (event) => {
     event.preventDefault()
     if (!active || !draft.trim() || sending) return
     setSending(true)
-    setError('')
+    setThreadError({ conversationId: active._id, message: '' })
     try {
       const res = await messagesApi.send({
         conversationId: active._id,
@@ -109,7 +127,10 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
       setDraft('')
       loadConversations()
     } catch (err) {
-      setError(err.message || 'Could not send message.')
+      setThreadError({
+        conversationId: active._id,
+        message: err.message || 'Could not send message.',
+      })
     } finally {
       setSending(false)
     }
@@ -135,21 +156,34 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
         }
       />
 
-      {error && (
-        <p className="form-notice" role="alert" style={{ color: '#b42318', marginBottom: '0.75rem' }}>
-          {error}
-        </p>
+      {listError && (
+        <div className="form-notice messages-error" role="alert">
+          <span>{listError}</span>
+          <button type="button" className="quiet-button" onClick={retryConversations}>
+            Retry inbox
+          </button>
+        </div>
+      )}
+      {activeThreadError && (
+        <div className="form-notice messages-error" role="alert">
+          <span>{activeThreadError}</span>
+          {activeId && (
+            <button type="button" className="quiet-button" onClick={retryThread}>
+              Retry conversation
+            </button>
+          )}
+        </div>
       )}
 
-      <section className="message-panel">
+      <section className={`message-panel ${showMobileThread ? 'mobile-thread-open' : ''}`}>
         <aside className="conversation-list">
           <div className="conversation-list-heading">
             <strong>Conversations</strong>
             <span>{conversations.length}</span>
           </div>
           {loadingList ? (
-            <div className="admin-empty">Loading inbox...</div>
-          ) : (
+            <div className="admin-empty" role="status">Loading your inbox...</div>
+          ) : conversations.length ? (
             conversations.map((conversation) => {
               const otherName = conversation.otherParticipant?.fullName || 'SportX Member'
               const itemTitle = conversation.productId?.title || 'Product inquiry'
@@ -158,7 +192,10 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                   key={conversation._id}
                   type="button"
                   className={`conversation-item ${activeId === conversation._id ? 'selected' : ''}`}
-                  onClick={() => setActiveId(conversation._id)}
+                  onClick={() => {
+                    setActiveId(conversation._id)
+                    setMobileThreadOpen(true)
+                  }}
                 >
                   <span className="avatar">{getInitials(otherName)}</span>
                   <span className="conversation-copy">
@@ -172,13 +209,30 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                 </button>
               )
             })
-          )}
+          ) : !listError ? (
+            <div className="conversation-empty">
+              <EmptyState
+                icon="message"
+                title="Your inbox is clear"
+                description="Message a seller from any listing to start a conversation."
+              />
+            </div>
+          ) : null}
         </aside>
 
         <section className="chat-pane">
           {active ? (
             <>
               <header className="chat-header">
+                <button
+                  type="button"
+                  className="chat-back-button"
+                  onClick={() => setMobileThreadOpen(false)}
+                  aria-label="Back to conversations"
+                >
+                  <span aria-hidden="true">‹</span>
+                  Inbox
+                </button>
                 <span className="avatar">
                   {getInitials(active.otherParticipant?.fullName || 'Member')}
                 </span>
@@ -192,9 +246,9 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
-                  <p style={{ textAlign: 'center', opacity: 0.7 }}>Loading messages...</p>
-                ) : (
-                  messages.map((msg) => {
+                  <p className="chat-loading" role="status">Loading messages...</p>
+                ) : messages.length ? (
+                  loadedConversationId === activeId && messages.map((msg) => {
                     const isMine = String(msg.senderId) === String(user._id)
                     return (
                       <div key={msg._id} className={`chat-bubble ${isMine ? 'mine' : ''}`}>
@@ -203,7 +257,12 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                       </div>
                     )
                   })
-                )}
+                ) : !activeThreadError ? (
+                  <div className="chat-empty">
+                    <strong>No messages in this conversation yet</strong>
+                    <span>Send a message to continue the conversation.</span>
+                  </div>
+                ) : null}
               </div>
               <form className="chat-compose" onSubmit={handleSend}>
                 <input
@@ -218,11 +277,17 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
               </form>
             </>
           ) : (
-            <EmptyState
-              icon="message"
-              title="No conversations yet"
-              description="Open any product listing and click Message seller to start chatting."
-            />
+            <div className="chat-no-selection">
+              <EmptyState
+                icon="message"
+                title={conversations.length ? 'Choose a conversation' : 'No conversations yet'}
+                description={
+                  conversations.length
+                    ? 'Select a conversation to view messages.'
+                    : 'Open any product listing and click Message seller to start chatting.'
+                }
+              />
+            </div>
           )}
         </section>
       </section>

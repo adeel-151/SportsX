@@ -7,11 +7,14 @@ import ProductDialog from './components/ProductDialog'
 import AdminPage from './pages/AdminPage'
 import MarketplacePage from './pages/MarketplacePage'
 import MessagesPage from './pages/MessagesPage'
+import OrderDetailPage from './pages/OrderDetailPage'
 import OrdersPage from './pages/OrdersPage'
 import ProfilePage from './pages/ProfilePage'
 import ReviewsPage from './pages/ReviewsPage'
 import SellListingPage from './pages/SellListingPage'
 import SellerHubPage from './pages/SellerHubPage'
+import SellerStorefrontPage from './pages/SellerStorefrontPage'
+import TrustSafetyPage from './pages/TrustSafetyPage'
 
 function readRoute() {
   const hash = window.location.hash.replace(/^#/, '')
@@ -38,6 +41,7 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false)
 
   const [categories, setCategories] = useState([])
+  const [categoryError, setCategoryError] = useState('')
   const [wishlistIds, setWishlistIds] = useState([])
   const [wishlistTotal, setWishlistTotal] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -80,8 +84,9 @@ export default function App() {
     try {
       const res = await categoriesApi.list()
       setCategories(res?.data?.categories || [])
-    } catch {
-      // Categories remain empty if backend is offline
+      setCategoryError('')
+    } catch (err) {
+      setCategoryError(err.message || 'Could not load sports categories.')
     }
   }, [])
 
@@ -161,6 +166,8 @@ export default function App() {
     loadUserBadges()
   }
 
+  const handleCloseProduct = useCallback(() => setSelectedProduct(null), [])
+
   const handleToggleWishlist = async (productId) => {
     if (!user) {
       setShowAuth(true)
@@ -216,10 +223,19 @@ export default function App() {
     }
   }
 
-  const navRoute = route.startsWith('/seller') ? '/seller' : route
+  const navRoute =
+    route === '/seller' || route.startsWith('/seller/')
+      ? '/seller'
+      : route.startsWith('/orders/')
+        ? '/orders'
+        : route.startsWith('/sellers/')
+          ? '/'
+          : route
   const editProductId = route.startsWith('/seller/edit/')
     ? route.slice('/seller/edit/'.length).trim()
     : ''
+  const orderId = route.startsWith('/orders/') ? route.slice('/orders/'.length).trim() : ''
+  const storefrontId = route.startsWith('/sellers/') ? route.slice('/sellers/'.length).trim() : ''
 
   let page
   if (!authReady) {
@@ -235,6 +251,8 @@ export default function App() {
     page = (
       <MarketplacePage
         categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
         user={user}
         refreshKey={catalogRefreshKey}
@@ -247,6 +265,8 @@ export default function App() {
     page = (
       <MarketplacePage
         categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
         user={user}
         refreshKey={catalogRefreshKey}
@@ -273,6 +293,27 @@ export default function App() {
     )
   } else if (route === '/orders') {
     page = <OrdersPage user={user} onRequireAuth={() => setShowAuth(true)} />
+  } else if (orderId) {
+    page = (
+      <OrderDetailPage
+        key={orderId}
+        user={user}
+        orderId={orderId}
+        onRequireAuth={() => setShowAuth(true)}
+      />
+    )
+  } else if (storefrontId) {
+    page = (
+      <SellerStorefrontPage
+        key={storefrontId}
+        sellerId={storefrontId}
+        wishlistIds={wishlistIds}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+      />
+    )
+  } else if (route === '/trust-safety') {
+    page = <TrustSafetyPage />
   } else if (route === '/messages') {
     page = (
       <MessagesPage
@@ -340,10 +381,11 @@ export default function App() {
       {page}
 
       <ProductDialog
+        key={selectedProduct?.id || 'product-dialog'}
         product={selectedProduct}
         user={user}
         saved={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
-        onClose={() => setSelectedProduct(null)}
+        onClose={handleCloseProduct}
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
         onRequireAuth={() => setShowAuth(true)}

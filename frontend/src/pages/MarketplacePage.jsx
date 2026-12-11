@@ -30,6 +30,8 @@ const DEFAULT_CONDITIONS = [
 
 export default function MarketplacePage({
   categories = [],
+  categoryError = '',
+  onRetryCategories,
   wishlistIds = [],
   user,
   refreshKey = 0,
@@ -170,6 +172,14 @@ export default function MarketplacePage({
 
   return (
     <main className={wishlistOnly ? 'wishlist-page' : 'home-page'}>
+      {!wishlistOnly && categoryError && (
+        <div className="category-load-error" role="alert">
+          <span>Sports categories could not be loaded: {categoryError}</span>
+          <button type="button" className="quiet-button" onClick={onRetryCategories}>
+            Retry categories
+          </button>
+        </div>
+      )}
       {!wishlistOnly && (
         <>
           <section className="hero" id="marketplace">
@@ -427,19 +437,33 @@ export default function MarketplacePage({
 
         {error && (
           <div className="info-banner" role="alert" style={{ marginBottom: '1rem' }}>
-            <strong>Connection notice</strong>
+            <strong>{invalidPriceRange ? 'Check your price range' : 'Could not load listings'}</strong>
             <span>{error}</span>
+            {invalidPriceRange ? (
+              <button type="button" className="quiet-button" onClick={clearFilters}>
+                Reset filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={loadCatalog}
+                disabled={loading}
+              >
+                Try again
+              </button>
+            )}
           </div>
         )}
 
-        {loading ? (
-          <div className="info-banner">
+        {error ? null : loading ? (
+          <div className="info-banner" role="status" aria-live="polite">
             <strong>Loading</strong>
             <span>Fetching latest sports equipment...</span>
           </div>
         ) : products.length ? (
           <>
-            <div className="product-grid">
+            <div className="product-grid" aria-busy={loading}>
               {products.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -475,7 +499,7 @@ export default function MarketplacePage({
               </div>
             )}
           </>
-        ) : (
+        ) : !error ? (
           <EmptyState
             icon={wishlistOnly ? 'heart' : 'search'}
             title={wishlistOnly ? 'No saved gear yet' : 'No gear found'}
@@ -496,7 +520,7 @@ export default function MarketplacePage({
               )
             }
           />
-        )}
+        ) : null}
       </section>
 
       {!wishlistOnly && (

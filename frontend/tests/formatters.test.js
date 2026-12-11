@@ -52,6 +52,7 @@ describe('Frontend Formatters & API Client Helpers', () => {
     assert.equal(mapped.category, 'Cricket')
     assert.equal(mapped.condition, 'Like New')
     assert.equal(mapped.seller, 'Hamza Ali')
+    assert.equal(mapped.sellerId, 'u1')
     assert.equal(mapped.location, 'Gulberg, Lahore')
     assert.equal(mapped.image, '/uploads/products/b.jpg')
     assert.equal(mapped.sellerRatingAvg, 4.8)

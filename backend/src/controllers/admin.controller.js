@@ -3,12 +3,15 @@ import { Order, Product, Report, User } from '../models/index.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { escapeRegex } from '../utils/productQuery.js'
+import { buildReportAgeFilter } from '../utils/reportQuery.js'
+import { requireString } from '../utils/validators.js'
 
 const ALLOWED_ACCOUNT_STATUSES = new Set(['active', 'suspended'])
 const ALLOWED_ROLES = new Set(['buyer', 'seller', 'admin'])
 const ALLOWED_MODERATION_STATUSES = new Set(['active', 'flagged', 'removed'])
 const ALLOWED_REPORT_RESOLUTION_STATUSES = new Set(['reviewed', 'resolved', 'dismissed'])
 const ALLOWED_REPORT_ACTIONS = new Set(['none', 'flag_product', 'remove_product', 'suspend_user'])
+const ALLOWED_REPORT_STATUSES = new Set(['open', ...ALLOWED_REPORT_RESOLUTION_STATUSES])
 
 export const getPlatformOverview = asyncHandler(async (_req, res) => {
   const [
@@ -219,11 +222,44 @@ export const moderateListing = asyncHandler(async (req, res) => {
 
 export const listReports = asyncHandler(async (req, res) => {
   const filter = {}
-  if (req.query.status && req.query.status !== 'all') {
-    filter.status = String(req.query.status).trim().toLowerCase()
+  const status = String(req.query.status || 'open').trim().toLowerCase()
+  if (status !== 'all') {
+    if (!ALLOWED_REPORT_STATUSES.has(status)) {
+      throw new ApiError(400, 'status must be one of: open, reviewed, resolved, dismissed, all.')
+    }
+    filter.status = status
   }
-  if (req.query.targetType && ['product', 'user'].includes(String(req.query.targetType))) {
-    filter.targetType = String(req.query.targetType)
+  const targetType = String(req.query.targetType || 'all').trim().toLowerCase()
+  if (targetType !== 'all') {
+    if (!['product', 'user'].includes(targetType)) {
+      throw new ApiError(400, 'targetType must be either "product", "user", or "all".')
+    }
+    filter.targetType = targetType
+  }
+
+  const age = String(req.query.age || 'any').trim().toLowerCase()
+  Object.assign(filter, buildReportAgeFilter(age))
+
+  const query = String(req.query.q || '').trim()
+  if (query.length > 100) {
+    throw new ApiError(400, 'q cannot exceed 100 characters.')
+  }
+  if (query) {
+    const regex = { $regex: escapeRegex(query), $options: 'i' }
+    const matchingReporters = await User.find({
+      $or: [{ fullName: regex }, { email: regex }],
+    })
+      .select('_id')
+      .limit(100)
+      .lean()
+    const conditions = [{ reason: regex }, { details: regex }]
+    if (mongoose.isValidObjectId(query)) {
+      conditions.push({ targetId: new mongoose.Types.ObjectId(query) })
+    }
+    if (matchingReporters.length) {
+      conditions.push({ reporterId: { $in: matchingReporters.map((reporter) => reporter._id) } })
+    }
+    filter.$or = conditions
   }
 
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
@@ -232,7 +268,7 @@ export const listReports = asyncHandler(async (req, res) => {
 
   const [reports, total] = await Promise.all([
     Report.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(status === 'open' ? { createdAt: 1, _id: 1 } : { createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)
       .populate('reporterId', 'fullName email')
@@ -240,12 +276,36 @@ export const listReports = asyncHandler(async (req, res) => {
     Report.countDocuments(filter),
   ])
 
+  const productTargetIds = reports
+    .filter((report) => report.targetType === 'product')
+    .map((report) => report.targetId)
+  const userTargetIds = reports
+    .filter((report) => report.targetType === 'user')
+    .map((report) => report.targetId)
+  const [products, users] = await Promise.all([
+    productTargetIds.length
+      ? Product.find({ _id: { $in: productTargetIds } }).select('title brand status').lean()
+      : [],
+    userTargetIds.length
+      ? User.find({ _id: { $in: userTargetIds } }).select('fullName role accountStatus').lean()
+      : [],
+  ])
+  const targetById = new Map([
+    ...products.map((target) => [`product:${target._id.toString()}`, target]),
+    ...users.map((target) => [`user:${target._id.toString()}`, target]),
+  ])
+  const reportsWithTargets = reports.map((report) => {
+    const record = report.toObject()
+    record.target = targetById.get(`${record.targetType}:${record.targetId.toString()}`) || null
+    return record
+  })
+
   const totalPages = Math.ceil(total / limit) || 1
 
   res.status(200).json({
     success: true,
     data: {
-      reports,
+      reports: reportsWithTargets,
       pagination: {
         total,
         page,
@@ -260,7 +320,7 @@ export const listReports = asyncHandler(async (req, res) => {
 
 export const resolveReport = asyncHandler(async (req, res) => {
   const { id } = req.params
-  const { status = 'resolved', resolutionNote = '', action = 'none' } = req.body || {}
+  const { status = 'resolved', resolutionNote, action = 'none' } = req.body || {}
 
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, 'Invalid report ID.')
@@ -274,6 +334,10 @@ export const resolveReport = asyncHandler(async (req, res) => {
       'action must be one of: none, flag_product, remove_product, suspend_user.',
     )
   }
+  const validResolutionNote = requireString(resolutionNote, 'resolutionNote', {
+    min: 5,
+    max: 500,
+  })
 
   const report = await Report.findById(id)
   if (!report) {
@@ -304,7 +368,7 @@ export const resolveReport = asyncHandler(async (req, res) => {
 
   report.status = status
   report.reviewedBy = req.user._id
-  report.resolutionNote = String(resolutionNote || '').trim().slice(0, 500)
+  report.resolutionNote = validResolutionNote
   await report.save()
 
   res.status(200).json({

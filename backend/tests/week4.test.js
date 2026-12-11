@@ -14,6 +14,7 @@ process.env.NODE_ENV = 'test'
 const { default: app } = await import('../src/app.js')
 const { slugifyCategoryName } = await import('../src/controllers/category.controller.js')
 const { validateImageFile } = await import('../src/middleware/upload.middleware.js')
+const { buildReportAgeFilter } = await import('../src/utils/reportQuery.js')
 const {
   deleteStoredImage,
   cleanupOrphanedProductImages,
@@ -130,6 +131,27 @@ describe('Week 4.1: Product Query & Multi-Criteria Filter Builder', () => {
 
   it('escapes regex metacharacters safely', () => {
     assert.equal(escapeRegex('Pro (v2).*?'), 'Pro \\(v2\\)\\.\\*\\?')
+  })
+})
+
+describe('Report queue age filters', () => {
+  const now = new Date('2025-01-30T12:00:00.000Z')
+
+  it('builds rolling age windows and the older-than-seven-days boundary', () => {
+    assert.deepEqual(buildReportAgeFilter('24h', now), {
+      createdAt: { $gte: new Date('2025-01-29T12:00:00.000Z') },
+    })
+    assert.deepEqual(buildReportAgeFilter('7d', now), {
+      createdAt: { $gte: new Date('2025-01-23T12:00:00.000Z') },
+    })
+    assert.deepEqual(buildReportAgeFilter('older_7d', now), {
+      createdAt: { $lt: new Date('2025-01-23T12:00:00.000Z') },
+    })
+    assert.equal(buildReportAgeFilter('any', now), null)
+  })
+
+  it('rejects unknown report age filters', () => {
+    assert.throws(() => buildReportAgeFilter('today', now), (error) => error.statusCode === 400)
   })
 })
 

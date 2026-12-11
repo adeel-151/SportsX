@@ -64,7 +64,7 @@ export default function OrdersPage({ user, onRequireAuth }) {
       <PageHeader
         eyebrow="Order management"
         title="Orders"
-        description="Track your purchases and incoming buyer orders, confirm handovers, and unlock verified reviews."
+        description="Open any order for its status timeline, item and handover details. Confirm handovers and leave verified reviews."
       />
 
       <div className="admin-tabs" role="tablist" aria-label="Order role filter">
@@ -129,7 +129,10 @@ export default function OrdersPage({ user, onRequireAuth }) {
                   return (
                     <tr key={order._id}>
                       <td>
-                        <strong>{order.orderNumber}</strong>
+                        <a className="order-detail-link" href={`#/orders/${order._id}`}>
+                          <strong>{order.orderNumber}</strong>
+                          <span>View details</span>
+                        </a>
                         <small className="cell-subtitle">
                           {order.paymentMethod === 'cod' ? 'COD' : 'Meetup Cash'}
                         </small>
