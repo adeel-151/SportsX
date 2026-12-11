@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import http from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
 import mongoose from 'mongoose'
+import sharp from 'sharp'
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'sportx-test-secret-key-at-least-32-chars'
 process.env.NODE_ENV = 'test'
@@ -14,7 +16,10 @@ const { slugifyCategoryName } = await import('../src/controllers/category.contro
 const { validateImageFile } = await import('../src/middleware/upload.middleware.js')
 const {
   deleteStoredImage,
+  cleanupOrphanedProductImages,
   getExtensionForMime,
+  ORPHAN_IMAGE_RETENTION_MS,
+  sanitizeProductImages,
   saveProductImages,
   UPLOADS_ROOT_DIR,
 } = await import('../src/services/storage.service.js')
@@ -145,10 +150,52 @@ describe('Week 4.2: Categories Helper & Upload/Storage Service', () => {
     assert.equal(err?.statusCode, 400)
   })
 
+  it('decodes and sanitizes images and rejects MIME-spoofed or invalid image data', async () => {
+    const png = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: { r: 10, g: 20, b: 30 } },
+    })
+      .png()
+      .toBuffer()
+    const [sanitized] = await sanitizeProductImages([{ mimetype: 'image/png', buffer: png }])
+    assert.equal((await sharp(sanitized.buffer).metadata()).format, 'png')
+    assert.ok(sanitized.buffer.length > 0)
+
+    await assert.rejects(
+      () => sanitizeProductImages([{ mimetype: 'image/png', buffer: Buffer.from('not an image') }]),
+      (error) => error.statusCode === 400,
+    )
+    await assert.rejects(
+      () => sanitizeProductImages([{ mimetype: 'image/jpeg', buffer: png }]),
+      (error) => error.statusCode === 400,
+    )
+  })
+
+  it('rejects decoded images exceeding the 20-megapixel limit', async () => {
+    const oversizedPng = await sharp({
+      create: {
+        width: 5000,
+        height: 4001,
+        channels: 3,
+        background: { r: 0, g: 0, b: 0 },
+      },
+    })
+      .png()
+      .toBuffer()
+
+    await assert.rejects(
+      () => sanitizeProductImages([{ mimetype: 'image/png', buffer: oversizedPng }]),
+      (error) => error.statusCode === 400,
+    )
+  })
+
   it('saves and deletes product images locally and blocks path traversal', async () => {
-    const fakeBuffer = Buffer.from('fake-jpeg-bytes')
+    const imageBuffer = await sharp({
+      create: { width: 1, height: 1, channels: 3, background: { r: 10, g: 20, b: 30 } },
+    })
+      .jpeg()
+      .toBuffer()
     const saved = await saveProductImages(
-      [{ mimetype: 'image/jpeg', buffer: fakeBuffer }],
+      [{ mimetype: 'image/jpeg', buffer: imageBuffer }],
       'http://localhost:5000',
     )
 
@@ -158,7 +205,7 @@ describe('Week 4.2: Categories Helper & Upload/Storage Service', () => {
 
     const diskPath = path.resolve(UPLOADS_ROOT_DIR, saved[0].publicId)
     const stat = await fs.stat(diskPath)
-    assert.equal(stat.size, fakeBuffer.length)
+    assert.equal(stat.size, imageBuffer.length)
 
     // Path traversal must be rejected
     assert.equal(await deleteStoredImage('../package.json'), false)
@@ -166,6 +213,57 @@ describe('Week 4.2: Categories Helper & Upload/Storage Service', () => {
     // Legitimate cleanup succeeds
     assert.equal(await deleteStoredImage(saved[0].publicId), true)
     assert.equal(await deleteStoredImage(saved[0].publicId), false)
+  })
+
+  it('cleans expired unreferenced uploads while retaining product and order media', async () => {
+    const makeFileName = (index) => `prod_${Date.now()}_${index.toString(16).padStart(12, '0')}.png`
+    const orphanName = makeFileName(1)
+    const productImageName = makeFileName(2)
+    const orderImageName = makeFileName(3)
+    const filenames = [orphanName, productImageName, orderImageName]
+    const uploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sportx-upload-cleanup-'))
+    await Promise.all(
+      filenames.map((filename) => fs.writeFile(path.join(uploadsDir, filename), 'qa')),
+    )
+
+    const modelWithRows = (rows) => ({
+      find() {
+        return {
+          select() {
+            return { lean: async () => rows }
+          },
+        }
+      },
+    })
+
+    try {
+      const deletedCount = await cleanupOrphanedProductImages({
+        now: Date.now() + ORPHAN_IMAGE_RETENTION_MS + 1,
+        productModel: modelWithRows([{ images: [{ publicId: `products/${productImageName}` }] }]),
+        orderModel: modelWithRows([
+          { productSnapshot: { imageUrl: `https://example.test/uploads/products/${orderImageName}` } },
+        ]),
+        uploadsDir,
+        deleteImage: async (publicId) => {
+          await fs.unlink(path.join(uploadsDir, path.basename(publicId)))
+          return true
+        },
+      })
+
+      assert.equal(deletedCount, 1)
+      assert.equal(
+        await fs.access(path.join(uploadsDir, orphanName)).then(
+          () => true,
+          () => false,
+        ),
+        false,
+      )
+      for (const filename of [productImageName, orderImageName]) {
+        await fs.access(path.join(uploadsDir, filename))
+      }
+    } finally {
+      await fs.rm(uploadsDir, { recursive: true, force: true })
+    }
   })
 })
 

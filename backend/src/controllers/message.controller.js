@@ -156,7 +156,10 @@ export const sendMessage = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'Either a valid conversationId or productId is required.')
     }
 
-    const product = await Product.findOne({ _id: productId, status: { $ne: 'removed' } })
+    const product = await Product.findOne({
+      _id: productId,
+      status: { $in: ['active', 'reserved'] },
+    })
     if (!product) {
       throw new ApiError(404, 'Product not found.')
     }
@@ -182,7 +185,7 @@ export const sendMessage = asyncHandler(async (req, res) => {
           sellerId: product.sellerId,
         },
       },
-      { new: true, upsert: true },
+      { returnDocument: 'after', upsert: true },
     )
   }
 

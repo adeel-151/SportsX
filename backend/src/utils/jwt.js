@@ -18,10 +18,13 @@ export function signAccessToken(user) {
       tv: user.tokenVersion ?? 0,
     },
     getJwtSecret(),
-    { expiresIn: process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN },
+    {
+      algorithm: 'HS256',
+      expiresIn: process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN,
+    },
   )
 }
 
 export function verifyAccessToken(token) {
-  return jwt.verify(token, getJwtSecret())
+  return jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] })
 }

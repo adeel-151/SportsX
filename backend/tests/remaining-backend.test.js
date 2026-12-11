@@ -61,9 +61,9 @@ function invokeApp(expressApp, { method = 'GET', url = '/', headers = {}, body =
 const oid = () => new mongoose.Types.ObjectId().toString()
 
 describe('Remaining Backend 1: Order State Machine & Number Generator', () => {
-  it('generates SX-YYYYMMDD-XXXX formatted order numbers', () => {
+  it('generates SX-YYYYMMDD-XXXXXX formatted order numbers', () => {
     const orderNum = generateOrderNumber(new Date('2026-12-10T10:00:00Z'))
-    assert.match(orderNum, /^SX-20261210-\d{4}$/)
+    assert.match(orderNum, /^SX-20261210-\d{6}$/)
   })
 
   it('allows valid state transitions with proper stock/sold flags', () => {

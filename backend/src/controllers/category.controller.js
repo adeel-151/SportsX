@@ -67,8 +67,8 @@ export const getCategory = asyncHandler(async (req, res) => {
 export const createCategory = asyncHandler(async (req, res) => {
   const { name, slug, parentId = null, icon = '', sortOrder = 0 } = req.body || {}
 
-  if (!name || String(name).trim().length < 2) {
-    throw new ApiError(400, 'Category name is required and must be at least 2 characters.')
+  if (typeof name !== 'string' || name.trim().length < 2 || /[<>]/.test(name)) {
+    throw new ApiError(400, 'Category name must be a valid string of at least 2 characters.')
   }
 
   const computedSlug = slug ? slugifyCategoryName(slug) : slugifyCategoryName(name)
@@ -112,7 +112,10 @@ export const updateCategory = asyncHandler(async (req, res) => {
   const updates = {}
 
   if (name !== undefined) {
-    const trimmed = String(name).trim()
+    if (typeof name !== 'string' || /[<>]/.test(name)) {
+      throw new ApiError(400, 'Category name must be a valid string.')
+    }
+    const trimmed = name.trim()
     if (trimmed.length < 2) {
       throw new ApiError(400, 'Category name must be at least 2 characters.')
     }
@@ -159,7 +162,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
   }
 
   const category = await Category.findByIdAndUpdate(id, updates, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   })
 
@@ -183,7 +186,7 @@ export const deactivateCategory = asyncHandler(async (req, res) => {
   const category = await Category.findByIdAndUpdate(
     id,
     { isActive: false },
-    { new: true },
+    { returnDocument: 'after' },
   )
 
   if (!category) {

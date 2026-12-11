@@ -8,6 +8,7 @@ import {
   PAYMENT_METHODS,
   validateOrderTransition,
 } from '../utils/orderWorkflow.js'
+import { optionalString, requireString, validatePhoneInput } from '../utils/validators.js'
 
 export const placeOrder = asyncHandler(async (req, res) => {
   const {
@@ -33,19 +34,32 @@ export const placeOrder = asyncHandler(async (req, res) => {
     )
   }
 
-  if (
-    !shippingAddress ||
-    typeof shippingAddress !== 'object' ||
-    !shippingAddress.fullName ||
-    !shippingAddress.phone ||
-    !shippingAddress.city ||
-    !shippingAddress.addressLine
-  ) {
+  if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)) {
     throw new ApiError(
       400,
       'shippingAddress with fullName, phone, city, and addressLine is required.',
     )
   }
+
+  const validRecipient = requireString(shippingAddress.fullName || '', 'shippingAddress.fullName', {
+    min: 2,
+    max: 100,
+  })
+  const validPhone = validatePhoneInput(shippingAddress.phone)
+  if (!validPhone) {
+    throw new ApiError(400, 'shippingAddress.phone is required.')
+  }
+  const validCity = requireString(shippingAddress.city || '', 'shippingAddress.city', {
+    min: 2,
+    max: 80,
+  })
+  const validAddressLine = requireString(
+    shippingAddress.addressLine || '',
+    'shippingAddress.addressLine',
+    { min: 3, max: 250 },
+  )
+  const validNotes =
+    optionalString(shippingAddress.notes, 'shippingAddress.notes', { max: 500, allowHtml: true }) ?? ''
 
   // Pre-check ownership before mutating stock
   const existingProduct = await Product.findById(productId).select('sellerId status quantity')
@@ -66,7 +80,7 @@ export const placeOrder = asyncHandler(async (req, res) => {
     {
       $inc: { quantity: -qty },
     },
-    { new: true },
+    { returnDocument: 'after' },
   )
 
   if (!lockedProduct) {
@@ -88,37 +102,50 @@ export const placeOrder = asyncHandler(async (req, res) => {
 
   let order
   try {
-    order = await Order.create({
-      orderNumber: generateOrderNumber(),
-      buyerId: req.user._id,
-      sellerId: lockedProduct.sellerId,
-      productId: lockedProduct._id,
-      productSnapshot: {
-        title: lockedProduct.title,
-        price: lockedProduct.price,
-        condition: lockedProduct.condition,
-        brand: lockedProduct.brand || '',
-        imageUrl: primaryImage,
-      },
-      quantity: qty,
-      totalAmount: lockedProduct.price * qty,
-      orderStatus: 'pending',
-      paymentMethod,
-      shippingAddress: {
-        fullName: String(shippingAddress.fullName).trim(),
-        phone: String(shippingAddress.phone).trim(),
-        city: String(shippingAddress.city).trim(),
-        addressLine: String(shippingAddress.addressLine).trim(),
-        notes: shippingAddress.notes ? String(shippingAddress.notes).trim() : '',
-      },
-      statusHistory: [
-        {
-          status: 'pending',
-          changedBy: req.user._id,
-          note: 'Order placed by buyer',
-        },
-      ],
-    })
+    let lastCreateError
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        order = await Order.create({
+          orderNumber: generateOrderNumber(),
+          buyerId: req.user._id,
+          sellerId: lockedProduct.sellerId,
+          productId: lockedProduct._id,
+          productSnapshot: {
+            title: lockedProduct.title,
+            price: lockedProduct.price,
+            condition: lockedProduct.condition,
+            brand: lockedProduct.brand || '',
+            imageUrl: primaryImage,
+          },
+          quantity: qty,
+          totalAmount: lockedProduct.price * qty,
+          orderStatus: 'pending',
+          paymentMethod,
+          shippingAddress: {
+            fullName: validRecipient,
+            phone: validPhone,
+            city: validCity,
+            addressLine: validAddressLine,
+            notes: validNotes,
+          },
+          statusHistory: [
+            {
+              status: 'pending',
+              changedBy: req.user._id,
+              note: 'Order placed by buyer',
+            },
+          ],
+        })
+        lastCreateError = null
+        break
+      } catch (err) {
+        lastCreateError = err
+        if (err.code !== 11000) break
+      }
+    }
+    if (lastCreateError) {
+      throw lastCreateError
+    }
   } catch (error) {
     // Roll back stock reservation if order persistence fails
     await Product.updateOne(

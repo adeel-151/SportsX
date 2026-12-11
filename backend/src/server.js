@@ -1,10 +1,13 @@
 import dotenv from 'dotenv'
 import app from './app.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
+import { cleanupOrphanedProductImages } from './services/storage.service.js'
 
-dotenv.config()
+dotenv.config({ path: new URL('../.env', import.meta.url) })
 
 const port = Number(process.env.PORT) || 5000
+const uploadCleanupIntervalMs = 24 * 60 * 60 * 1000
+let uploadCleanupTimer
 
 const server = app.listen(port, () => {
   console.log(`SportX API listening on http://localhost:${port}`)
@@ -12,6 +15,21 @@ const server = app.listen(port, () => {
   connectDatabase()
     .then(() => {
       console.log('MongoDB connected successfully.')
+      const cleanupUploads = () => {
+        cleanupOrphanedProductImages()
+          .then((deletedCount) => {
+            if (deletedCount > 0) {
+              console.log(`Removed ${deletedCount} expired orphaned product image(s).`)
+            }
+          })
+          .catch((error) => {
+            console.error('Could not clean orphaned product images:', error.message)
+          })
+      }
+
+      cleanupUploads()
+      uploadCleanupTimer = setInterval(cleanupUploads, uploadCleanupIntervalMs)
+      uploadCleanupTimer.unref()
     })
     .catch((error) => {
       console.error('Could not connect to MongoDB:', error.message)
@@ -20,6 +38,7 @@ const server = app.listen(port, () => {
 
 async function shutdown(signal) {
   console.log(`\n${signal} received. Shutting down SportX API gracefully...`)
+  clearInterval(uploadCleanupTimer)
   server.close(async () => {
     await disconnectDatabase()
     process.exit(0)
