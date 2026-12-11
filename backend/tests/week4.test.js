@@ -222,8 +222,13 @@ describe('Week 4.2: Categories Helper & Upload/Storage Service', () => {
     const orderImageName = makeFileName(3)
     const filenames = [orphanName, productImageName, orderImageName]
     const uploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sportx-upload-cleanup-'))
+    const expiredAt = new Date(Date.now() - ORPHAN_IMAGE_RETENTION_MS - 1000)
     await Promise.all(
-      filenames.map((filename) => fs.writeFile(path.join(uploadsDir, filename), 'qa')),
+      filenames.map(async (filename) => {
+        const filePath = path.join(uploadsDir, filename)
+        await fs.writeFile(filePath, 'qa')
+        await fs.utimes(filePath, expiredAt, expiredAt)
+      }),
     )
 
     const modelWithRows = (rows) => ({
