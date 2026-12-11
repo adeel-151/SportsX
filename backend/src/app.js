@@ -16,6 +16,8 @@ import wishlistRoutes from './routes/wishlist.routes.js'
 import { UPLOADS_ROOT_DIR } from './services/storage.service.js'
 
 const app = express()
+const configuredFrontendOrigin = process.env.FRONTEND_ORIGIN?.trim().replace(/\/+$/, '')
+const frontendOrigin = configuredFrontendOrigin || 'http://localhost:5173'
 
 app.use(
   helmet({
@@ -24,7 +26,7 @@ app.use(
 )
 app.use(
   cors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+    origin: frontendOrigin,
     credentials: true,
   }),
 )
