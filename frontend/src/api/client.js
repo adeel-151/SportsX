@@ -1,6 +1,11 @@
 const TOKEN_STORAGE_KEY = 'sportx_token'
 
-export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+export const DEFAULT_PROD_API_URL = 'https://sportsx-8dvv.onrender.com'
+
+export const API_BASE_URL = (
+  import.meta.env?.VITE_API_BASE_URL ||
+  (import.meta.env?.PROD ? DEFAULT_PROD_API_URL : '')
+).replace(/\/+$/, '')
 
 let unauthorizedHandler = null
 

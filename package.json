@@ -11,6 +11,7 @@
     "dev:all": "node scripts/dev-all.cjs",
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
+    "start": "node backend/src/server.js",
     "build": "npm run build --workspace frontend",
     "test:all": "npm test --workspace backend && npm test --workspace frontend"
   },

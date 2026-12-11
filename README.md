@@ -40,7 +40,8 @@ python -m uvicorn app.main:app --app-dir ai-service --reload --port 8000
 ```
 
 - Frontend: http://localhost:5173
-- API health: http://localhost:5000/api/health
+- Local API health: http://localhost:5000/api/health
+- Production API (Render): https://sportsx-8dvv.onrender.com/api/health
 - AI service health: http://localhost:8000/health
 - AI API docs: http://localhost:8000/docs
 

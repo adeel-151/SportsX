@@ -1,3 +1,13 @@
+import { API_BASE_URL } from '../api/client.js'
+
+export function resolveMediaUrl(url) {
+  if (!url || typeof url !== 'string') return ''
+  if (url.startsWith('/uploads/') && API_BASE_URL) {
+    return `${API_BASE_URL}${url}`
+  }
+  return url
+}
+
 export const CONDITION_LABELS = {
   new: 'Brand New',
   like_new: 'Like New',
@@ -99,10 +109,15 @@ export function mapProductForUi(product) {
   const categoryObj = typeof product.categoryId === 'object' && product.categoryId !== null ? product.categoryId : null
   const sellerObj = typeof product.sellerId === 'object' && product.sellerId !== null ? product.sellerId : null
   const slug = product.categorySlug || categoryObj?.slug || ''
-  const primaryImage =
+  const rawPrimaryImage =
     product.images?.find((img) => img.isPrimary)?.url ||
     product.images?.[0]?.url ||
     ''
+  const primaryImage = resolveMediaUrl(rawPrimaryImage)
+  const normalizedImages = (product.images || []).map((img) => ({
+    ...img,
+    url: resolveMediaUrl(img?.url || ''),
+  }))
 
   const city = product.location?.city || sellerObj?.location?.city || 'Pakistan'
   const area = product.location?.area || ''
@@ -129,7 +144,7 @@ export function mapProductForUi(product) {
     sellerRatingAvg: sellerObj?.ratingAvg || 0,
     sellerRatingCount: sellerObj?.ratingCount || 0,
     image: primaryImage,
-    images: product.images || [],
+    images: normalizedImages,
     sportIcon: getSportIconName(categoryObj?.icon || slug),
     color: CATEGORY_COLORS[slug] || '#e5eadd',
     statusRaw: product.status || 'active',
