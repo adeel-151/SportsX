@@ -206,6 +206,7 @@ The first attempt at FLOW-25 used the display label `Good` instead of the API en
 | HTTP-SEC-01 | Inspect Helmet response headers | Security headers present | CSP present; `nosniff`; `SAMEORIGIN`; `no-referrer`; HSTS present; `X-XSS-Protection: 0` | PASS | Low | Live `/api/health` response |
 | CORS-01 | Preflight from configured frontend origin | Configured origin allowed with credentials | HTTP 204; `Access-Control-Allow-Origin: http://localhost:5173`; credentials true | PASS | Low | Live OPTIONS request |
 | CORS-02 | Preflight from unrelated origin | Do not reflect unrelated origin | HTTP 204 returns configured frontend origin, not requesting origin; browser rejects mismatch | PASS | Medium | Live OPTIONS response headers |
+| CORS-03 | Production Vercel login preflight with origin `https://sports-x-five.vercel.app` | Return the exact browser origin without a trailing slash | HTTP 204; `Access-Control-Allow-Origin: https://sports-x-five.vercel.app` | PASS | Medium | Live Render OPTIONS request after CORS fix |
 | AI-01 | Inspect AI OpenAPI route list | Only implemented routes documented | Only `/health` is listed | PASS | Low | Live `/openapi.json` |
 | LAT-01 | One backend health request | Record sample only; no percentile claim | HTTP 200 in 37 ms | OBSERVED | Low | Single local request |
 | LAT-02 | One AI health request | Record sample only; no percentile claim | HTTP 200 in 2038 ms | OBSERVED | Low | Single local request |

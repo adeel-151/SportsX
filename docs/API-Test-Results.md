@@ -31,6 +31,7 @@ The latest rerun on 11 December passed **49/49 backend cases across 11 suites** 
 | `npm audit` | PASS — 0 vulnerabilities |
 | `npm run lint --workspace frontend` | PASS with 12 `react(set-state-in-effect)` warnings |
 | Browser E2E | NOT CONFIGURED — no E2E script or Playwright/Cypress config found |
+| Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 
 These are checks of the current working tree. In-process HTTP tests do not substitute for browser E2E or database-backed integration coverage.
 
