@@ -9,10 +9,10 @@
 
 | Result | Count |
 |---|---:|
-| Backend test cases passed | 48 |
+| Backend test cases passed | 49 |
 | Frontend test cases passed | 4 |
 | Test cases failed | 0 |
-| Backend suites passed | 10 |
+| Backend suites passed | 11 |
 | API-pipeline test cases | 15 |
 | HTTP requests made by API-pipeline tests | 34 |
 | Production frontend build | PASS |
@@ -20,13 +20,13 @@
 
 **Overall: PASS**
 
-The latest rerun on 11 December passed **48/48 backend cases across 10 suites** and **4/4 frontend cases across 1 suite**. The production frontend build succeeded and `npm audit` found no vulnerable dependencies. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
+The latest rerun on 11 December passed **49/49 backend cases across 11 suites** and **4/4 frontend cases across 1 suite**. The production frontend build succeeded and `npm audit` found no vulnerable dependencies. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
 
 ## Latest verification run — 11 December 2026
 
 | Check | Result |
 |---|---|
-| `npm run test:all` | PASS — backend 48/48 across 10 suites; frontend 4/4 across 1 suite |
+| `npm run test:all` | PASS — backend 49/49 across 11 suites; frontend 4/4 across 1 suite |
 | `npm run build` | PASS — Vite production build; 49 modules transformed |
 | `npm audit` | PASS — 0 vulnerabilities |
 | `npm run lint --workspace frontend` | PASS with 12 `react(set-state-in-effect)` warnings |
@@ -129,6 +129,7 @@ The HTTP tests exercise validation, response status/shape, and access-control gu
 | Category and upload/storage helpers | 6 | Slugging, MIME/content validation, 20 MP decoded-image cap, safe storage/deletion, and orphan cleanup that preserves product/order references |
 | Categories and products HTTP pipeline | 5 | Conditions, product query/ID validation, and category/product access guards |
 | Render keep-alive | 3 | Ten-minute public health ping scheduling, disabled without Render URL, and non-success logging |
+| CORS configuration | 1 | Normalizes a trailing slash from the configured frontend origin before matching browser origins |
 | User seed safety | 3 | Explicit role passwords required; existing accounts are not overwritten |
 
 ## Updated live verification — 11 December 2026

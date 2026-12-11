@@ -8,11 +8,11 @@
 ## Executive summary
 
 - Backend automated tests before the fix: **39 passed, 0 failed** across 8 suites.
-- Backend automated tests after the fixes: **48 passed, 0 failed** across 10 suites.
+- Backend automated tests after the fixes: **49 passed, 0 failed** across 11 suites.
 - Frontend automated tests: **4 passed, 0 failed** across 1 suite.
 - Production frontend build: **PASS**.
 - Live API checks: **18 initial status checks, 84 authenticated workflow assertions, 6 concurrency assertions, and 4 registration/input checks passed**. Follow-up upload tests rejected spoofed content, confirmed valid uploads, removed media after listing removal, and preserved media referenced by order snapshots.
-- Latest rerun: `npm run test:all` passed backend **48/48** and frontend **4/4**; `npm run build` succeeded; `npm audit` reported **0 vulnerabilities**.
+- Latest rerun: `npm run test:all` passed backend **49/49** and frontend **4/4**; `npm run build` succeeded; `npm audit` reported **0 vulnerabilities**.
 - Render keep-alive requests the public `/api/health` URL every 10 minutes using Render's `RENDER_EXTERNAL_URL`; this is best-effort and does not guarantee uptime.
 - Frontend lint completed successfully with 12 `react(set-state-in-effect)` warnings.
 - No browser E2E runner or E2E script is configured; the in-process HTTP pipeline tests are not browser E2E coverage.
@@ -41,14 +41,16 @@
 | AUTO-BE-02 | Backend | Rerun after SEC-01 mitigation | All backend tests pass | 42 passed, 0 failed; 9 suites; about 1.87 seconds | PASS | Low | Node test runner summary, 11 Dec 2026 |
 | AUTO-BE-03 | Backend | Rerun after upload and Mongoose fixes | All backend tests pass | 45 passed, 0 failed; 9 suites | PASS | Low | `npm run test:all`, 11 Dec 2026 |
 | AUTO-BE-04 | Backend | Rerun after Render keep-alive addition | All backend tests pass | 48 passed, 0 failed; 10 suites | PASS | Low | `npm run test:all`, 11 Dec 2026 |
+| AUTO-BE-05 | Backend | Rerun after CORS-origin normalization | All backend tests pass | 49 passed, 0 failed; 11 suites | PASS | Low | `npm run test:all`, 11 Dec 2026 |
 | AUTO-FE-01 | Frontend | Run `npm test --workspace frontend` | Existing frontend tests pass | Latest rerun: 4 passed, 0 failed; 1 suite | PASS | Low | `npm run test:all`, 11 Dec 2026 |
 | BUILD-FE-01 | Frontend | Run `npm run build` | Production build completes | Vite build succeeded; 49 modules transformed | PASS | Low | Build output, 11 Dec 2026 |
 | DEP-01 | Dependencies | Run `npm audit` after the approved Mongoose upgrade | No known vulnerable dependencies | 0 vulnerabilities | PASS | Low | `npm audit`, 11 Dec 2026 |
 | AUTO-E2E-01 | Frontend/API | Check for and run the configured browser E2E suite | Run all configured E2E tests | No E2E script or Playwright/Cypress configuration is present; no browser E2E run was available | NOT CONFIGURED | Low | Root and workspace manifests/config search, 11 Dec 2026 |
 | LINT-FE-01 | Frontend | Run `npm run lint --workspace frontend` | Lint completes | Exit code 0; 12 `react(set-state-in-effect)` warnings | PASS WITH WARNINGS | Low | Oxlint output, 11 Dec 2026 |
 | AUTO-KA-01 | Backend | Schedule and exercise Render keep-alive health request | Request public `/api/health` every 10 minutes; report non-success response | Interval, URL, disabled local behavior, and HTTP 503 logging verified | PASS | Low | `backend/tests/render-keep-alive.test.js` |
+| AUTO-CORS-01 | Backend | Preflight from the configured Vercel origin with trailing slash in environment | Return the exact browser origin in `Access-Control-Allow-Origin` | HTTP 204 and normalized Vercel origin verified | PASS | Medium | `backend/tests/cors.test.js` |
 
-The latest automated rerun was `npm run test:all`: backend 48/48 tests across 10 suites and frontend 4/4 across 1 suite. It did not use a live server or MongoDB. Existing in-process HTTP pipeline tests are not browser E2E tests.
+The latest automated rerun was `npm run test:all`: backend 49/49 tests across 11 suites and frontend 4/4 across 1 suite. It did not use a live server or MongoDB. Existing in-process HTTP pipeline tests are not browser E2E tests.
 
 These are repository automated tests; they are not a full end-to-end test of all routes against a disposable database.
 
@@ -232,6 +234,7 @@ The single-request timings and bounded concurrency smoke are observations only, 
 | FIX-SEC-03 | Rerun against an existing account | Do not alter its role or password hash | Mock-model test verified the existing account is skipped and unchanged | PASS | `backend/tests/user-seed.test.js`; no live DB used |
 | FIX-REG-01 | Backend regression after all approved fixes | All backend tests pass | 45 passed, 0 failed; 9 suites | PASS | `npm run test:all`, 11 Dec 2026 |
 | FIX-REG-02 | Backend regression after Render keep-alive addition | All backend tests pass | 48 passed, 0 failed; 10 suites | PASS | `npm run test:all`, 11 Dec 2026 |
+| FIX-REG-03 | Backend regression after CORS-origin normalization | All backend tests pass | 49 passed, 0 failed; 11 suites | PASS | `npm run test:all`, 11 Dec 2026 |
 | FIX-SEC-05 | Verify rotated seed accounts | Legacy defaults rejected; current configured passwords work | Admin, seller, and buyer logins succeeded; legacy defaults rejected | PASS | Live API; no passwords or tokens recorded |
 | FIX-DEP-01 | Mongoose compatibility and dependency audit | Regression passes and audit is clean | Backend tests pass under Mongoose 9.13.4; `npm audit` reports zero vulnerabilities | PASS | Test/audit output, 11 Dec 2026 |
 | FIX-AUTH-01 | Verify all rotated seed-account logins | Admin, seller, and buyer can authenticate with configured credentials | HTTP 200 for all three roles | PASS | Live API; credentials and tokens omitted |
