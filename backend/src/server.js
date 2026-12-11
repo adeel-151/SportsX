@@ -2,15 +2,21 @@ import dotenv from 'dotenv'
 import app from './app.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { cleanupOrphanedProductImages } from './services/storage.service.js'
+import { startRenderKeepAlive } from './utils/renderKeepAlive.js'
 
 dotenv.config({ path: new URL('../.env', import.meta.url) })
 
 const port = Number(process.env.PORT) || 5000
 const uploadCleanupIntervalMs = 24 * 60 * 60 * 1000
 let uploadCleanupTimer
+let keepAliveTimer
 
 const server = app.listen(port, () => {
   console.log(`SportX API listening on http://localhost:${port}`)
+  keepAliveTimer = startRenderKeepAlive()
+  if (keepAliveTimer) {
+    console.log('Render keep-alive health requests scheduled every 10 minutes.')
+  }
 
   connectDatabase()
     .then(() => {
@@ -39,6 +45,7 @@ const server = app.listen(port, () => {
 async function shutdown(signal) {
   console.log(`\n${signal} received. Shutting down SportX API gracefully...`)
   clearInterval(uploadCleanupTimer)
+  clearInterval(keepAliveTimer)
   server.close(async () => {
     await disconnectDatabase()
     process.exit(0)

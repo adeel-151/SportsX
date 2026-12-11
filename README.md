@@ -46,6 +46,8 @@ python -m uvicorn app.main:app --app-dir ai-service --reload --port 8000
 
 The API health endpoint returns HTTP 503 until MongoDB is reachable. The AI service currently provides a health endpoint only; model dependencies and inference endpoints should be added when model/data requirements are defined.
 
+On Render, the backend uses Render's `RENDER_EXTERNAL_URL` to request its own health endpoint every 10 minutes. This is intended to avoid idle spin-down on the free web-service plan, but does not prevent platform restarts or guarantee uptime.
+
 ## Build
 
 ```powershell
