@@ -85,7 +85,7 @@ export default function MarketplacePage({
 
   const loadCatalog = useCallback(async () => {
     if (!wishlistOnly && invalidPriceRange) {
-      setError('Minimum price cannot be greater than maximum price.')
+      setError('Enter a minimum price that is less than or equal to the maximum price.')
       setLoading(false)
       return
     }
@@ -158,7 +158,7 @@ export default function MarketplacePage({
           <EmptyState
             icon="heart"
             title="Sign in to view your wishlist"
-            description="Save equipment you are interested in and keep track of it across sessions."
+            description="Sign in to access the equipment you have saved."
             action={
               <button className="primary-action page-action" onClick={onRequireAuth}>
                 Sign in
@@ -174,7 +174,7 @@ export default function MarketplacePage({
     <main className={wishlistOnly ? 'wishlist-page' : 'home-page'}>
       {!wishlistOnly && categoryError && (
         <div className="category-load-error" role="alert">
-          <span>Sports categories could not be loaded: {categoryError}</span>
+          <span>Unable to load sports categories: {categoryError}</span>
           <button type="button" className="quiet-button" onClick={onRetryCategories}>
             Retry categories
           </button>
@@ -187,7 +187,7 @@ export default function MarketplacePage({
               <img
                 className="hero-main-photo"
                 src={footballImage}
-                alt="Football gear on the pitch"
+                alt="Football equipment on the pitch"
               />
               <div className="hero-photo-shade" />
               <div className="hero-image-index">
@@ -197,60 +197,70 @@ export default function MarketplacePage({
             </div>
             <div className="hero-copy">
               <span className="hero-kicker">
-                <span /> FIND YOUR NEXT GAME
+                <span /> SPORTX SPORTS EQUIPMENT MARKETPLACE
               </span>
               <h1>
-                Find your edge.
+                Sports equipment.
                 <br />
-                <em>Own your next game.</em>
+                <em>For every pursuit.</em>
               </h1>
               <p className="hero-subtitle">
-                The right gear changes how you play. Discover new and pre-owned sports equipment
-                from local athletes, or give your own kit a new run.
+                Explore equipment listed by players. Compare condition, price, and seller details, then place your order through SportX.
               </p>
               <div className="hero-search">
                 <Icon name="search" />
                 <input
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search equipment, brands, sports..."
+                  placeholder="Search equipment, brands, or sports"
                   aria-label="Search sports equipment"
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') showResults()
                   }}
                 />
                 <button type="button" onClick={showResults}>
-                  Explore
+                  Search
                 </button>
               </div>
               <div className="hero-actions">
                 <button className="hero-primary" type="button" onClick={showResults}>
-                  Explore the marketplace <Icon name="arrowDownRight" size={15} />
+                  Browse equipment <Icon name="arrowDownRight" size={15} />
                 </button>
                 <a className="hero-secondary" href="#/seller/new">
-                  Sell your gear <Icon name="arrowUpRight" size={15} />
+                  List your equipment <Icon name="arrowUpRight" size={15} />
                 </a>
               </div>
               <p className="hero-note">
-                <span>DISCOVER</span>
+                <span>EXPLORE LISTINGS</span>
                 <i />
-                <span>CONNECT</span>
+                <span>CONTACT SELLERS</span>
                 <i />
-                <span>PLAY AGAIN</span>
+                <span>PLACE YOUR ORDER</span>
               </p>
+              <div className="hero-metrics" aria-label="Marketplace overview">
+                <div><strong>{categories.length.toString().padStart(2, '0')}</strong><span>SPORT CATEGORIES</span></div>
+                <div><strong>{pagination.total}</strong><span>LISTINGS IN THIS VIEW</span></div>
+                <a href="#how-it-works">VIEW THE ORDER PROCESS <Icon name="arrowDownRight" size={14} /></a>
+              </div>
             </div>
           </section>
+
+          <div className="marketplace-ribbon" aria-label="Marketplace features">
+            <span>NEW AND PRE-OWNED EQUIPMENT</span><i />
+            <span>LISTINGS FROM THE PLAYER COMMUNITY</span><i />
+            <span>MESSAGE SELLERS DIRECTLY</span>
+          </div>
 
           {categories.length > 0 && (
             <section className="categories" id="categories">
               <div className="section-heading home-section-heading">
                 <div>
-                  <p className="eyebrow">Shop the marketplace</p>
+                  <p className="eyebrow">Sports categories</p>
                   <h2>
-                    Find gear for <em>your game.</em>
+                    Browse by <em>sport.</em>
                   </h2>
                   <p className="section-intro">
-                    Choose a sport to explore available equipment across the SportX community.
+                    Select a category to view available equipment and refine your search.
                   </p>
                 </div>
                 <div className="category-section-actions">
@@ -264,12 +274,12 @@ export default function MarketplacePage({
                       showResults()
                     }}
                   >
-                    View all equipment <Icon name="arrowUpRight" size={14} />
+                    Browse all equipment <Icon name="arrowUpRight" size={14} />
                   </button>
                 </div>
               </div>
               <div className="category-grid">
-                {categories.slice(0, 6).map((cat) => (
+                {categories.map((cat) => (
                   <button
                     className={`category-card ${activeCategory === cat.slug ? 'selected' : ''}`}
                     key={cat._id || cat.slug}
@@ -295,7 +305,7 @@ export default function MarketplacePage({
                     </span>
                     <span className="category-copy">
                       <strong>{cat.name}</strong>
-                      <span>Explore listings</span>
+                      <span>View listings</span>
                     </span>
                   </button>
                 ))}
@@ -309,18 +319,18 @@ export default function MarketplacePage({
         <div className="section-heading catalog-heading home-section-heading">
           <div>
             <p className="eyebrow">
-              {wishlistOnly ? 'Your personal collection' : 'Fresh from the community'}
+              {wishlistOnly ? 'Your personal collection' : 'Marketplace listings'}
             </p>
             <h2>
               {wishlistOnly
-                ? 'Your saved gear'
+                ? 'Your saved equipment'
                 : activeCategoryObj
-                  ? `${activeCategoryObj.name} gear`
-                  : 'Find your next favourite.'}
+                  ? `${activeCategoryObj.name} equipment`
+                  : 'Browse available equipment'}
             </h2>
             {!wishlistOnly && (
               <p className="section-intro">
-                Compare listings, inspect conditions, message sellers, and place orders directly.
+                Review photos, condition, pricing, and seller information to compare available equipment.
               </p>
             )}
           </div>
@@ -334,7 +344,7 @@ export default function MarketplacePage({
                   setPage(1)
                 }}
               >
-                <option value="newest">Newest first</option>
+                <option value="newest">Newest</option>
                 <option value="popular">Most popular</option>
                 <option value="price_asc">Price: Low to High</option>
                 <option value="price_desc">Price: High to Low</option>
@@ -355,7 +365,7 @@ export default function MarketplacePage({
                   setPage(1)
                 }}
               >
-                All gear
+                All equipment
               </button>
               {categories.map((cat) => (
                 <button
@@ -423,7 +433,7 @@ export default function MarketplacePage({
               </div>
               <div className="catalog-result-row">
                 <span className="result-count" aria-live="polite">
-                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'item' : 'items'}
+                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
                 </span>
                 {hasFilters && (
                   <button className="clear-filters" type="button" onClick={clearFilters}>
@@ -459,7 +469,7 @@ export default function MarketplacePage({
         {error ? null : loading ? (
           <div className="info-banner" role="status" aria-live="polite">
             <strong>Loading</strong>
-            <span>Fetching latest sports equipment...</span>
+            <span>Loading available equipment listings…</span>
           </div>
         ) : products.length ? (
           <>
@@ -502,16 +512,16 @@ export default function MarketplacePage({
         ) : !error ? (
           <EmptyState
             icon={wishlistOnly ? 'heart' : 'search'}
-            title={wishlistOnly ? 'No saved gear yet' : 'No gear found'}
+            title={wishlistOnly ? 'No saved equipment yet' : 'No matching listings'}
             description={
               wishlistOnly
-                ? 'Tap the heart on a listing to save it here.'
-                : 'Try another sport, search term, or clear your filters.'
+                ? 'Save a listing to keep it available in your wishlist.'
+                : 'No listings match these criteria. Adjust your search or clear the filters to see more equipment.'
             }
             action={
               wishlistOnly ? (
                 <a className="primary-action page-action" href="#/">
-                  Browse gear
+                  Browse equipment
                 </a>
               ) : (
                 <button type="button" onClick={clearFilters}>
@@ -529,38 +539,37 @@ export default function MarketplacePage({
             <div className="seller-promo-image">
               <img
                 src={cricketImage}
-                alt="Cricket equipment ready for a new player"
+                alt="Cricket equipment ready for a new owner"
                 loading="lazy"
               />
-              <span className="seller-image-label">Your gear has another game in it.</span>
+              <span className="seller-image-label">Give quality equipment another use.</span>
             </div>
             <div className="seller-promo-copy">
-              <p className="eyebrow">For players with extra gear</p>
+              <p className="eyebrow">Sell on SportX</p>
               <h2>
-                Clear some space.
+                List your equipment.
                 <br />
-                <em>Help someone play.</em>
+                <em>Connect with players.</em>
               </h2>
               <p>
-                List equipment you no longer use, add honest condition details, and connect with
-                interested players nearby.
+                Create a clear listing with accurate photos, condition details, and your asking price. Respond to enquiries directly through SportX messages.
               </p>
               <ul>
                 <li>
                   <Icon className="seller-check" name="check" size={14} />
-                  Show the real condition with clear photos
+                  Add clear photos and an accurate condition
                 </li>
                 <li>
                   <Icon className="seller-check" name="check" size={14} />
-                  Set your asking price in PKR
+                  Set your price in PKR
                 </li>
                 <li>
                   <Icon className="seller-check" name="check" size={14} />
-                  Answer questions directly in messages
+                  Respond to buyer enquiries through messages
                 </li>
               </ul>
               <a className="hero-primary" href="#/seller/new">
-                Start a listing <Icon name="arrowUpRight" size={15} />
+                Create a listing <Icon name="arrowUpRight" size={15} />
               </a>
             </div>
           </section>
@@ -568,12 +577,12 @@ export default function MarketplacePage({
           <section className="how-it-works" id="how-it-works">
             <div className="home-section-heading">
               <div>
-                <p className="eyebrow">A better way to gear up</p>
+                <p className="eyebrow">Buyer guide</p>
                 <h2>
-                  From first look to <em>first game.</em>
+                  How to place an <em>order.</em>
                 </h2>
                 <p className="section-intro">
-                  A simple flow for buying and selling sports equipment in your community.
+                  Review the listing, confirm details with the seller, and track each order through your account.
                 </p>
               </div>
               <span className="process-mark">SPORTX / 01—04</span>
@@ -584,57 +593,75 @@ export default function MarketplacePage({
                 <span className="step-symbol">
                   <Icon name="search" size={19} />
                 </span>
-                <h3>Find your fit</h3>
+                <h3>Review listing details</h3>
                 <p>
-                  Browse by sport, search for a specific item, and narrow your options by condition
-                  and price.
+                  Review photos, condition, price, availability, and seller information before proceeding.
                 </p>
-                <span className="step-link">
-                  Explore listings <b><Icon name="arrowUpRight" size={12} /></b>
-                </span>
+                <a className="step-link" href="#catalog">
+                  Browse listings <b><Icon name="arrowUpRight" size={12} /></b>
+                </a>
               </article>
               <article>
                 <span className="step-number">02</span>
                 <span className="step-symbol">
                   <Icon name="message" size={19} />
                 </span>
-                <h3>Ask the seller</h3>
+                <h3>Contact the seller</h3>
                 <p>
-                  Use messages to ask about sizing, wear, included accessories, and pickup
-                  arrangements.
+                  Ask about sizing, wear, included items, availability, and the proposed handover.
                 </p>
-                <span className="step-link">
-                  Ask a question <b><Icon name="arrowUpRight" size={12} /></b>
-                </span>
+                <a className="step-link" href="#/messages">Ask a question <b><Icon name="arrowUpRight" size={12} /></b></a>
               </article>
               <article>
                 <span className="step-number">03</span>
                 <span className="step-symbol">
                   <Icon name="pin" size={19} />
                 </span>
-                <h3>Agree the handover</h3>
+                <h3>Submit your order</h3>
                 <p>
-                  Place an order, confirm details together, and inspect the equipment during a safe
-                  handover.
+                  Select meetup cash or cash on delivery, provide the required details, and monitor progress in Orders.
                 </p>
-                <span className="step-link">
-                  Plan with care <b><Icon name="arrowUpRight" size={12} /></b>
-                </span>
+                <a className="step-link" href="#/orders">Track in Orders <b><Icon name="arrowUpRight" size={12} /></b></a>
               </article>
               <article>
                 <span className="step-number">04</span>
                 <span className="step-symbol">
                   <Icon name="star" size={19} />
                 </span>
-                <h3>Pass it forward</h3>
+                <h3>Complete the exchange</h3>
                 <p>
-                  After a completed exchange, leave a verified review to build trust across the
-                  community.
+                  Inspect the equipment at handover. Once complete, update the order and leave a review.
                 </p>
-                <span className="step-link">
-                  Build community <b><Icon name="arrowUpRight" size={12} /></b>
-                </span>
+                <a className="step-link" href="#/reviews">View reviews <b><Icon name="arrowUpRight" size={12} /></b></a>
               </article>
+            </div>
+          </section>
+
+          <section className="safety-section marketplace-safety" id="marketplace-safety">
+            <div className="safety-mark"><span>SPORTX</span><strong>PLAY</strong><small>WITH CARE</small></div>
+            <div className="safety-copy">
+              <p className="eyebrow">Buyer and seller guidance</p>
+              <h2>Make informed <em>decisions.</em></h2>
+              <p>Review listing details carefully, keep arrangements clear in messages, and inspect the equipment at handover before completing the exchange.</p>
+              <a className="text-button" href="#/trust-safety">Visit Trust &amp; Safety <Icon name="arrowUpRight" size={14} /></a>
+            </div>
+            <ul className="safety-checklist">
+              <li><span>01</span>Read the description and condition</li>
+              <li><span>02</span>Confirm arrangements through messages</li>
+              <li><span>03</span>Inspect the item at handover</li>
+            </ul>
+          </section>
+
+          <section className="closing-cta">
+            <div className="closing-orbit" aria-hidden="true" />
+            <div>
+              <p className="eyebrow">SportX Marketplace</p>
+              <h2>Find equipment for <em>your next session.</em></h2>
+              <p>Compare current listings or offer your sports equipment to the player community.</p>
+            </div>
+            <div className="closing-actions">
+              <a className="hero-primary" href="#catalog">Browse equipment <Icon name="arrowUpRight" size={15} /></a>
+              <a className="hero-secondary" href="#/seller/new">List equipment <Icon name="arrowUpRight" size={15} /></a>
             </div>
           </section>
         </>

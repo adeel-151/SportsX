@@ -73,6 +73,8 @@ export const reportsApi = {
 
 export const adminApi = {
   getOverview: () => apiFetch('/api/admin/overview'),
+  getAnalytics: (period = '30d') =>
+    apiFetch(`/api/admin/analytics${buildQueryString({ period })}`),
   listUsers: (params = {}) => apiFetch(`/api/admin/users${buildQueryString(params)}`),
   updateUserStatus: (id, accountStatus) =>
     apiFetch(`/api/admin/users/${id}/status`, { method: 'PATCH', body: { accountStatus } }),

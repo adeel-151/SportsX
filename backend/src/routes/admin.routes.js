@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  getPlatformAnalytics,
   getPlatformOverview,
   listListingsForModeration,
   listReports,
@@ -17,6 +18,7 @@ const router = Router()
 router.use(requireAuth, requireRole('admin'))
 
 router.get('/overview', getPlatformOverview)
+router.get('/analytics', getPlatformAnalytics)
 
 router.get('/users', listUsers)
 router.patch('/users/:id/status', updateUserAccountStatus)

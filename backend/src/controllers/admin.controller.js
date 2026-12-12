@@ -1,7 +1,8 @@
 import mongoose from 'mongoose'
-import { Order, Product, Report, User } from '../models/index.js'
+import { Category, Order, Product, Report, User } from '../models/index.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
+import { buildAnalyticsWindow, mergeDailyActivity } from '../utils/adminAnalytics.js'
 import { escapeRegex } from '../utils/productQuery.js'
 import { buildReportAgeFilter } from '../utils/reportQuery.js'
 import { requireString } from '../utils/validators.js'
@@ -44,6 +45,93 @@ export const getPlatformOverview = asyncHandler(async (_req, res) => {
         products: { total: totalProducts, active: activeProducts, flagged: flaggedProducts },
         orders: { total: totalOrders, completed: completedOrders },
         reports: { open: openReports },
+      },
+    },
+  })
+})
+
+export const getPlatformAnalytics = asyncHandler(async (req, res) => {
+  const period = String(req.query.period || '30d').trim().toLowerCase()
+  const window = buildAnalyticsWindow(period)
+  const dailyCounts = (Model) =>
+    Model.aggregate([
+      { $match: { createdAt: { $gte: window.start, $lte: window.end } } },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: '%Y-%m-%d',
+              date: '$createdAt',
+              timezone: 'UTC',
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ])
+
+  const report24HourCutoff = new Date(window.end.getTime() - 24 * 60 * 60 * 1000)
+  const report7DayCutoff = new Date(window.end.getTime() - 7 * 24 * 60 * 60 * 1000)
+  const [
+    usersByDay,
+    listingsByDay,
+    ordersByDay,
+    orderStatusRows,
+    categoryRows,
+    reportsLast24Hours,
+    reportsOneToSevenDays,
+    reportsOverSevenDays,
+  ] = await Promise.all([
+    dailyCounts(User),
+    dailyCounts(Product),
+    dailyCounts(Order),
+    Order.aggregate([{ $group: { _id: '$orderStatus', count: { $sum: 1 } } }]),
+    Product.aggregate([
+      { $match: { status: 'active' } },
+      { $group: { _id: '$categorySlug', count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+    ]),
+    Report.countDocuments({
+      status: 'open',
+      createdAt: { $gte: report24HourCutoff, $lte: window.end },
+    }),
+    Report.countDocuments({
+      status: 'open',
+      createdAt: { $gte: report7DayCutoff, $lt: report24HourCutoff },
+    }),
+    Report.countDocuments({ status: 'open', createdAt: { $lt: report7DayCutoff } }),
+  ])
+
+  const categorySlugs = categoryRows.map((row) => row._id).filter(Boolean)
+  const categoryDocs = categorySlugs.length
+    ? await Category.find({ slug: { $in: categorySlugs } }).select('name slug').lean()
+    : []
+  const categoryNames = new Map(categoryDocs.map((category) => [category.slug, category.name]))
+  const orderStatuses = ['pending', 'confirmed', 'completed', 'cancelled'].map((status) => ({
+    status,
+    count: orderStatusRows.find((row) => row._id === status)?.count || 0,
+  }))
+
+  res.status(200).json({
+    success: true,
+    data: {
+      analytics: {
+        period,
+        from: window.start.toISOString(),
+        to: window.end.toISOString(),
+        activity: mergeDailyActivity(window.dates, usersByDay, listingsByDay, ordersByDay),
+        orderStatuses,
+        activeListingsByCategory: categoryRows.map((row) => ({
+          category: categoryNames.get(row._id) || row._id,
+          categorySlug: row._id,
+          count: row.count,
+        })),
+        openReportsByAge: {
+          last24Hours: reportsLast24Hours,
+          oneToSevenDays: reportsOneToSevenDays,
+          overSevenDays: reportsOverSevenDays,
+        },
       },
     },
   })

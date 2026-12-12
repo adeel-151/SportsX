@@ -14,6 +14,7 @@ process.env.NODE_ENV = 'test'
 const { default: app } = await import('../src/app.js')
 const { slugifyCategoryName } = await import('../src/controllers/category.controller.js')
 const { validateImageFile } = await import('../src/middleware/upload.middleware.js')
+const { buildAnalyticsWindow, mergeDailyActivity } = await import('../src/utils/adminAnalytics.js')
 const { buildReportAgeFilter } = await import('../src/utils/reportQuery.js')
 const {
   deleteStoredImage,
@@ -147,11 +148,47 @@ describe('Report queue age filters', () => {
     assert.deepEqual(buildReportAgeFilter('older_7d', now), {
       createdAt: { $lt: new Date('2025-01-23T12:00:00.000Z') },
     })
+    assert.deepEqual(buildReportAgeFilter('1-7d', now), {
+      createdAt: {
+        $gte: new Date('2025-01-23T12:00:00.000Z'),
+        $lt: new Date('2025-01-29T12:00:00.000Z'),
+      },
+    })
     assert.equal(buildReportAgeFilter('any', now), null)
   })
 
   it('rejects unknown report age filters', () => {
     assert.throws(() => buildReportAgeFilter('today', now), (error) => error.statusCode === 400)
+  })
+})
+
+describe('Admin analytics helpers', () => {
+  it('creates UTC daily buckets for the selected period, including today', () => {
+    const window = buildAnalyticsWindow('7d', new Date('2025-01-30T12:00:00.000Z'))
+
+    assert.equal(window.start.toISOString(), '2025-01-24T00:00:00.000Z')
+    assert.equal(window.end.toISOString(), '2025-01-30T12:00:00.000Z')
+    assert.equal(window.dates.length, 7)
+    assert.equal(window.dates[0], '2025-01-24')
+    assert.equal(window.dates[6], '2025-01-30')
+    assert.equal(buildAnalyticsWindow('30d', window.end).dates.length, 30)
+    assert.equal(buildAnalyticsWindow('90d', window.end).dates.length, 90)
+    assert.throws(() => buildAnalyticsWindow('365d'), (error) => error.statusCode === 400)
+  })
+
+  it('merges daily metrics and fills missing days with zeroes', () => {
+    assert.deepEqual(
+      mergeDailyActivity(
+        ['2025-01-01', '2025-01-02'],
+        [{ _id: '2025-01-01', count: 2 }],
+        [{ _id: '2025-01-02', count: 3 }],
+        [],
+      ),
+      [
+        { date: '2025-01-01', users: 2, listings: 0, orders: 0 },
+        { date: '2025-01-02', users: 0, listings: 3, orders: 0 },
+      ],
+    )
   })
 })
 

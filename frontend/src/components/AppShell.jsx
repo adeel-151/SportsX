@@ -227,30 +227,28 @@ export default function AppShell({
             <a className="brand" href="#/" aria-label="SportX home">
               <img className="brand-logo footer-brand-logo" src="/sportx-logo-monochrome-white.svg" alt="SportX" />
             </a>
-            <p>
-              Good gear deserves another game. Find your next piece of kit or help someone else get
-              back out there.
-            </p>
+            <p>SportX brings players together to find, sell, and pass on sports equipment. Every listing can be the start of someone’s next game.</p>
             <span className="footer-location">MADE FOR PLAYERS · PAKISTAN</span>
           </div>
           <div className="footer-link-group">
             <strong>Explore</strong>
             <a href="#/">Marketplace</a>
             <a href="#/wishlist">Saved gear</a>
-            <a href="#/">Browse sports</a>
+            <a href="#/">Shop by sport</a>
           </div>
           <div className="footer-link-group">
-            <strong>Sell with SportX</strong>
+            <strong>Buy &amp; sell</strong>
+            <a href="#/orders">Your orders</a>
+            <a href="#/messages">Talk to a seller</a>
             <a href="#/seller/new">Create a listing</a>
             <a href="#/seller">Seller hub</a>
-            <a href="#/messages">Messages</a>
           </div>
           <div className="footer-link-group">
-            <strong>Your account</strong>
-            <a href="#/orders">Orders</a>
+            <strong>Community</strong>
             <a href="#/profile">Profile</a>
             <a href="#/reviews">Ratings &amp; reviews</a>
             <a href="#/trust-safety">Trust &amp; Safety</a>
+            <a href="#/messages">Contact through messages</a>
           </div>
         </div>
         <div className="footer-bottom">

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { adminApi, categoriesApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
 
-const TABS = ['Listings', 'Users', 'Reports', 'Categories']
+const AdminAnalytics = lazy(() => import('../components/AdminAnalytics'))
+const TABS = ['Overview', 'Listings', 'Users', 'Reports', 'Categories']
 const REPORT_PAGE_SIZE = 10
 const REPORT_REASON_LABELS = {
   counterfeit: 'Counterfeit / fake item',
@@ -20,7 +21,8 @@ function getReportReasonLabel(reason) {
 }
 
 export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) {
-  const [activeTab, setActiveTab] = useState('Listings')
+  const [activeTab, setActiveTab] = useState('Overview')
+  const [analyticsRefreshKey, setAnalyticsRefreshKey] = useState(0)
   const [overview, setOverview] = useState(null)
   const [listings, setListings] = useState([])
   const [users, setUsers] = useState([])
@@ -151,6 +153,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       await adminApi.moderateListing(id, status)
       setNotice({ type: 'success', text: `Listing updated to "${status}".` })
       await loadAll()
+      setAnalyticsRefreshKey((key) => key + 1)
     } catch (err) {
       setNotice({ type: 'error', text: err.message || 'Moderation failed.' })
     }
@@ -204,6 +207,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
         type: 'success',
         text: `Report marked "${reportDecisionStatus}" with the moderation note saved.`,
       })
+      setAnalyticsRefreshKey((key) => key + 1)
     } catch (err) {
       setNotice({ type: 'error', text: err.message || 'Could not resolve report.' })
       return
@@ -317,6 +321,11 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
         </p>
       )}
 
+      <Suspense fallback={<div className="panel analytics-state" role="status">Loading analytics tools...</div>}>
+        <AdminAnalytics active={activeTab === 'Overview'} refreshKey={analyticsRefreshKey} />
+      </Suspense>
+
+      {activeTab !== 'Overview' && (
       <section className="panel table-panel">
         {loading ? (
           <div className="admin-empty">Loading moderation data...</div>
@@ -558,6 +567,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                     >
                       <option value="any">Any age</option>
                       <option value="24h">Last 24 hours</option>
+                      <option value="1-7d">1 to 7 days</option>
                       <option value="7d">Last 7 days</option>
                       <option value="30d">Last 30 days</option>
                       <option value="older_7d">Older than 7 days</option>
@@ -832,6 +842,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           </>
         )}
       </section>
+      )}
     </PageFrame>
   )
 }
