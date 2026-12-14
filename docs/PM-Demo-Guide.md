@@ -47,7 +47,7 @@ Do not use write endpoints just to create screenshots on the presentation databa
 - At the last recorded demo check, listings did not have photos and the marketplace showed placeholders. Verify current listing media before presenting; the newer local sports/category photos are not product-listing photos.
 - Seed-account passwords were rotated after the original audit. Current demo credentials are kept in the local ignored `backend/.env`; share them only via an approved private channel, not in this report.
 - Automated tests: **49 backend and 4 frontend tests passed** on 11 December 2026. See [API-Test-Results.md](./API-Test-Results.md) for the endpoint inventory, coverage, and recorded live checks.
-- The premium frontend refresh is currently local-only and not yet deployed to Vercel. The original project PDFs describe a broader Android/AI scope; both are deferred from web v1.
+- The premium frontend refresh is deployed to the public Vercel storefront. The live page was verified with six categories, two API-backed products, and no horizontal overflow across the documented mobile-to-desktop widths. The embedded marketplace screenshot below predates the refresh; use the live storefront for the current design. The original project PDFs describe a broader Android/AI scope; both are deferred from web v1.
 
 ## Submission suggestion
 

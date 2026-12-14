@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { adminApi } from '../api'
+import { AnalyticsSkeleton } from './Skeletons'
 
 const ORDER_STATUS_LABELS = {
   pending: 'Pending',
@@ -93,7 +94,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
       </div>
 
       {loading ? (
-        <div className="analytics-state" role="status">Loading analytics...</div>
+        <AnalyticsSkeleton />
       ) : error ? (
         <div className="analytics-state analytics-error" role="alert">
           <p>{error}</p>

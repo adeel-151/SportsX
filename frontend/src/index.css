@@ -1,3 +1,46 @@
+/*
+  Tailwind CSS v4 is active for this workspace.
+  - Granular layer imports are used so Preflight (base resets) is intentionally
+    skipped: the SportX design system below owns element-level styling, and the
+    Tailwind utilities layer is used for new utility-first components
+    (skeletons, loaders, and any future screens).
+  - The SportX palette is mapped into Tailwind theme tokens, so utilities such
+    as `bg-sx-primary`, `text-sx-ink`, and `border-sx-border` are available.
+*/
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-sx-canvas: #f5f8fa;
+  --color-sx-surface: #ffffff;
+  --color-sx-surface-soft: #eef4f6;
+  --color-sx-border: #dce5ea;
+  --color-sx-primary: #0f8178;
+  --color-sx-primary-hover: #0b6b63;
+  --color-sx-primary-deep: #101b2b;
+  --color-sx-primary-soft: #e6f4f2;
+  --color-sx-accent: #b6e34a;
+  --color-sx-accent-hover: #c6ec68;
+  --color-sx-accent-soft: #eff8d8;
+  --color-sx-ink: #101b2b;
+  --color-sx-muted: #5b6b7c;
+  --color-sx-subtle: #7e8f9f;
+  --color-sx-danger: #c43d3d;
+  --color-sx-success: #0f8178;
+  --animate-sx-skeleton: sx-skeleton-pulse 1.5s ease-in-out infinite;
+  --animate-sx-spin: sx-spin 0.9s linear infinite;
+}
+
+@keyframes sx-skeleton-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes sx-spin {
+  to { transform: rotate(360deg); }
+}
+
 :root {
   --sx-canvas: #f5f8fa;
   --sx-surface: #ffffff;
@@ -1845,3 +1888,15 @@ h1, h2, h3, .brand, .product-meta strong, .modal-price, .stat-card > strong,
   }
   .chat-back-button span { font-size: 22px; line-height: 12px; }
 }
+
+/* Profile report history, remaining status-pill variants, and chat live-refresh affordances */
+.profile-reports-panel { margin-top: 16px; overflow: hidden; }
+.profile-reports-panel .messages-error { margin: 14px 16px 6px; }
+.status-pill.open { background: var(--sx-accent-soft); color: #806334; }
+.status-pill.reviewed { background: #e8f1f4; color: #4c6d80; }
+.status-pill.resolved { background: #e8f1e8; color: var(--sx-success); }
+.status-pill.dismissed, .status-pill.removed, .status-pill.sold, .status-pill.draft { background: #eef1f4; color: var(--sx-muted); }
+.status-pill.confirmed { background: var(--sx-accent-soft); color: #806334; }
+.status-pill.cancelled { background: #f8eae8; color: var(--sx-danger); }
+.status-pill.flagged { background: #fff3dc; color: #966821; }
+.chat-messages { scroll-behavior: smooth; }

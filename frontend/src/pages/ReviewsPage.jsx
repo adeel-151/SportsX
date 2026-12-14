@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { ReviewsSkeleton, TableSkeleton } from '../components/Skeletons'
 import { formatDate } from '../utils/formatters'
 
 export default function ReviewsPage({ user, onRequireAuth }) {
@@ -80,7 +81,16 @@ export default function ReviewsPage({ user, onRequireAuth }) {
       setNotice({ type: 'success', text: 'Verified review submitted successfully!' })
       await loadData()
     } catch (err) {
-      setNotice({ type: 'error', text: err.message || 'Could not submit review.' })
+      if (err?.status === 409) {
+        // Backend already recorded a review for this order: reflect it instead of failing.
+        setReviewedOrderIds((prev) => (prev.includes(orderId) ? prev : [...prev, orderId]))
+        setNotice({
+          type: 'success',
+          text: err.message || 'You have already submitted a review for this order.',
+        })
+      } else {
+        setNotice({ type: 'error', text: err.message || 'Could not submit review.' })
+      }
     } finally {
       setSubmitting(false)
     }
@@ -94,6 +104,9 @@ export default function ReviewsPage({ user, onRequireAuth }) {
         description="Submit verified reviews tied to completed orders and view feedback you have received."
       />
 
+      {loading ? (
+        <ReviewsSkeleton />
+      ) : (
       <div className="review-layout">
         <section className="panel review-form-panel">
           <div className="panel-heading">
@@ -190,7 +203,9 @@ export default function ReviewsPage({ user, onRequireAuth }) {
           </div>
 
           {loading ? (
-            <div className="admin-empty">Loading reviews...</div>
+            <div className="p-5">
+              <TableSkeleton rows={3} cols={2} label="Loading reviews" />
+            </div>
           ) : receivedReviews.length ? (
             <div className="review-list">
               {receivedReviews.map((review) => (
@@ -223,6 +238,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
           )}
         </section>
       </div>
+      )}
     </PageFrame>
   )
 }

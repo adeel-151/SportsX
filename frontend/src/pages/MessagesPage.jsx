@@ -3,7 +3,12 @@ import { messagesApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { ChatSkeleton, ConversationSkeleton } from '../components/Skeletons'
 import { formatTime, getInitials } from '../utils/formatters'
+
+// The backend exposes REST-only messaging (no WebSocket/SSE channel), so the
+// inbox stays live by polling the documented conversation endpoints.
+const CONVERSATION_POLL_INTERVAL_MS = 15000
 
 export default function MessagesPage({ user, initialConversationId, onRequireAuth, onUnreadChange }) {
   const [conversations, setConversations] = useState([])
@@ -73,11 +78,38 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
     }
   }, [user, onUnreadChange])
 
+  const chatScrollRef = useRef(null)
+
   useEffect(() => {
     if (activeId) {
       loadMessages(activeId)
     }
   }, [activeId, loadMessages])
+
+  // Keep the newest message in view whenever a thread loads or receives messages.
+  useEffect(() => {
+    const container = chatScrollRef.current
+    if (container) {
+      container.scrollTop = container.scrollHeight
+    }
+  }, [messages, activeId])
+
+  // Live inbox: poll conversations and pull new messages for the open thread.
+  useEffect(() => {
+    if (!user) return undefined
+    const poll = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      loadConversations().then(() => {
+        const activeConversation = conversationsRef.current.find(
+          (conversation) => conversation._id === activeId,
+        )
+        if (activeConversation && activeConversation.unreadCount > 0) {
+          loadMessages(activeId)
+        }
+      }).catch(() => {})
+    }, CONVERSATION_POLL_INTERVAL_MS)
+    return () => clearInterval(poll)
+  }, [user, activeId, loadConversations, loadMessages])
 
   if (!user) {
     return (
@@ -182,7 +214,7 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
             <span>{conversations.length}</span>
           </div>
           {loadingList ? (
-            <div className="admin-empty" role="status">Loading your inbox...</div>
+            <ConversationSkeleton count={5} />
           ) : conversations.length ? (
             conversations.map((conversation) => {
               const otherName = conversation.otherParticipant?.fullName || 'SportX Member'
@@ -241,12 +273,12 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                   <small>Regarding: {active.productId?.title || 'Listing'}</small>
                 </span>
               </header>
-              <div className="chat-messages">
+              <div className="chat-messages" ref={chatScrollRef}>
                 <p className="chat-safety-note">
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
-                  <p className="chat-loading" role="status">Loading messages...</p>
+                  <ChatSkeleton count={5} />
                 ) : messages.length ? (
                   loadedConversationId === activeId && messages.map((msg) => {
                     const isMine = String(msg.senderId) === String(user._id)
@@ -278,15 +310,19 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
             </>
           ) : (
             <div className="chat-no-selection">
-              <EmptyState
-                icon="message"
-                title={conversations.length ? 'Choose a conversation' : 'No conversations yet'}
-                description={
-                  conversations.length
-                    ? 'Select a conversation to view messages.'
-                    : 'Open any product listing and click Message seller to start chatting.'
-                }
-              />
+              {loadingList ? (
+                <ChatSkeleton count={3} />
+              ) : (
+                <EmptyState
+                  icon="message"
+                  title={conversations.length ? 'Choose a conversation' : 'No conversations yet'}
+                  description={
+                    conversations.length
+                      ? 'Select a conversation to view messages.'
+                      : 'Open any product listing and click Message seller to start chatting.'
+                  }
+                />
+              )}
             </div>
           )}
         </section>

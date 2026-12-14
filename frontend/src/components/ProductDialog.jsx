@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ordersApi, productsApi, reportsApi, reviewsApi } from '../api/index.js'
 import { formatDate, formatPrice, mapProductForUi } from '../utils/formatters.js'
 import Icon from './Icon'
+import { SkeletonBlock } from './Skeletons'
 import SportIcon from './SportIcon'
 
 export default function ProductDialog({
@@ -364,7 +365,15 @@ export default function ProductDialog({
                   {reviews.length > 0 && <span>{reviews.length} shown</span>}
                 </div>
                 {loadingDetails ? (
-                  <p className="product-review-state" role="status">Loading reviews...</p>
+                  <div
+                    className="flex animate-sx-skeleton flex-col gap-2 py-2"
+                    role="status"
+                    aria-label="Loading product reviews"
+                  >
+                    <SkeletonBlock className="h-3 w-1/2" />
+                    <SkeletonBlock className="h-3 w-3/4" />
+                    <SkeletonBlock className="h-3 w-2/3" />
+                  </div>
                 ) : reviewsError ? (
                   <div className="product-review-state" role="alert">
                     <span>{reviewsError}</span>

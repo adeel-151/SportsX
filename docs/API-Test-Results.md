@@ -1,6 +1,6 @@
 # SportX API Test Results
 
-**Last verified:** 11 December 2026
+**Last verified:** 12 December 2026
 
 **Automated command:** `npm run test:all`
 **Automated test mode:** In-process tests; no live server or MongoDB was used by the automated suites. Separate live API/database checks are recorded below.
@@ -9,31 +9,33 @@
 
 | Result | Count |
 |---|---:|
-| Backend test cases passed | 49 |
-| Frontend test cases passed | 4 |
+| Backend test cases passed | 53 |
+| Frontend test cases passed | 8 |
 | Test cases failed | 0 |
-| Backend suites passed | 11 |
-| API-pipeline test cases | 15 |
-| HTTP requests made by API-pipeline tests | 34 |
+| Backend suites passed | 13 |
+| Frontend suites passed | 2 |
 | Production frontend build | PASS |
-| `npm audit` | 0 vulnerabilities |
+| Frontend lint (`oxlint`) | PASS — 0 errors, 15 advisory `react(set-state-in-effect)` warnings |
+| `npm audit` | 0 vulnerabilities (last recorded run) |
 
 **Overall: PASS**
 
-The latest rerun on 11 December passed **49/49 backend cases across 11 suites** and **4/4 frontend cases across 1 suite**. The production frontend build succeeded and `npm audit` found no vulnerable dependencies. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
+The latest rerun on 12 December passed **53/53 backend cases across 13 suites** and **8/8 frontend cases across 2 suites**. The production frontend build succeeded, and frontend lint reported no errors. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
 
 ## Current delivery scope
 
-The current v1 direction is a responsive web marketplace. The original 12-week plan also lists a React Native Android app, and the original technical specification lists AI inference; the user has deferred Android and AI inference until after web v1. The AI service currently exposes health only. The frontend visual refresh is in the local working tree and has not been deployed.
+The current v1 direction is a responsive web marketplace. The original 12-week plan also lists a React Native Android app, and the original technical specification lists AI inference; the user has deferred Android and AI inference until after web v1. The AI service currently exposes health only. The premium frontend refresh is deployed to the public Vercel storefront; production browser verification confirmed six category cards, two API-backed products, and no horizontal document overflow at CSS widths 320, 360, 390, 768, 1024, and 1440px. This is responsive/deployment acceptance, not buyer/seller/admin E2E coverage.
 
-## Latest verification run — 11 December 2026
+## Latest verification run — 12 December 2026
 
 | Check | Result |
 |---|---|
-| `npm run test:all` | PASS — backend 49/49 across 11 suites; frontend 4/4 across 1 suite |
-| `npm run build` | PASS — Vite production build; latest local redesign build transformed 55 modules |
-| `npm audit` | PASS — 0 vulnerabilities |
-| `npm run lint --workspace frontend` | PASS with 12 `react(set-state-in-effect)` warnings |
+| Backend `npm test` | PASS — 53/53 across 13 suites |
+| Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping plus API-client/token/query-string helpers) |
+| `npm run build` | PASS — Vite production build, 674 modules transformed, lazy admin-analytics chunk emitted |
+| `npm run lint --workspace frontend` | PASS with 15 `react(set-state-in-effect)` warnings and 0 errors |
+| Responsive acceptance | PASS — production storefront verified at 320, 360, 390, 768, 1024, and 1440 CSS pixels; no horizontal document overflow |
+| Production storefront | PASS — refreshed hero/assets loaded; six categories and two API-backed products rendered |
 | Browser E2E | NOT CONFIGURED — no E2E script or Playwright/Cypress config found |
 | Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 
@@ -41,7 +43,7 @@ These are checks of the current working tree. In-process HTTP tests do not subst
 
 ## Complete endpoint inventory
 
-The inventory contains **45 backend endpoints plus one AI service health endpoint**. This count documents registered routes; it does not mean every route has been individually tested for every role and request shape.
+The inventory contains **46 backend endpoints plus one AI service health endpoint**. This count documents registered routes; it does not mean every route has been individually tested for every role and request shape.
 
 Base URLs for local development:
 
@@ -88,6 +90,7 @@ Base URLs for local development:
 | `POST` | `/api/reports` | Authenticated |
 | `GET` | `/api/reports/me` | Authenticated |
 | `GET` | `/api/admin/overview` | Admin |
+| `GET` | `/api/admin/analytics` | Admin; optional `period` is `7d`, `30d`, or `90d` |
 | `GET` | `/api/admin/users` | Admin |
 | `PATCH` | `/api/admin/users/:id/status` | Admin |
 | `PATCH` | `/api/admin/users/:id/role` | Admin |
@@ -134,6 +137,8 @@ The HTTP tests exercise validation, response status/shape, and access-control gu
 | Category and upload/storage helpers | 6 | Slugging, MIME/content validation, 20 MP decoded-image cap, safe storage/deletion, and orphan cleanup that preserves product/order references |
 | Categories and products HTTP pipeline | 5 | Conditions, product query/ID validation, and category/product access guards |
 | Render keep-alive | 3 | Ten-minute public health ping scheduling, disabled without Render URL, and non-success logging |
+| Report queue age filters | 2 | Rolling age windows, the older-than-seven-days boundary, and rejection of unknown age filters |
+| Admin analytics helpers | 2 | UTC daily buckets for the selected period, including today, and zero-filled daily metric merges |
 | CORS configuration | 1 | Normalizes a trailing slash from the configured frontend origin before matching browser origins |
 | User seed safety | 3 | Explicit role passwords required; existing accounts are not overwritten |
 

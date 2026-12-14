@@ -1,20 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
 import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
 import AppShell from './components/AppShell'
 import AuthDialog from './components/AuthDialog'
 import ProductDialog from './components/ProductDialog'
-import AdminPage from './pages/AdminPage'
+import { PageLoader } from './components/Skeletons'
 import MarketplacePage from './pages/MarketplacePage'
-import MessagesPage from './pages/MessagesPage'
-import OrderDetailPage from './pages/OrderDetailPage'
-import OrdersPage from './pages/OrdersPage'
-import ProfilePage from './pages/ProfilePage'
-import ReviewsPage from './pages/ReviewsPage'
-import SellListingPage from './pages/SellListingPage'
-import SellerHubPage from './pages/SellerHubPage'
-import SellerStorefrontPage from './pages/SellerStorefrontPage'
-import TrustSafetyPage from './pages/TrustSafetyPage'
+
+// Secondary routes are code-split so the initial bundle only carries the
+// marketplace screen, the shell, and the auth/product dialogs.
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+const MessagesPage = lazy(() => import('./pages/MessagesPage'))
+const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
+const OrdersPage = lazy(() => import('./pages/OrdersPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage'))
+const SellListingPage = lazy(() => import('./pages/SellListingPage'))
+const SellerHubPage = lazy(() => import('./pages/SellerHubPage'))
+const SellerStorefrontPage = lazy(() => import('./pages/SellerStorefrontPage'))
+const TrustSafetyPage = lazy(() => import('./pages/TrustSafetyPage'))
 
 function readRoute() {
   const hash = window.location.hash.replace(/^#/, '')
@@ -135,6 +139,17 @@ export default function App() {
     })
   }, [])
 
+  // Keep navigation badges (unread messages, wishlist) fresh while signed in.
+  // Messaging is REST-only on the backend, so badges poll the documented endpoints.
+  useEffect(() => {
+    if (!user) return undefined
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      loadUserBadges()
+    }, 20000)
+    return () => clearInterval(interval)
+  }, [user, loadUserBadges])
+
   // Hydrate categories + existing JWT session on startup
   useEffect(() => {
     loadCategories()
@@ -239,14 +254,7 @@ export default function App() {
 
   let page
   if (!authReady) {
-    page = (
-      <main className="page-frame">
-        <div className="info-banner">
-          <strong>Loading SportX</strong>
-          <span>Restoring your session...</span>
-        </div>
-      </main>
-    )
+    page = <PageLoader label="Restoring your SportX session" />
   } else if (route === '/' || route === '/marketplace') {
     page = (
       <MarketplacePage
@@ -326,6 +334,7 @@ export default function App() {
   } else if (route === '/profile') {
     page = (
       <ProfilePage
+        key={user ? user._id : 'guest'}
         user={user}
         onUserUpdated={(updated) => {
           setUser(updated)
@@ -378,7 +387,9 @@ export default function App() {
         </div>
       )}
 
-      {page}
+      <Suspense fallback={<PageLoader label="Loading SportX page" />}>
+        {page}
+      </Suspense>
 
       <ProductDialog
         key={selectedProduct?.id || 'product-dialog'}

@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { OrderDetailSkeleton } from '../components/Skeletons'
 import { formatDate, formatPrice, formatTime, getStatusLabel, resolveMediaUrl } from '../utils/formatters'
 
 function getPaymentLabel(method) {
@@ -93,10 +94,8 @@ export default function OrderDetailPage({ user, orderId, onRequireAuth }) {
   if (loading) {
     return (
       <PageFrame className="narrow-page">
-        <div className="info-banner" role="status">
-          <strong>Loading order</strong>
-          <span>Fetching the latest order information...</span>
-        </div>
+        <PageHeader eyebrow="Order details" title="Order" description="Fetching the latest order information..." />
+        <OrderDetailSkeleton />
       </PageFrame>
     )
   }

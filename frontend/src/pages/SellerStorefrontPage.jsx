@@ -5,6 +5,7 @@ import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import ProductCard from '../components/ProductCard'
+import { ProductGridSkeleton, StorefrontSkeleton } from '../components/Skeletons'
 import { formatDate, getInitials, mapProductForUi, resolveMediaUrl } from '../utils/formatters'
 
 const LISTING_LIMIT = 12
@@ -82,10 +83,8 @@ export default function SellerStorefrontPage({
   if (loading && !seller) {
     return (
       <PageFrame className="narrow-page">
-        <div className="info-banner" role="status">
-          <strong>Loading storefront</strong>
-          <span>Fetching the seller profile, listings, and reviews...</span>
-        </div>
+        <PageHeader eyebrow="Seller storefront" title="Storefront" description="Fetching the seller profile, listings, and reviews..." />
+        <StorefrontSkeleton />
       </PageFrame>
     )
   }
@@ -164,10 +163,7 @@ export default function SellerStorefrontPage({
                 </button>
               </div>
             ) : loading ? (
-              <div className="info-banner" role="status">
-                <strong>Loading listings</strong>
-                <span>Fetching active gear from this seller...</span>
-              </div>
+              <ProductGridSkeleton count={6} label="Loading this seller's active listings" />
             ) : products.length ? (
               <div className="product-grid seller-product-grid">
                 {products.map((product) => (

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import {
+  ApiClientError,
+  buildQueryString,
+  getAuthToken,
+  setAuthToken,
+} from '../src/api/client.js'
+import * as apiModules from '../src/api/index.js'
+
+describe('Frontend API Client', () => {
+  it('exposes ApiClientError with status, message, and validation details', () => {
+    const details = { field: 'Select a valid condition.' }
+    const error = new ApiClientError(422, 'Validation failed.', details)
+
+    assert.equal(error.name, 'ApiClientError')
+    assert.equal(error instanceof Error, true)
+    assert.equal(error.status, 422)
+    assert.equal(error.message, 'Validation failed.')
+    assert.equal(error.details, details)
+  })
+
+  it('degrades gracefully when localStorage is unavailable (Node test runtime)', () => {
+    assert.equal(getAuthToken(), '')
+    assert.doesNotThrow(() => setAuthToken('token'))
+    assert.doesNotThrow(() => setAuthToken(''))
+  })
+
+  it('builds query strings while skipping null, undefined, and empty values', () => {
+    assert.equal(buildQueryString(), '')
+    assert.equal(buildQueryString({ role: 'seller', status: '', page: null }), '?role=seller')
+    assert.equal(
+      buildQueryString({ status: 'completed', limit: 50 }),
+      '?status=completed&limit=50',
+    )
+  })
+
+  it('keeps every documented backend endpoint reachable from the shared API module', () => {
+    assert.equal(typeof apiModules.authApi.logoutAll, 'function')
+    assert.equal(typeof apiModules.usersApi.getPublicProfile, 'function')
+    assert.equal(typeof apiModules.productsApi.updateStatus, 'function')
+    assert.equal(typeof apiModules.wishlistApi.check, 'function')
+    assert.equal(typeof apiModules.messagesApi.getMessages, 'function')
+    assert.equal(typeof apiModules.ordersApi.updateStatus, 'function')
+    assert.equal(typeof apiModules.reviewsApi.getForUser, 'function')
+    assert.equal(typeof apiModules.reportsApi.getMine, 'function')
+    assert.equal(typeof apiModules.adminApi.getAnalytics, 'function')
+  })
+})

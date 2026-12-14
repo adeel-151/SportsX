@@ -13,7 +13,42 @@
     <title>SportX — Sports Marketplace</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Pre-hydration boot loader: React replaces this markup on first render. -->
+      <div id="boot-loader" role="status" aria-label="Loading SportX">
+        <img src="/sportx-logo-primary.svg" alt="SportX" />
+        <span class="boot-spinner" aria-hidden="true"></span>
+        <p>Loading SportX&hellip;</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
+    <style>
+      #boot-loader {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #f5f8fa;
+        color: #101b2b;
+        font-family: "DM Sans", "Segoe UI", sans-serif;
+        margin: 0;
+      }
+      #boot-loader img { height: 44px; width: auto; }
+      #boot-loader p { margin: 0; font-size: 13px; font-weight: 700; color: #5b6b7c; letter-spacing: 0.04em; }
+      #boot-loader .boot-spinner {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 4px solid #dce5ea;
+        border-top-color: #0f8178;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-loader .boot-spinner { animation-duration: 2.4s; }
+      }
+    </style>
   </body>
 </html>

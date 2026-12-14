@@ -3,6 +3,7 @@ import { productsApi, wishlistApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
+import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
 import { getSportIconName, mapProductForUi } from '../utils/formatters'
 import badmintonImage from '../assets/sports/badminton.jpg'
@@ -467,10 +468,10 @@ export default function MarketplacePage({
         )}
 
         {error ? null : loading ? (
-          <div className="info-banner" role="status" aria-live="polite">
-            <strong>Loading</strong>
-            <span>Loading available equipment listings…</span>
-          </div>
+          <ProductGridSkeleton
+            count={wishlistOnly ? 6 : 8}
+            label={wishlistOnly ? 'Loading your saved equipment' : 'Loading available equipment listings'}
+          />
         ) : products.length ? (
           <>
             <div className="product-grid" aria-busy={loading}>

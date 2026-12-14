@@ -3,6 +3,7 @@ import { ordersApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { TableSkeleton } from '../components/Skeletons'
 import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
 
 export default function OrdersPage({ user, onRequireAuth }) {
@@ -105,7 +106,9 @@ export default function OrdersPage({ user, onRequireAuth }) {
         </div>
 
         {loading ? (
-          <div className="admin-empty">Loading orders...</div>
+          <div className="p-5">
+            <TableSkeleton rows={5} cols={6} label="Loading your orders" />
+          </div>
         ) : orders.length ? (
           <div className="table-scroll">
             <table>

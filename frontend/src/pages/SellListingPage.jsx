@@ -3,6 +3,7 @@ import { productsApi } from '../api/index.js'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { TableSkeleton } from '../components/Skeletons'
 import { resolveMediaUrl } from '../utils/formatters.js'
 
 const DEFAULT_CONDITIONS = [
@@ -223,7 +224,9 @@ export default function SellListingPage({
       />
       <section className="panel">
         {loadingListing ? (
-          <div className="admin-empty">Loading listing details...</div>
+          <div className="p-5">
+            <TableSkeleton rows={6} cols={2} label="Loading listing details" />
+          </div>
         ) : (
           <form className="listing-form" onSubmit={submitListing}>
             <label>

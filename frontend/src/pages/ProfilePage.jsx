@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react'
-import { authApi, usersApi } from '../api'
+import { useCallback, useEffect, useState } from 'react'
+import { authApi, reportsApi, usersApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
-import { getInitials } from '../utils/formatters'
+import { TableSkeleton } from '../components/Skeletons'
+import { formatDate, getInitials, getStatusLabel } from '../utils/formatters'
+
+const REPORT_REASON_LABELS = {
+  counterfeit: 'Counterfeit / fake item',
+  spam: 'Spam / duplicate listing',
+  inappropriate: 'Inappropriate content',
+  misleading_condition: 'Misleading condition',
+  other: 'Other',
+}
+
+function getReportReasonLabel(reason) {
+  return REPORT_REASON_LABELS[reason] || reason || 'Other'
+}
 
 export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireAuth }) {
   const [fullName, setFullName] = useState(user?.fullName || '')
@@ -13,15 +26,27 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
   const [area, setArea] = useState(user?.location?.area || '')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState({ type: '', text: '' })
+  const [reports, setReports] = useState([])
+  const [reportsLoading, setReportsLoading] = useState(false)
+  const [reportsError, setReportsError] = useState('')
+
+  const loadReports = useCallback(async () => {
+    if (!user) return
+    setReportsLoading(true)
+    setReportsError('')
+    try {
+      const res = await reportsApi.getMine()
+      setReports(res?.data?.reports || [])
+    } catch (err) {
+      setReportsError(err.message || 'Could not load your submitted reports.')
+    } finally {
+      setReportsLoading(false)
+    }
+  }, [user])
 
   useEffect(() => {
-    if (!user) return
-    setFullName(user.fullName || '')
-    setPhone(user.phone || '')
-    setRole(user.role || 'buyer')
-    setCity(user.location?.city || '')
-    setArea(user.location?.area || '')
-  }, [user])
+    loadReports()
+  }, [loadReports])
 
   if (!user) {
     return (
@@ -56,8 +81,15 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
       }
 
       const res = await usersApi.updateMe(payload)
-      if (res?.data?.user) {
-        onUserUpdated(res.data.user)
+      const updatedUser = res?.data?.user
+      if (updatedUser) {
+        // Reflect server-normalized values in the form without remounting the screen.
+        setFullName(updatedUser.fullName || '')
+        setPhone(updatedUser.phone || '')
+        setRole(updatedUser.role || 'buyer')
+        setCity(updatedUser.location?.city || '')
+        setArea(updatedUser.location?.area || '')
+        onUserUpdated(updatedUser)
       }
       setNotice({ type: 'success', text: 'Profile saved successfully.' })
     } catch (err) {
@@ -172,6 +204,74 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             Sign out of all devices
           </button>
         </div>
+      </section>
+
+      <section className="panel table-panel profile-reports-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Reports you submitted</h2>
+            <p>Track the moderation status of reports you have filed from listings.</p>
+          </div>
+          <button type="button" className="quiet-button" onClick={loadReports} disabled={reportsLoading}>
+            Refresh
+          </button>
+        </div>
+
+        {reportsError ? (
+          <p className="form-notice messages-error" role="alert">
+            <span>{reportsError}</span>
+            <button type="button" className="quiet-button" onClick={loadReports}>
+              Try again
+            </button>
+          </p>
+        ) : reportsLoading ? (
+          <div className="p-5">
+            <TableSkeleton rows={3} cols={4} label="Loading your submitted reports" />
+          </div>
+        ) : reports.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reason</th>
+                  <th>Target</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((report) => (
+                  <tr key={report._id}>
+                    <td>
+                      <strong>{getReportReasonLabel(report.reason)}</strong>
+                      {report.details && (
+                        <small className="cell-subtitle">{report.details}</small>
+                      )}
+                      {report.resolutionNote && (
+                        <small className="cell-subtitle">Moderation note: {report.resolutionNote}</small>
+                      )}
+                    </td>
+                    <td>
+                      {report.targetType === 'product' ? 'Listing' : 'Member account'}
+                      <small className="cell-subtitle">Target {String(report.targetId)}</small>
+                    </td>
+                    <td>{formatDate(report.createdAt)}</td>
+                    <td>
+                      <span className={`status-pill ${report.status}`}>
+                        {getStatusLabel(report.status)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="admin-empty">
+              You have not submitted any reports. Use "Report this listing" in a product's details
+              to flag a concern for moderation.
+          </div>
+        )}
       </section>
     </PageFrame>
   )

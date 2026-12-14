@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { StatGridSkeleton, TableSkeleton } from '../components/Skeletons'
 import { formatPrice, mapProductForUi } from '../utils/formatters.js'
 
 const STATUS_TABS = ['all', 'active', 'draft', 'reserved', 'sold', 'flagged']
@@ -114,6 +115,9 @@ export default function SellerHubPage({ user, onRequireAuth }) {
         }
       />
 
+      {loading ? (
+        <StatGridSkeleton label="Loading seller metrics" />
+      ) : (
       <div className="stat-grid">
         <div className="stat-card">
           <span>Total listings</span>
@@ -142,7 +146,8 @@ export default function SellerHubPage({ user, onRequireAuth }) {
               : 'No reviews yet'}
           </small>
         </div>
-      </div>
+        </div>
+      )}
 
       <div className="admin-tabs" role="tablist" aria-label="Filter listings by status">
         {STATUS_TABS.map((tab) => (
@@ -173,7 +178,9 @@ export default function SellerHubPage({ user, onRequireAuth }) {
           </div>
         </div>
         {loading ? (
-          <div className="admin-empty">Loading your listings...</div>
+          <div className="p-5">
+            <TableSkeleton rows={5} cols={5} label="Loading your listings" />
+          </div>
         ) : visibleListings.length ? (
           <div className="table-scroll">
             <table>

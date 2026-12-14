@@ -3,6 +3,7 @@ import { adminApi, categoriesApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
+import { AnalyticsSkeleton, StatGridSkeleton, TableSkeleton } from '../components/Skeletons'
 import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
 
 const AdminAnalytics = lazy(() => import('../components/AdminAnalytics'))
@@ -264,7 +265,9 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
         description="Monitor platform KPIs, moderate listings, resolve reports, and manage users and sport categories."
       />
 
-      {overview && (
+      {loading && !overview ? (
+        <StatGridSkeleton label="Loading platform metrics" />
+      ) : overview && (
         <div className="stat-grid">
           <div className="stat-card">
             <span>Users</span>
@@ -321,14 +324,16 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
         </p>
       )}
 
-      <Suspense fallback={<div className="panel analytics-state" role="status">Loading analytics tools...</div>}>
+      <Suspense fallback={<AnalyticsSkeleton />}>
         <AdminAnalytics active={activeTab === 'Overview'} refreshKey={analyticsRefreshKey} />
       </Suspense>
 
       {activeTab !== 'Overview' && (
       <section className="panel table-panel">
         {loading ? (
-          <div className="admin-empty">Loading moderation data...</div>
+          <div className="p-5">
+            <TableSkeleton rows={6} cols={5} label="Loading moderation data" />
+          </div>
         ) : (
           <>
             {activeTab === 'Listings' && (
@@ -575,7 +580,9 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                   </label>
                 </div>
                 {reportsLoading ? (
-                  <div className="admin-empty" role="status">Loading reports...</div>
+                  <div className="p-5">
+                    <TableSkeleton rows={6} cols={6} label="Loading reports queue" />
+                  </div>
                 ) : reports.length ? (
                   <div className="table-scroll">
                     <table>

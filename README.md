@@ -10,9 +10,14 @@ Development starter for the SportX sports-equipment marketplace. The stack follo
 
 The current v1 delivery target is the responsive web marketplace. The project PDFs describe earlier, broader scopes (one includes Android; both include AI features). The current direction defers the Android app and AI inference until after web v1; the FastAPI service remains health-only.
 
-The web marketplace and core API workflows are implemented and deployed to Vercel/Render. The frontend premium refresh is in progress locally and has not been pushed or deployed. Core security remediations and regression checks are complete, but production sign-off is still pending browser acceptance coverage, the documented API/role audit gaps, isolated recovery and performance checks, and a production configuration/backup/monitoring review.
+The web marketplace and core API workflows are deployed to Vercel/Render. The premium frontend refresh has been pushed to `frontend` and promoted to `main`; Vercel reported a successful deployment, and the public storefront was verified with API-backed categories and products. Responsive acceptance passed at 320, 360, 390, 768, 1024, and 1440 CSS pixels without horizontal document overflow. Core security remediations and regression checks are complete, but production sign-off is still pending repeatable buyer/seller/admin browser E2E coverage, the documented API/role audit gaps, isolated recovery and performance checks, and a production configuration/backup/monitoring review.
 
 Latest recorded automated baseline: backend **49/49**, frontend **4/4**, frontend production build passed, `npm audit` found **0 vulnerabilities**, and frontend lint passed with 12 existing `react(set-state-in-effect)` warnings. Browser E2E is not configured. See [API-Test-Results.md](docs/API-Test-Results.md), [QA-Security-Test-Results.md](docs/QA-Security-Test-Results.md), and the [Project Manager report](docs/SportX-Project-Manager-Report.html) for evidence and remaining gates.
+
+## Engineering documentation
+
+- [Technical Documentation](docs/Technical-Documentation.md) describes the current web v1 architecture, environment, data model, API routes, security controls, and implementation limits.
+- [Week-by-Week Development Timeline](docs/Week-by-Week-Development-Timeline.md) provides a proposed 12-week web v1 delivery plan. Android and AI inference are deferred from this schedule.
 
 ## Requirements
 
