@@ -462,7 +462,10 @@ export default function MarketplacePage({
       {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
       <section className="sx-catalog-section" id="catalog">
         <div className="sx-container">
-          <div className="sx-section-head sx-catalog-head">
+          <div
+            className={`sx-section-head sx-catalog-head ${browseOnly ? 'sx-shop-catalog-head' : ''}`}
+            style={browseOnly ? { '--shop-cover': `url(${footballImage})` } : undefined}
+          >
             <div>
               <p className="sx-eyebrow">
                 {wishlistOnly
@@ -546,6 +549,7 @@ export default function MarketplacePage({
                 <button
                   type="button"
                   className={!activeCategory ? 'is-active' : ''}
+                  style={{ '--sport-image': `url(${otherSportsImage})` }}
                   aria-pressed={!activeCategory}
                   onClick={() => {
                     setActiveCategory('')
@@ -561,6 +565,7 @@ export default function MarketplacePage({
                       key={cat._id || cat.slug}
                       type="button"
                       className={isActive ? 'is-active' : ''}
+                      style={{ '--sport-image': `url(${CATEGORY_IMAGES[cat.slug] || otherSportsImage})` }}
                       aria-pressed={isActive}
                       onClick={() => {
                         setActiveCategory(isActive ? '' : cat.slug)

@@ -1,10 +1,40 @@
 import { formatPrice } from '../utils/formatters'
 import Icon from './Icon'
 import SportIcon from './SportIcon'
+import badmintonImage from '../assets/sports/badminton.jpg'
+import basketballImage from '../assets/sports/basketball.jpg'
+import cricketImage from '../assets/sports/cricket.jpg'
+import cyclingImage from '../assets/sports/cycling.jpg'
+import fitnessImage from '../assets/sports/fitness.jpg'
+import footballImage from '../assets/sports/football.jpg'
+import otherSportsImage from '../assets/sports/other-sports.jpg'
+import runningImage from '../assets/sports/running-footwear.jpg'
+import swimmingImage from '../assets/sports/swimming.jpg'
+import tennisImage from '../assets/sports/tennis.jpg'
+
+const CATEGORY_IMAGES = {
+  badminton: badmintonImage,
+  basketball: basketballImage,
+  cricket: cricketImage,
+  cycling: cyclingImage,
+  fitness: fitnessImage,
+  'gym-fitness': fitnessImage,
+  football: footballImage,
+  'other-sports': otherSportsImage,
+  'running-footwear': runningImage,
+  running: runningImage,
+  swimming: swimmingImage,
+  tennis: tennisImage,
+}
 
 export default function ProductCard({ product, saved, onToggleSave, onSelect }) {
   const availabilityLabel =
     product.quantity === 1 ? '1 available' : `${product.quantity} available`
+  const categoryKey = String(product.categorySlug || product.category || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  const fallbackImage = CATEGORY_IMAGES[categoryKey] || otherSportsImage
 
   return (
     <article className="sx-product-card">
@@ -15,21 +45,17 @@ export default function ProductCard({ product, saved, onToggleSave, onSelect }) 
           onClick={() => onSelect(product)}
           aria-label={`View ${product.name}`}
         >
-          {product.image ? (
-            <img
-              className="sx-product-photo"
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-            />
-          ) : (
-            <div className="sx-product-placeholder" aria-hidden="true">
-              <div className="sx-product-placeholder-ring">
-                <SportIcon name={product.sportIcon} size={32} />
-              </div>
-              <span className="sx-product-placeholder-label">{product.category}</span>
-            </div>
-          )}
+          <img
+            className={`sx-product-photo ${product.image ? '' : 'is-category-fallback'}`}
+            src={product.image || fallbackImage}
+            alt={product.image ? product.name : `${product.category} sports equipment`}
+            loading="lazy"
+            onError={(event) => {
+              if (event.currentTarget.src !== fallbackImage) {
+                event.currentTarget.src = fallbackImage
+              }
+            }}
+          />
         </button>
 
         <span

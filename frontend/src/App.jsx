@@ -2,13 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
 import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
 import AppShell from './components/AppShell'
-import AuthDialog from './components/AuthDialog'
 import ProductDialog from './components/ProductDialog'
 import { PageLoader } from './components/Skeletons'
+import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
 
-// Secondary routes are code-split so the initial bundle only carries the
-// marketplace screen, the shell, and the auth/product dialogs.
+// Secondary routes are code-split so the initial bundle stays focused on the
+// marketplace, shared shell, and core purchase flow.
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const MessagesPage = lazy(() => import('./pages/MessagesPage'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
@@ -42,7 +42,6 @@ export default function App() {
   const [route, setRoute] = useState(readRoute)
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
-  const [showAuth, setShowAuth] = useState(false)
 
   const [categories, setCategories] = useState([])
   const [categoryError, setCategoryError] = useState('')
@@ -128,6 +127,11 @@ export default function App() {
     }
   }, [route])
 
+  const requireSignIn = useCallback(() => {
+    setSelectedProduct(null)
+    if (readRoute() !== '/signin') window.location.hash = '#/signin'
+  }, [])
+
   // Register global 401 handler to clear stale tokens
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -176,7 +180,7 @@ export default function App() {
 
   const handleAuthenticated = (authenticatedUser) => {
     setUser(authenticatedUser)
-    setShowAuth(false)
+    window.location.hash = '#/'
     setToast(`Welcome, ${authenticatedUser.fullName}!`)
     loadUserBadges()
   }
@@ -185,7 +189,7 @@ export default function App() {
 
   const handleToggleWishlist = async (productId) => {
     if (!user) {
-      setShowAuth(true)
+      requireSignIn()
       return
     }
     const alreadySaved = wishlistIds.includes(productId)
@@ -208,7 +212,7 @@ export default function App() {
 
   const handleStartConversation = async (product) => {
     if (!user) {
-      setShowAuth(true)
+      requireSignIn()
       return
     }
     try {
@@ -257,6 +261,8 @@ export default function App() {
   let page
   if (!authReady) {
     page = <PageLoader label="Restoring your SportX session" />
+  } else if (route === '/signin' || route === '/signup') {
+    page = <AuthPage mode={route === '/signup' ? 'register' : 'login'} onAuthenticated={handleAuthenticated} />
   } else if (route === '/' || route === '/marketplace') {
     page = (
       <MarketplacePage
@@ -268,7 +274,7 @@ export default function App() {
         refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
       />
     )
   } else if (route === '/shop') {
@@ -282,7 +288,7 @@ export default function App() {
         refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
         browseOnly
       />
     )
@@ -297,19 +303,19 @@ export default function App() {
         refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
         wishlistOnly
       />
     )
   } else if (route === '/seller') {
-    page = <SellerHubPage user={user} onRequireAuth={() => setShowAuth(true)} />
+    page = <SellerHubPage user={user} onRequireAuth={requireSignIn} />
   } else if (route === '/seller/new' || editProductId) {
     page = (
       <SellListingPage
         user={user}
         categories={categories}
         editProductId={editProductId}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
         onPublished={() => {
           setCatalogRefreshKey((k) => k + 1)
           setToast(editProductId ? 'Listing updated!' : 'Listing published successfully!')
@@ -317,14 +323,14 @@ export default function App() {
       />
     )
   } else if (route === '/orders') {
-    page = <OrdersPage user={user} onRequireAuth={() => setShowAuth(true)} />
+    page = <OrdersPage user={user} onRequireAuth={requireSignIn} />
   } else if (orderId) {
     page = (
       <OrderDetailPage
         key={orderId}
         user={user}
         orderId={orderId}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
       />
     )
   } else if (storefrontId) {
@@ -344,7 +350,7 @@ export default function App() {
       <MessagesPage
         user={user}
         initialConversationId={activeConversationId}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
         onUnreadChange={setUnreadCount}
       />
     )
@@ -358,17 +364,17 @@ export default function App() {
           setToast('Profile updated.')
         }}
         onSignOut={signOut}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
       />
     )
   } else if (route === '/reviews') {
-    page = <ReviewsPage user={user} onRequireAuth={() => setShowAuth(true)} />
+    page = <ReviewsPage user={user} onRequireAuth={requireSignIn} />
   } else if (route === '/admin') {
     page = (
       <AdminPage
         user={user}
         onCategoriesChanged={loadCategories}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
       />
     )
   } else {
@@ -381,7 +387,7 @@ export default function App() {
       wishlistCount={Math.max(wishlistTotal, wishlistIds.length)}
       unreadCount={unreadCount}
       user={user}
-      onSignIn={() => setShowAuth(true)}
+      onSignIn={requireSignIn}
       onSignOut={signOut}
     >
       {toast && (
@@ -416,19 +422,12 @@ export default function App() {
         onClose={handleCloseProduct}
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
-        onRequireAuth={() => setShowAuth(true)}
+        onRequireAuth={requireSignIn}
         onOrderPlaced={() => {
           setCatalogRefreshKey((k) => k + 1)
           setToast('Order placed!')
         }}
       />
-
-      {showAuth && (
-        <AuthDialog
-          onClose={() => setShowAuth(false)}
-          onAuthenticated={handleAuthenticated}
-        />
-      )}
     </AppShell>
   )
 }
