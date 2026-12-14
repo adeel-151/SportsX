@@ -39,12 +39,15 @@ export function ProductCardSkeleton() {
       role="status"
       aria-label="Loading product listing"
     >
-      <span className="h-[230px] w-full bg-slate-300/50" />
+      <span className="aspect-[4/3] w-full bg-sx-surface-soft" />
       <span className="flex flex-col gap-3 p-4">
-        <span className="h-3 w-1/4 rounded bg-slate-300/70" />
-        <span className="h-4 w-3/4 rounded bg-slate-300/70" />
-        <span className="h-3 w-1/2 rounded bg-slate-300/70" />
-        <span className="h-5 w-1/3 rounded bg-slate-300/70" />
+        <span className="h-3 w-1/3 rounded bg-slate-300/60" />
+        <span className="h-5 w-4/5 rounded bg-slate-300/70" />
+        <span className="h-3 w-1/2 rounded bg-slate-300/60" />
+        <span className="mt-2 flex items-center justify-between border-t border-sx-border pt-3">
+          <span className="h-5 w-1/3 rounded bg-slate-300/70" />
+          <span className="h-4 w-1/4 rounded bg-slate-300/60" />
+        </span>
       </span>
     </article>
   )
@@ -53,7 +56,7 @@ export function ProductCardSkeleton() {
 export function ProductGridSkeleton({ count = 8, label = 'Loading listings' }) {
   return (
     <section
-      className="grid grid-cols-2 gap-[15px] md:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       role="status"
       aria-label={label}
     >

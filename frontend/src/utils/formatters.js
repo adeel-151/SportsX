@@ -49,11 +49,16 @@ const SPORT_ICON_MAP = {
   tennis: 'tennis',
   'gym-fitness': 'fitness',
   fitness: 'fitness',
-  basketball: 'football',
-  cycling: 'fitness',
-  'running-footwear': 'fitness',
-  swimming: 'fitness',
-  'other-sports': 'cricket',
+  dumbbell: 'fitness',
+  basketball: 'basketball',
+  cycling: 'cycling',
+  bike: 'cycling',
+  'running-footwear': 'running',
+  shoe: 'running',
+  swimming: 'swimming',
+  swim: 'swimming',
+  'other-sports': 'trophy',
+  trophy: 'trophy',
 }
 
 const CATEGORY_COLORS = {

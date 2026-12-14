@@ -13,15 +13,11 @@ Run from the repository root (npm workspaces):
 | `npm test --workspace frontend` | Node test runner suites in `tests/` |
 | `npm run build --workspace frontend` | Production build into `dist/` |
 
-## Styling: Tailwind CSS v4 + the SportX design system
+## Styling: Tailwind CSS v3 + the SportX design system
 
-Tailwind v4 is active through `@tailwindcss/vite` in `vite.config.js`. The stylesheet entry `src/index.css`:
+Tailwind CSS 3 is processed by PostCSS (`postcss.config.js`) and configured in `tailwind.config.js`. `src/index.css` loads the Tailwind base, component, and utility layers; Preflight is disabled so untouched secondary screens retain their existing baseline styles. SportX palette and typography tokens are extended in the Tailwind config. The marketplace, shared shell, and product cards use the component layer in `src/marketplace.css`, with responsive utilities and the existing SportX palette. Legacy styles remain for screens that have not yet been migrated.
 
-1. Imports the Tailwind **theme** and **utilities** layers granularly. Preflight is deliberately skipped so the existing SportX design system keeps owning element-level styling without baseline resets fighting it.
-2. Declares SportX palette/animation tokens in an `@theme` block, so utilities such as `bg-sx-primary`, `text-sx-ink`, `border-sx-border`, and `animate-sx-skeleton` are first-class Tailwind utilities.
-3. Keeps the legacy SportX design-system CSS as the component layer for existing screens.
-
-New UI should be written Tailwind-first with the `sx-*` tokens. `src/components/Skeletons.jsx` is the reference implementation.
+New UI should use Tailwind utilities and the `sx-*` tokens. `src/components/Skeletons.jsx` is the reference for utility-first markup.
 
 ## Loading experience
 
@@ -34,7 +30,7 @@ New UI should be written Tailwind-first with the `sx-*` tokens. `src/components/
 
 - `src/api/` — fetch client, JWT token storage, and one module per backend resource.
 - `src/components/` — shell, dialogs, product cards, skeletons/loaders, admin analytics.
-- `src/pages/` — marketplace, wishlist, seller hub/storefront/listing form, orders + detail, messages, profile, reviews, trust & safety, admin.
+- `src/pages/` — marketplace home and dedicated `/shop` browse view (shared catalog/search/filters/product cards), wishlist, seller hub/storefront/listing form, orders + detail, messages, profile, reviews, trust & safety, admin.
 - `src/utils/formatters.js` — price/date/status formatting and the API-to-UI product mapper.
 
 ## CI/CD

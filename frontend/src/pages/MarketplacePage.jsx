@@ -9,16 +9,24 @@ import { getSportIconName, mapProductForUi } from '../utils/formatters'
 import badmintonImage from '../assets/sports/badminton.jpg'
 import basketballImage from '../assets/sports/basketball.jpg'
 import cricketImage from '../assets/sports/cricket.jpg'
+import cyclingImage from '../assets/sports/cycling.jpg'
 import fitnessImage from '../assets/sports/fitness.jpg'
 import footballImage from '../assets/sports/football.jpg'
+import otherSportsImage from '../assets/sports/other-sports.jpg'
+import runningImage from '../assets/sports/running-footwear.jpg'
+import swimmingImage from '../assets/sports/swimming.jpg'
 import tennisImage from '../assets/sports/tennis.jpg'
 
 const CATEGORY_IMAGES = {
   badminton: badmintonImage,
   basketball: basketballImage,
   cricket: cricketImage,
+  cycling: cyclingImage,
   'gym-fitness': fitnessImage,
   football: footballImage,
+  'other-sports': otherSportsImage,
+  'running-footwear': runningImage,
+  swimming: swimmingImage,
   tennis: tennisImage,
 }
 
@@ -27,6 +35,66 @@ const DEFAULT_CONDITIONS = [
   { value: 'like_new', label: 'Like New' },
   { value: 'good', label: 'Good' },
   { value: 'fair', label: 'Fair' },
+]
+
+const WORKFLOW_STEPS = [
+  {
+    number: '01',
+    icon: 'search',
+    title: 'Explore Equipment',
+    description: 'Browse sports categories and discover available equipment listed by players.',
+    href: '#catalog',
+    linkLabel: 'Browse listings',
+    isAnchor: true,
+  },
+  {
+    number: '02',
+    icon: 'message',
+    title: 'Contact the Seller',
+    description: 'Ask questions and confirm product condition, price, and availability through SportX messages.',
+    href: '#/messages',
+    linkLabel: 'Open messages',
+    isAnchor: false,
+  },
+  {
+    number: '03',
+    icon: 'bag',
+    title: 'Arrange Your Order',
+    description: 'Follow the order process to select meetup cash or cash on delivery and confirm details.',
+    href: '#/orders',
+    linkLabel: 'Track in Orders',
+    isAnchor: false,
+  },
+  {
+    number: '04',
+    icon: 'star',
+    title: 'Complete the Exchange',
+    description: 'Inspect the equipment at handover, complete the exchange, and leave feedback.',
+    href: '#/reviews',
+    linkLabel: 'View reviews',
+    isAnchor: false,
+  },
+]
+
+const TRUST_GUIDANCE = [
+  {
+    number: '01',
+    icon: 'search',
+    title: 'Review details carefully',
+    description: 'Review equipment descriptions, photos, and condition labels carefully before ordering.',
+  },
+  {
+    number: '02',
+    icon: 'message',
+    title: 'Confirm with the seller',
+    description: 'Confirm important details such as sizing, included items, and location directly with the seller.',
+  },
+  {
+    number: '03',
+    icon: 'shield',
+    title: 'Inspect at handover',
+    description: 'Inspect the equipment and agree on the exchange terms before completing the transaction.',
+  },
 ]
 
 export default function MarketplacePage({
@@ -40,10 +108,11 @@ export default function MarketplacePage({
   onSelect,
   onRequireAuth,
   wishlistOnly = false,
+  browseOnly = false,
 }) {
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('') // category slug
+  const [activeCategory, setActiveCategory] = useState('')
   const [sort, setSort] = useState('newest')
   const [condition, setCondition] = useState('')
   const [minimumPrice, setMinimumPrice] = useState('')
@@ -51,10 +120,17 @@ export default function MarketplacePage({
   const [debouncedMinPrice, setDebouncedMinPrice] = useState('')
   const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('')
   const [page, setPage] = useState(1)
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
   const [products, setProducts] = useState([])
-  const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false })
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -78,6 +154,20 @@ export default function MarketplacePage({
     }, 350)
     return () => clearTimeout(timer)
   }, [searchInput, minimumPrice, maximumPrice])
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return undefined
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMobileFiltersOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileFiltersOpen])
 
   const invalidPriceRange =
     debouncedMinPrice !== '' &&
@@ -128,14 +218,32 @@ export default function MarketplacePage({
     } finally {
       setLoading(false)
     }
-  }, [wishlistOnly, user, debouncedSearch, activeCategory, condition, debouncedMinPrice, debouncedMaxPrice, invalidPriceRange, sort, page])
+  }, [
+    wishlistOnly,
+    user,
+    debouncedSearch,
+    activeCategory,
+    condition,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    invalidPriceRange,
+    sort,
+    page,
+  ])
 
   useEffect(() => {
     loadCatalog()
   }, [loadCatalog, refreshKey])
 
-  const hasFilters = Boolean(searchInput || activeCategory || condition || minimumPrice || maximumPrice)
   const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
+  const activeConditionObj = conditions.find((c) => c.value === condition)
+  const activeFilterCount = [
+    Boolean(activeCategory),
+    Boolean(condition),
+    Boolean(minimumPrice.trim()),
+    Boolean(maximumPrice.trim()),
+  ].filter(Boolean).length
+  const hasFilters = Boolean(searchInput.trim() || activeFilterCount > 0)
 
   const clearFilters = () => {
     setSearchInput('')
@@ -150,263 +258,645 @@ export default function MarketplacePage({
     setPage(1)
   }
 
-  const showResults = () => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToCatalog = () => {
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const handleHeroSearchSubmit = (event) => {
+    event.preventDefault()
+    setDebouncedSearch(searchInput.trim())
+    setPage(1)
+    scrollToCatalog()
+  }
 
   if (wishlistOnly && !user) {
     return (
-      <main className="wishlist-page">
-        <section className="catalog" id="catalog">
-          <EmptyState
-            icon="heart"
-            title="Sign in to view your wishlist"
-            description="Sign in to access the equipment you have saved."
-            action={
-              <button className="primary-action page-action" onClick={onRequireAuth}>
-                Sign in
-              </button>
-            }
-          />
+      <main className="sx-catalog-page">
+        <section className="sx-catalog-section" id="catalog">
+          <div className="sx-container">
+            <EmptyState
+              icon="heart"
+              title="Sign in to view your wishlist"
+              description="Sign in to access the sports equipment you have saved."
+              action={
+                <button type="button" className="primary-action page-action" onClick={onRequireAuth}>
+                  Sign in
+                </button>
+              }
+            />
+          </div>
         </section>
       </main>
     )
   }
 
   return (
-    <main className={wishlistOnly ? 'wishlist-page' : 'home-page'}>
+    <main className={wishlistOnly ? 'sx-wishlist-page' : browseOnly ? 'sx-shop-page' : 'sx-home-page'}>
       {!wishlistOnly && categoryError && (
-        <div className="category-load-error" role="alert">
-          <span>Unable to load sports categories: {categoryError}</span>
-          <button type="button" className="quiet-button" onClick={onRetryCategories}>
-            Retry categories
-          </button>
+        <div className="sx-container sx-error-wrap">
+          <div className="category-load-error" role="alert">
+            <span>Unable to load sports categories: {categoryError}</span>
+            <button type="button" className="quiet-button" onClick={onRetryCategories}>
+              Retry categories
+            </button>
+          </div>
         </div>
       )}
-      {!wishlistOnly && (
+
+      {!wishlistOnly && !browseOnly && (
         <>
-          <section className="hero" id="marketplace">
-            <div className="hero-art">
-              <img
-                className="hero-main-photo"
-                src={footballImage}
-                alt="Football equipment on the pitch"
-              />
-              <div className="hero-photo-shade" />
-              <div className="hero-image-index">
-                <span>SPORTX / MARKETPLACE</span>
-                <strong>01</strong>
+          {/* PHASE 3 — HERO SECTION */}
+          <section className="sx-hero" id="marketplace">
+            <div className="sx-container sx-hero-grid">
+              <div className="sx-hero-content">
+                <div className="sx-hero-eyebrow">
+                  <span className="sx-hero-dot" aria-hidden="true" />
+                  <span>SportX Equipment Marketplace</span>
+                </div>
+
+                <h1 className="sx-hero-title">
+                  Find Your Gear.
+                  <br />
+                  <span>Play Your Game.</span>
+                </h1>
+
+                <p className="sx-hero-subtitle">
+                  Discover sports equipment listed by players in your community. Compare condition, pricing, and seller details, then arrange your order directly through SportX.
+                </p>
+
+                <form className="sx-hero-search" role="search" onSubmit={handleHeroSearchSubmit}>
+                  <Icon name="search" size={19} />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Search cricket bats, rackets, footballs, brands..."
+                    aria-label="Search sports equipment"
+                  />
+                  <button type="submit" className="sx-hero-search-btn">
+                    Search
+                  </button>
+                </form>
+
+                <div className="sx-hero-actions">
+                  <button type="button" className="sx-btn-lime" onClick={scrollToCatalog}>
+                    <span>Browse Equipment</span>
+                    <Icon name="arrowDownRight" size={16} />
+                  </button>
+                  <a className="sx-btn-ghost-dark" href="#/seller/new">
+                    <span>Sell Your Equipment</span>
+                    <Icon name="arrowUpRight" size={16} />
+                  </a>
+                </div>
+
+                <div className="sx-hero-meta" aria-label="Marketplace highlights">
+                  {categories.length > 0 && (
+                    <div className="sx-hero-stat">
+                      <strong>{categories.length}</strong>
+                      <span>Sport Categories</span>
+                    </div>
+                  )}
+                  {!loading && !error && (
+                    <div className="sx-hero-stat">
+                      <strong>{pagination.total}</strong>
+                      <span>{pagination.total === 1 ? 'Active Listing' : 'Active Listings'}</span>
+                    </div>
+                  )}
+                  <div className="sx-hero-stat">
+                    <strong>Meetup &amp; COD</strong>
+                    <span>Flexible Handover</span>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="hero-copy">
-              <span className="hero-kicker">
-                <span /> SPORTX SPORTS EQUIPMENT MARKETPLACE
-              </span>
-              <h1>
-                Sports equipment.
-                <br />
-                <em>For every pursuit.</em>
-              </h1>
-              <p className="hero-subtitle">
-                Explore equipment listed by players. Compare condition, price, and seller details, then place your order through SportX.
-              </p>
-              <div className="hero-search">
-                <Icon name="search" />
-                <input
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search equipment, brands, or sports"
-                  aria-label="Search sports equipment"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') showResults()
-                  }}
-                />
-                <button type="button" onClick={showResults}>
-                  Search
-                </button>
-              </div>
-              <div className="hero-actions">
-                <button className="hero-primary" type="button" onClick={showResults}>
-                  Browse equipment <Icon name="arrowDownRight" size={15} />
-                </button>
-                <a className="hero-secondary" href="#/seller/new">
-                  List your equipment <Icon name="arrowUpRight" size={15} />
-                </a>
-              </div>
-              <p className="hero-note">
-                <span>EXPLORE LISTINGS</span>
-                <i />
-                <span>CONTACT SELLERS</span>
-                <i />
-                <span>PLACE YOUR ORDER</span>
-              </p>
-              <div className="hero-metrics" aria-label="Marketplace overview">
-                <div><strong>{categories.length.toString().padStart(2, '0')}</strong><span>SPORT CATEGORIES</span></div>
-                <div><strong>{pagination.total}</strong><span>LISTINGS IN THIS VIEW</span></div>
-                <a href="#how-it-works">VIEW THE ORDER PROCESS <Icon name="arrowDownRight" size={14} /></a>
+
+              <div className="sx-hero-visual">
+                <div className="sx-hero-photo-frame">
+                  <img
+                    className="sx-hero-photo"
+                    src={footballImage}
+                    alt="Football and athletic cleats ready for play"
+                  />
+                  <div className="sx-hero-photo-overlay" aria-hidden="true" />
+                </div>
               </div>
             </div>
           </section>
 
-          <div className="marketplace-ribbon" aria-label="Marketplace features">
-            <span>NEW AND PRE-OWNED EQUIPMENT</span><i />
-            <span>LISTINGS FROM THE PLAYER COMMUNITY</span><i />
-            <span>MESSAGE SELLERS DIRECTLY</span>
-          </div>
-
+          {/* PHASE 4 — SPORTS CATEGORIES SECTION */}
           {categories.length > 0 && (
-            <section className="categories" id="categories">
-              <div className="section-heading home-section-heading">
-                <div>
-                  <p className="eyebrow">Sports categories</p>
-                  <h2>
-                    Browse by <em>sport.</em>
-                  </h2>
-                  <p className="section-intro">
-                    Select a category to view available equipment and refine your search.
-                  </p>
-                </div>
-                <div className="category-section-actions">
-                  <span>SPORTX / {String(categories.length).padStart(2, '0')} SPORTS</span>
+            <section className="sx-categories-section" id="categories">
+              <div className="sx-container">
+                <div className="sx-section-head">
+                  <div>
+                    <p className="sx-eyebrow">Sports Categories</p>
+                    <h2 className="sx-section-title">Explore Equipment by Sport</h2>
+                    <p className="sx-section-desc">
+                      Choose a sport below to filter active listings and find equipment suited to your game.
+                    </p>
+                  </div>
                   <button
-                    className="text-button section-link"
                     type="button"
+                    className="sx-text-link"
                     onClick={() => {
                       setActiveCategory('')
                       setPage(1)
-                      showResults()
+                      scrollToCatalog()
                     }}
                   >
-                    Browse all equipment <Icon name="arrowUpRight" size={14} />
+                    <span>View All Categories</span>
+                    <Icon name="arrowUpRight" size={15} />
                   </button>
                 </div>
-              </div>
-              <div className="category-grid">
-                {categories.map((cat) => (
-                  <button
-                    className={`category-card ${activeCategory === cat.slug ? 'selected' : ''}`}
-                    key={cat._id || cat.slug}
-                    type="button"
-                    style={
-                      CATEGORY_IMAGES[cat.slug]
-                        ? { '--category-image': `url("${CATEGORY_IMAGES[cat.slug]}")` }
-                        : undefined
-                    }
-                    onClick={() => {
-                      setActiveCategory(activeCategory === cat.slug ? '' : cat.slug)
-                      setPage(1)
-                      showResults()
-                    }}
-                  >
-                    <span className="category-topline">
-                      <span>
-                        <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={19} />
-                      </span>
-                      <span className="category-arrow">
-                        <Icon name="arrowUpRight" size={14} />
-                      </span>
-                    </span>
-                    <span className="category-copy">
-                      <strong>{cat.name}</strong>
-                      <span>View listings</span>
-                    </span>
-                  </button>
-                ))}
+
+                <div className="sx-category-grid">
+                  {categories.map((cat) => {
+                    const catImage = CATEGORY_IMAGES[cat.slug]
+                    const isSelected = activeCategory === cat.slug
+                    return (
+                      <button
+                        key={cat._id || cat.slug}
+                        type="button"
+                        className={`sx-category-card ${isSelected ? 'is-selected' : ''} ${catImage ? 'has-image' : 'no-image'}`}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setActiveCategory(isSelected ? '' : cat.slug)
+                          setPage(1)
+                          scrollToCatalog()
+                        }}
+                      >
+                        {catImage ? (
+                          <img
+                            className="sx-category-img"
+                            src={catImage}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="sx-category-fallback" aria-hidden="true" />
+                        )}
+                        <div className="sx-category-scrim" aria-hidden="true" />
+
+                        <div className="sx-category-top">
+                          <span className="sx-category-icon">
+                            <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={18} />
+                          </span>
+                          <span className="sx-category-arrow" aria-hidden="true">
+                            <Icon name="arrowUpRight" size={14} />
+                          </span>
+                        </div>
+
+                        <div className="sx-category-bottom">
+                          <strong>{cat.name}</strong>
+                          <span>{isSelected ? 'Active filter' : 'Explore gear'}</span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </section>
           )}
         </>
       )}
 
-      <section className="catalog" id="catalog">
-        <div className="section-heading catalog-heading home-section-heading">
-          <div>
-            <p className="eyebrow">
-              {wishlistOnly ? 'Your personal collection' : 'Marketplace listings'}
-            </p>
-            <h2>
-              {wishlistOnly
-                ? 'Your saved equipment'
-                : activeCategoryObj
-                  ? `${activeCategoryObj.name} equipment`
-                  : 'Browse available equipment'}
-            </h2>
-            {!wishlistOnly && (
-              <p className="section-intro">
-                Review photos, condition, pricing, and seller information to compare available equipment.
+      {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
+      <section className="sx-catalog-section" id="catalog">
+        <div className="sx-container">
+          <div className="sx-section-head sx-catalog-head">
+            <div>
+              <p className="sx-eyebrow">
+                {wishlistOnly
+                  ? 'Saved Collection'
+                  : browseOnly
+                    ? 'SportX Marketplace'
+                    : 'Marketplace Listings'}
               </p>
-            )}
-          </div>
-          {!wishlistOnly && (
-            <label className="sort-control">
-              <span>Sort by</span>
-              <select
-                value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value)
-                  setPage(1)
-                }}
-              >
-                <option value="newest">Newest</option>
-                <option value="popular">Most popular</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                {debouncedSearch && <option value="relevance">Best match</option>}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {!wishlistOnly && (
-          <>
-            <div className="sport-chips" aria-label="Filter by sport">
-              <button
-                type="button"
-                className={!activeCategory ? 'selected' : ''}
-                onClick={() => {
-                  setActiveCategory('')
-                  setPage(1)
-                }}
-              >
-                All equipment
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat._id || cat.slug}
-                  type="button"
-                  className={activeCategory === cat.slug ? 'selected' : ''}
-                  onClick={() => {
-                    setActiveCategory(activeCategory === cat.slug ? '' : cat.slug)
-                    setPage(1)
-                  }}
-                >
-                  <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
-                  {cat.name}
-                </button>
-              ))}
+              <h2 className="sx-section-title">
+                {wishlistOnly
+                  ? 'Your Saved Equipment'
+                  : activeCategoryObj
+                    ? `${activeCategoryObj.name} Equipment`
+                    : browseOnly
+                      ? 'Browse All Equipment'
+                      : 'Discover Equipment'}
+              </h2>
+              {!wishlistOnly && (
+                <p className="sx-section-desc">
+                  {browseOnly
+                    ? 'Search listings and filter by sport, condition, and price range to compare gear.'
+                    : 'Explore sports gear listed by players in your community.'}
+                </p>
+              )}
             </div>
 
-            <div className="catalog-tools">
-              <div className="filter-toolbar" aria-label="Filter products">
-                <label>
-                  <span>Condition</span>
+            {!wishlistOnly && (
+              <div className="sx-catalog-head-actions">
+                {!browseOnly && (
+                  <a className="sx-text-link" href="#/shop">
+                    <span>Browse All</span>
+                    <Icon name="arrowUpRight" size={15} />
+                  </a>
+                )}
+                <label className="sx-sort-control">
+                  <span>Sort by</span>
                   <select
-                    value={condition}
+                    aria-label="Sort equipment listings"
+                    value={sort}
                     onChange={(event) => {
-                      setCondition(event.target.value)
+                      setSort(event.target.value)
                       setPage(1)
                     }}
                   >
-                    <option value="">Any condition</option>
-                    {conditions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
+                    <option value="newest">Newest</option>
+                    <option value="popular">Most Popular</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    {debouncedSearch && <option value="relevance">Best Match</option>}
                   </select>
                 </label>
-                <label>
-                  <span>Min price · PKR</span>
+              </div>
+            )}
+          </div>
+
+          {browseOnly && (
+            <form
+              className="sx-shop-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault()
+                setDebouncedSearch(searchInput.trim())
+                setPage(1)
+              }}
+            >
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Search equipment, brands, or sports..."
+                aria-label="Search sports equipment"
+              />
+              <button type="submit">Search</button>
+            </form>
+          )}
+
+          {!wishlistOnly && (
+            <>
+              <div className="sx-sport-pills" role="group" aria-label="Filter by sport">
+                <button
+                  type="button"
+                  className={!activeCategory ? 'is-active' : ''}
+                  aria-pressed={!activeCategory}
+                  onClick={() => {
+                    setActiveCategory('')
+                    setPage(1)
+                  }}
+                >
+                  All Equipment
+                </button>
+                {categories.map((cat) => {
+                  const isActive = activeCategory === cat.slug
+                  return (
+                    <button
+                      key={cat._id || cat.slug}
+                      type="button"
+                      className={isActive ? 'is-active' : ''}
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setActiveCategory(isActive ? '' : cat.slug)
+                        setPage(1)
+                      }}
+                    >
+                      <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
+                      <span>{cat.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Desktop Filter Toolbar */}
+              <div className="sx-filter-panel">
+                <div className="sx-filter-fields" aria-label="Filter products">
+                  <label className="sx-filter-field">
+                    <span>Condition</span>
+                    <select
+                      value={condition}
+                      onChange={(event) => {
+                        setCondition(event.target.value)
+                        setPage(1)
+                      }}
+                    >
+                      <option value="">Any condition</option>
+                      {conditions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="sx-filter-field">
+                    <span>Min Price (PKR)</span>
+                    <input
+                      aria-label="Minimum price in PKR"
+                      type="number"
+                      min="0"
+                      value={minimumPrice}
+                      onChange={(event) => {
+                        setMinimumPrice(event.target.value)
+                        setPage(1)
+                      }}
+                      placeholder="No minimum"
+                    />
+                  </label>
+
+                  <label className="sx-filter-field">
+                    <span>Max Price (PKR)</span>
+                    <input
+                      aria-label="Maximum price in PKR"
+                      type="number"
+                      min="0"
+                      value={maximumPrice}
+                      onChange={(event) => {
+                        setMaximumPrice(event.target.value)
+                        setPage(1)
+                      }}
+                      placeholder="No maximum"
+                    />
+                  </label>
+                </div>
+
+                <div className="sx-filter-summary">
+                  <span className="sx-result-count" aria-live="polite">
+                    <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
+                  </span>
+                  {hasFilters && (
+                    <button type="button" className="sx-reset-btn" onClick={clearFilters}>
+                      Reset filters
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile Filter Trigger Bar */}
+              <div className="sx-mobile-filter-bar">
+                <button
+                  type="button"
+                  className="sx-mobile-filter-trigger"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={mobileFiltersOpen}
+                >
+                  <Icon name="sliders" size={16} />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="sx-filter-count-pill">{activeFilterCount}</span>
+                  )}
+                </button>
+
+                <span className="sx-result-count" aria-live="polite">
+                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
+                </span>
+
+                {hasFilters && (
+                  <button type="button" className="sx-reset-btn" onClick={clearFilters}>
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* Active Filters Strip */}
+              {hasFilters && (
+                <div className="sx-active-filters" aria-label="Active filters">
+                  {debouncedSearch && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setSearchInput('')
+                        setDebouncedSearch('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>Search: “{debouncedSearch}”</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                  {activeCategoryObj && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setActiveCategory('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>Sport: {activeCategoryObj.name}</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                  {activeConditionObj && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setCondition('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>Condition: {activeConditionObj.label}</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                  {minimumPrice.trim() && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setMinimumPrice('')
+                        setDebouncedMinPrice('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>Min: PKR {minimumPrice.trim()}</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                  {maximumPrice.trim() && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setMaximumPrice('')
+                        setDebouncedMaxPrice('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>Max: PKR {maximumPrice.trim()}</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {error && (
+            <div className="info-banner sx-catalog-error" role="alert">
+              <strong>{invalidPriceRange ? 'Check your price range' : 'Could not load listings'}</strong>
+              <span>{error}</span>
+              {invalidPriceRange ? (
+                <button type="button" className="quiet-button" onClick={clearFilters}>
+                  Reset filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="quiet-button"
+                  onClick={loadCatalog}
+                  disabled={loading}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
+
+          {error ? null : loading ? (
+            <ProductGridSkeleton
+              count={wishlistOnly ? 6 : 8}
+              label={wishlistOnly ? 'Loading your saved equipment' : 'Loading available equipment listings'}
+            />
+          ) : products.length ? (
+            <>
+              <div className="sx-product-grid" aria-busy={loading}>
+                {products.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    saved={wishlistIds.includes(product.id)}
+                    onToggleSave={onToggleSave}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+
+              {pagination.totalPages > 1 && (
+                <div className="sx-pagination">
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    disabled={!pagination.hasPrevPage}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    disabled={!pagination.hasNextPage}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <EmptyState
+              icon={wishlistOnly ? 'heart' : 'search'}
+              title={wishlistOnly ? 'No saved equipment yet' : 'No matching listings'}
+              description={
+                wishlistOnly
+                  ? 'Save a listing to keep it available in your wishlist.'
+                  : 'No listings match these criteria. Adjust your search or clear the filters to see more equipment.'
+              }
+              action={
+                wishlistOnly ? (
+                  <a className="primary-action page-action" href="#/">
+                    Browse equipment
+                  </a>
+                ) : (
+                  <button type="button" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                )
+              }
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Mobile Filter Drawer */}
+      {mobileFiltersOpen && (
+        <div
+          className="sx-drawer-backdrop"
+          role="presentation"
+          onClick={() => setMobileFiltersOpen(false)}
+        >
+          <section
+            className="sx-filter-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sx-filter-drawer-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sx-filter-drawer-head">
+              <h3 id="sx-filter-drawer-title">Filter &amp; Sort Equipment</h3>
+              <button
+                type="button"
+                className="sx-mobile-close"
+                aria-label="Close filters"
+                onClick={() => setMobileFiltersOpen(false)}
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+
+            <div className="sx-filter-drawer-body">
+              <label className="sx-filter-field">
+                <span>Sport Category</span>
+                <select
+                  value={activeCategory}
+                  onChange={(event) => {
+                    setActiveCategory(event.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="">All Sports</option>
+                  {categories.map((cat) => (
+                    <option key={cat._id || cat.slug} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="sx-filter-field">
+                <span>Equipment Condition</span>
+                <select
+                  value={condition}
+                  onChange={(event) => {
+                    setCondition(event.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="">Any condition</option>
+                  {conditions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="sx-drawer-price-row">
+                <label className="sx-filter-field">
+                  <span>Min Price (PKR)</span>
                   <input
-                    aria-label="Minimum price in PKR"
                     type="number"
                     min="0"
                     value={minimumPrice}
@@ -417,10 +907,10 @@ export default function MarketplacePage({
                     placeholder="No minimum"
                   />
                 </label>
-                <label>
-                  <span>Max price · PKR</span>
+
+                <label className="sx-filter-field">
+                  <span>Max Price (PKR)</span>
                   <input
-                    aria-label="Maximum price in PKR"
                     type="number"
                     min="0"
                     value={maximumPrice}
@@ -432,237 +922,214 @@ export default function MarketplacePage({
                   />
                 </label>
               </div>
-              <div className="catalog-result-row">
-                <span className="result-count" aria-live="polite">
-                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
-                </span>
-                {hasFilters && (
-                  <button className="clear-filters" type="button" onClick={clearFilters}>
-                    Reset filters
-                  </button>
-                )}
-              </div>
-            </div>
-          </>
-        )}
 
-        {error && (
-          <div className="info-banner" role="alert" style={{ marginBottom: '1rem' }}>
-            <strong>{invalidPriceRange ? 'Check your price range' : 'Could not load listings'}</strong>
-            <span>{error}</span>
-            {invalidPriceRange ? (
-              <button type="button" className="quiet-button" onClick={clearFilters}>
-                Reset filters
-              </button>
-            ) : (
+              <label className="sx-filter-field">
+                <span>Sort By</span>
+                <select
+                  value={sort}
+                  onChange={(event) => {
+                    setSort(event.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="newest">Newest</option>
+                  <option value="popular">Most Popular</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  {debouncedSearch && <option value="relevance">Best Match</option>}
+                </select>
+              </label>
+            </div>
+
+            <div className="sx-filter-drawer-footer">
               <button
                 type="button"
-                className="quiet-button"
-                onClick={loadCatalog}
-                disabled={loading}
+                className="secondary-action"
+                onClick={() => {
+                  clearFilters()
+                  setMobileFiltersOpen(false)
+                }}
               >
-                Try again
+                Reset All
               </button>
-            )}
-          </div>
-        )}
-
-        {error ? null : loading ? (
-          <ProductGridSkeleton
-            count={wishlistOnly ? 6 : 8}
-            label={wishlistOnly ? 'Loading your saved equipment' : 'Loading available equipment listings'}
-          />
-        ) : products.length ? (
-          <>
-            <div className="product-grid" aria-busy={loading}>
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  saved={wishlistIds.includes(product.id)}
-                  onToggleSave={onToggleSave}
-                  onSelect={onSelect}
-                />
-              ))}
+              <button
+                type="button"
+                className="primary-action"
+                onClick={() => setMobileFiltersOpen(false)}
+              >
+                Show {pagination.total} {pagination.total === 1 ? 'Listing' : 'Listings'}
+              </button>
             </div>
+          </section>
+        </div>
+      )}
 
-            {pagination.totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '2rem', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="secondary-action"
-                  disabled={!pagination.hasPrevPage}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </button>
-                <span>
-                  Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong>
-                </span>
-                <button
-                  type="button"
-                  className="secondary-action"
-                  disabled={!pagination.hasNextPage}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </>
-        ) : !error ? (
-          <EmptyState
-            icon={wishlistOnly ? 'heart' : 'search'}
-            title={wishlistOnly ? 'No saved equipment yet' : 'No matching listings'}
-            description={
-              wishlistOnly
-                ? 'Save a listing to keep it available in your wishlist.'
-                : 'No listings match these criteria. Adjust your search or clear the filters to see more equipment.'
-            }
-            action={
-              wishlistOnly ? (
-                <a className="primary-action page-action" href="#/">
-                  Browse equipment
-                </a>
-              ) : (
-                <button type="button" onClick={clearFilters}>
-                  Clear filters
-                </button>
-              )
-            }
-          />
-        ) : null}
-      </section>
-
-      {!wishlistOnly && (
+      {!wishlistOnly && !browseOnly && (
         <>
-          <section className="seller-promo">
-            <div className="seller-promo-image">
-              <img
-                src={cricketImage}
-                alt="Cricket equipment ready for a new owner"
-                loading="lazy"
-              />
-              <span className="seller-image-label">Give quality equipment another use.</span>
-            </div>
-            <div className="seller-promo-copy">
-              <p className="eyebrow">Sell on SportX</p>
-              <h2>
-                List your equipment.
-                <br />
-                <em>Connect with players.</em>
-              </h2>
-              <p>
-                Create a clear listing with accurate photos, condition details, and your asking price. Respond to enquiries directly through SportX messages.
-              </p>
-              <ul>
-                <li>
-                  <Icon className="seller-check" name="check" size={14} />
-                  Add clear photos and an accurate condition
-                </li>
-                <li>
-                  <Icon className="seller-check" name="check" size={14} />
-                  Set your price in PKR
-                </li>
-                <li>
-                  <Icon className="seller-check" name="check" size={14} />
-                  Respond to buyer enquiries through messages
-                </li>
-              </ul>
-              <a className="hero-primary" href="#/seller/new">
-                Create a listing <Icon name="arrowUpRight" size={15} />
-              </a>
-            </div>
-          </section>
-
-          <section className="how-it-works" id="how-it-works">
-            <div className="home-section-heading">
-              <div>
-                <p className="eyebrow">Buyer guide</p>
-                <h2>
-                  How to place an <em>order.</em>
-                </h2>
-                <p className="section-intro">
-                  Review the listing, confirm details with the seller, and track each order through your account.
-                </p>
+          {/* PHASE 6 — SELL EQUIPMENT CONVERSION SECTION */}
+          <section className="sx-seller-section" id="sell-equipment">
+            <div className="sx-container sx-seller-grid">
+              <div className="sx-seller-media">
+                <img
+                  src={cricketImage}
+                  alt="Cricket ball on pitch ready for another match"
+                  loading="lazy"
+                />
+                <span className="sx-seller-caption">Give quality equipment another game</span>
               </div>
-              <span className="process-mark">SPORTX / 01—04</span>
-            </div>
-            <div className="steps-grid">
-              <article>
-                <span className="step-number">01</span>
-                <span className="step-symbol">
-                  <Icon name="search" size={19} />
-                </span>
-                <h3>Review listing details</h3>
-                <p>
-                  Review photos, condition, price, availability, and seller information before proceeding.
+
+              <div className="sx-seller-content">
+                <p className="sx-eyebrow">For SportX Sellers</p>
+                <h2 className="sx-section-title sx-seller-title">
+                  Your Gear Deserves Another Game.
+                </h2>
+                <p className="sx-seller-desc">
+                  List your sports equipment, connect with players, and give quality gear a new home.
                 </p>
-                <a className="step-link" href="#catalog">
-                  Browse listings <b><Icon name="arrowUpRight" size={12} /></b>
-                </a>
-              </article>
-              <article>
-                <span className="step-number">02</span>
-                <span className="step-symbol">
-                  <Icon name="message" size={19} />
-                </span>
-                <h3>Contact the seller</h3>
-                <p>
-                  Ask about sizing, wear, included items, availability, and the proposed handover.
-                </p>
-                <a className="step-link" href="#/messages">Ask a question <b><Icon name="arrowUpRight" size={12} /></b></a>
-              </article>
-              <article>
-                <span className="step-number">03</span>
-                <span className="step-symbol">
-                  <Icon name="pin" size={19} />
-                </span>
-                <h3>Submit your order</h3>
-                <p>
-                  Select meetup cash or cash on delivery, provide the required details, and monitor progress in Orders.
-                </p>
-                <a className="step-link" href="#/orders">Track in Orders <b><Icon name="arrowUpRight" size={12} /></b></a>
-              </article>
-              <article>
-                <span className="step-number">04</span>
-                <span className="step-symbol">
-                  <Icon name="star" size={19} />
-                </span>
-                <h3>Complete the exchange</h3>
-                <p>
-                  Inspect the equipment at handover. Once complete, update the order and leave a review.
-                </p>
-                <a className="step-link" href="#/reviews">View reviews <b><Icon name="arrowUpRight" size={12} /></b></a>
-              </article>
+
+                <ul className="sx-seller-benefits">
+                  <li>
+                    <span className="sx-benefit-icon" aria-hidden="true">
+                      <Icon name="check" size={15} />
+                    </span>
+                    <span>Create detailed equipment listings</span>
+                  </li>
+                  <li>
+                    <span className="sx-benefit-icon" aria-hidden="true">
+                      <Icon name="check" size={15} />
+                    </span>
+                    <span>Set your selling price</span>
+                  </li>
+                  <li>
+                    <span className="sx-benefit-icon" aria-hidden="true">
+                      <Icon name="check" size={15} />
+                    </span>
+                    <span>Connect with interested buyers</span>
+                  </li>
+                </ul>
+
+                <div className="sx-seller-actions">
+                  <a className="sx-btn-dark" href="#/seller/new">
+                    <span>List Your Equipment</span>
+                    <Icon name="arrowUpRight" size={16} />
+                  </a>
+                  <a className="sx-btn-outline" href="#/seller">
+                    <span>Open Seller Hub</span>
+                  </a>
+                </div>
+              </div>
             </div>
           </section>
 
-          <section className="safety-section marketplace-safety" id="marketplace-safety">
-            <div className="safety-mark"><span>SPORTX</span><strong>PLAY</strong><small>WITH CARE</small></div>
-            <div className="safety-copy">
-              <p className="eyebrow">Buyer and seller guidance</p>
-              <h2>Make informed <em>decisions.</em></h2>
-              <p>Review listing details carefully, keep arrangements clear in messages, and inspect the equipment at handover before completing the exchange.</p>
-              <a className="text-button" href="#/trust-safety">Visit Trust &amp; Safety <Icon name="arrowUpRight" size={14} /></a>
+          {/* PHASE 7 — HOW SPORTX WORKS SECTION */}
+          <section className="sx-workflow-section" id="how-it-works">
+            <div className="sx-container">
+              <div className="sx-section-head sx-workflow-head">
+                <div>
+                  <p className="sx-eyebrow sx-eyebrow-lime">How SportX Works</p>
+                  <h2 className="sx-section-title sx-title-light">
+                    From Discovery to Your Next Game.
+                  </h2>
+                  <p className="sx-section-desc sx-desc-light">
+                    Browse listings, confirm details directly with the seller, and track your order through your SportX account.
+                  </p>
+                </div>
+              </div>
+
+              <div className="sx-workflow-track">
+                {WORKFLOW_STEPS.map((step) => (
+                  <article key={step.number} className="sx-workflow-step">
+                    <div className="sx-workflow-top">
+                      <span className="sx-step-badge">{step.number}</span>
+                      <span className="sx-step-icon" aria-hidden="true">
+                        <Icon name={step.icon} size={18} />
+                      </span>
+                    </div>
+                    <h3>{step.title}</h3>
+                    <p>{step.description}</p>
+                    <a
+                      className="sx-step-link"
+                      href={step.href}
+                      onClick={
+                        step.isAnchor
+                          ? (event) => {
+                              event.preventDefault()
+                              scrollToCatalog()
+                            }
+                          : undefined
+                      }
+                    >
+                      <span>{step.linkLabel}</span>
+                      <Icon name="arrowUpRight" size={13} />
+                    </a>
+                  </article>
+                ))}
+              </div>
             </div>
-            <ul className="safety-checklist">
-              <li><span>01</span>Read the description and condition</li>
-              <li><span>02</span>Confirm arrangements through messages</li>
-              <li><span>03</span>Inspect the item at handover</li>
-            </ul>
           </section>
 
-          <section className="closing-cta">
-            <div className="closing-orbit" aria-hidden="true" />
-            <div>
-              <p className="eyebrow">SportX Marketplace</p>
-              <h2>Find equipment for <em>your next session.</em></h2>
-              <p>Compare current listings or offer your sports equipment to the player community.</p>
+          {/* PHASE 8 — TRUST AND SAFETY SECTION */}
+          <section className="sx-trust-section" id="trust-and-safety">
+            <div className="sx-container">
+              <div className="sx-trust-panel">
+                <div className="sx-trust-header">
+                  <p className="sx-eyebrow">Trust &amp; Safety</p>
+                  <h2 className="sx-section-title">Buy Smarter. Sell With Confidence.</h2>
+                  <p className="sx-section-desc">
+                    Make informed decisions by reviewing equipment details and communicating clearly with other players.
+                  </p>
+                </div>
+
+                <div className="sx-trust-grid">
+                  {TRUST_GUIDANCE.map((item) => (
+                    <article key={item.number} className="sx-trust-card">
+                      <div className="sx-trust-card-top">
+                        <span className="sx-trust-icon" aria-hidden="true">
+                          <Icon name={item.icon} size={18} />
+                        </span>
+                        <span className="sx-trust-num">{item.number}</span>
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p>{item.description}</p>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="sx-trust-footer">
+                  <a className="sx-text-link" href="#/trust-safety">
+                    <span>Read Trust &amp; Safety Guidance</span>
+                    <Icon name="arrowUpRight" size={15} />
+                  </a>
+                </div>
+              </div>
             </div>
-            <div className="closing-actions">
-              <a className="hero-primary" href="#catalog">Browse equipment <Icon name="arrowUpRight" size={15} /></a>
-              <a className="hero-secondary" href="#/seller/new">List equipment <Icon name="arrowUpRight" size={15} /></a>
+          </section>
+
+          {/* PHASE 9 — FINAL CONVERSION CTA */}
+          <section className="sx-cta-section">
+            <div className="sx-container">
+              <div className="sx-cta-panel">
+                <div className="sx-cta-copy">
+                  <p className="sx-eyebrow sx-eyebrow-lime">SportX Marketplace</p>
+                  <h2 className="sx-section-title sx-title-light">
+                    Find the Gear That Moves You.
+                  </h2>
+                  <p className="sx-section-desc sx-desc-light">
+                    Explore sports equipment, discover new opportunities, and connect with players through SportX.
+                  </p>
+                </div>
+
+                <div className="sx-cta-actions">
+                  <button type="button" className="sx-btn-lime" onClick={scrollToCatalog}>
+                    <span>Browse Equipment</span>
+                    <Icon name="arrowUpRight" size={16} />
+                  </button>
+                  <a className="sx-btn-ghost-dark" href="#/seller/new">
+                    <span>List Your Equipment</span>
+                    <Icon name="arrowUpRight" size={16} />
+                  </a>
+                </div>
+              </div>
             </div>
           </section>
         </>

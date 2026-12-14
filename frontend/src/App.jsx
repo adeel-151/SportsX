@@ -239,7 +239,9 @@ export default function App() {
   }
 
   const navRoute =
-    route === '/seller' || route.startsWith('/seller/')
+    route === '/marketplace'
+      ? '/'
+      : route === '/seller' || route.startsWith('/seller/')
       ? '/seller'
       : route.startsWith('/orders/')
         ? '/orders'
@@ -267,6 +269,21 @@ export default function App() {
         onToggleSave={handleToggleWishlist}
         onSelect={setSelectedProduct}
         onRequireAuth={() => setShowAuth(true)}
+      />
+    )
+  } else if (route === '/shop') {
+    page = (
+      <MarketplacePage
+        categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
+        wishlistIds={wishlistIds}
+        user={user}
+        refreshKey={catalogRefreshKey}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={() => setShowAuth(true)}
+        browseOnly
       />
     )
   } else if (route === '/wishlist') {

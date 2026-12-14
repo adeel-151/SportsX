@@ -1,17 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getInitials } from '../utils/formatters'
 import Icon from './Icon'
 
 const COPYRIGHT_YEAR = new Date().getFullYear()
 
-const baseNavLinks = [
-  ['/', 'Marketplace'],
-  ['/wishlist', 'Wishlist'],
-  ['/orders', 'Orders'],
-  ['/messages', 'Messages'],
-  ['/seller', 'Seller hub'],
-  ['/reviews', 'Reviews'],
-]
+function scrollToHomeSection(sectionId) {
+  const scrollTarget = () => {
+    const el = document.getElementById(sectionId)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const currentHash = window.location.hash.replace(/^#/, '') || '/'
+  if (currentHash === '/' || currentHash === '/marketplace') {
+    scrollTarget()
+    return
+  }
+
+  window.location.hash = '#/'
+  window.setTimeout(scrollTarget, 120)
+}
 
 export default function AppShell({
   children,
@@ -23,9 +32,11 @@ export default function AppShell({
   onSignOut,
 }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const profileMenuRef = useRef(null)
-  const mobileMoreRef = useRef(null)
+  const mobileToggleRef = useRef(null)
+
   const isSignedIn = Boolean(user)
   const profileName = user?.fullName || 'Member'
   const profileEmail = user?.email || ''
@@ -33,31 +44,38 @@ export default function AppShell({
   const canSell = user?.role === 'seller' || isAdmin
   const initials = getInitials(profileName)
 
-  const navLinks = [
-    ...baseNavLinks,
-    ...(isAdmin ? [['/admin', 'Admin']] : []),
-  ]
-  const mobilePrimaryLinks = navLinks.filter(([href]) =>
-    ['/', '/wishlist', '/orders', '/messages'].includes(href),
-  )
-  const mobileMoreLinks = navLinks.filter(([href]) =>
-    !['/', '/wishlist', '/orders', '/messages'].includes(href),
-  )
-
   const accountLinks = [
     ['/profile', 'Profile'],
-    ['/wishlist', 'Wishlist'],
-    ['/orders', 'Orders'],
+    ['/orders', 'Your Orders'],
+    ['/seller', 'Seller Hub'],
+    ['/wishlist', 'Saved Equipment'],
     ['/messages', 'Messages'],
-    ['/seller', 'Seller hub'],
-    ['/reviews', 'Reviews'],
-    ...(isAdmin ? [['/admin', 'Admin dashboard']] : []),
+    ['/reviews', 'Ratings & Reviews'],
+    ['/trust-safety', 'Trust & Safety'],
+    ...(isAdmin ? [['/admin', 'Admin Dashboard']] : []),
   ]
 
-  useEffect(() => {
+  const closeMenus = useCallback(() => {
     setProfileMenuOpen(false)
-    setMobileMoreOpen(false)
-  }, [page, isSignedIn])
+    setMobileMenuOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 8)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const onHashChange = () => {
+      closeMenus()
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [closeMenus])
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined
@@ -78,183 +96,374 @@ export default function AppShell({
   }, [profileMenuOpen])
 
   useEffect(() => {
-    if (!mobileMoreOpen) return undefined
-    const closeOnOutsideClick = (event) => {
-      if (mobileMoreRef.current && !mobileMoreRef.current.contains(event.target)) {
-        setMobileMoreOpen(false)
+    if (!mobileMenuOpen) return undefined
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false)
+        mobileToggleRef.current?.focus()
       }
     }
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setMobileMoreOpen(false)
-    }
-    document.addEventListener('pointerdown', closeOnOutsideClick)
     document.addEventListener('keydown', closeOnEscape)
     return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [mobileMoreOpen])
+  }, [mobileMenuOpen])
 
-  const renderAccountLinks = () =>
-    accountLinks.map(([href, label]) => (
-      <a
-        key={href}
-        role="menuitem"
-        className={page === href ? 'active' : ''}
-        href={`#${href}`}
-        onClick={() => setProfileMenuOpen(false)}
-      >
-        <span>{label}</span>
-        {label === 'Wishlist' && wishlistCount > 0 && (
-          <span className="profile-menu-badge">{wishlistCount}</span>
-        )}
-        {label === 'Messages' && unreadCount > 0 && (
-          <span className="profile-menu-badge">{unreadCount}</span>
-        )}
-      </a>
-    ))
+  const handleSectionLink = (event, sectionId) => {
+    event.preventDefault()
+    closeMenus()
+    scrollToHomeSection(sectionId)
+  }
+
+  const handleSellClick = () => {
+    closeMenus()
+    onSignIn()
+  }
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#/" aria-label="SportX home">
-          <img className="brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
-        </a>
-        <nav className="nav-links" aria-label="Main navigation">
-          {navLinks.map(([href, label]) => (
-            <a key={href} className={page === href ? 'active' : ''} href={`#${href}`}>
-              {label}
-              {href === '/wishlist' && wishlistCount > 0 && (
-                <span className="profile-menu-badge" style={{ marginLeft: '0.35rem' }}>{wishlistCount}</span>
-              )}
-              {href === '/messages' && unreadCount > 0 && (
-                <span className="profile-menu-badge" style={{ marginLeft: '0.35rem' }}>{unreadCount}</span>
-              )}
+      <header className={`sx-navbar ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className="sx-navbar-inner">
+          <a className="sx-brand" href="#/" aria-label="SportX home" onClick={closeMenus}>
+            <img className="sx-brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
+          </a>
+
+          <nav className="sx-nav-center" aria-label="Primary navigation">
+            <a
+              href="#/shop"
+              className={page === '/shop' ? 'active' : ''}
+              onClick={closeMenus}
+            >
+              Browse Equipment
             </a>
-          ))}
-        </nav>
-        <div className="nav-actions">
-          {isSignedIn ? (
-            <div className="profile-menu" ref={profileMenuRef}>
-              <button
-                className="profile-trigger"
-                aria-haspopup="menu"
-                aria-expanded={profileMenuOpen}
-                onClick={() => setProfileMenuOpen((open) => !open)}
-              >
-                <span className="profile-trigger-avatar">{initials}</span>
-                <span className="profile-trigger-copy">
-                  <small>{(user.role || 'ACCOUNT').toUpperCase()}</small>
-                  <strong>{profileName}</strong>
+            <a
+              href="#categories"
+              onClick={(event) => handleSectionLink(event, 'categories')}
+            >
+              Sports Categories
+            </a>
+            <a
+              href="#how-it-works"
+              onClick={(event) => handleSectionLink(event, 'how-it-works')}
+            >
+              How It Works
+            </a>
+            <a
+              href="#/seller"
+              className={page === '/seller' ? 'active' : ''}
+              onClick={closeMenus}
+            >
+              Sell Equipment
+            </a>
+          </nav>
+
+          <div className="sx-nav-actions">
+            <a
+              className={`sx-icon-btn ${page === '/wishlist' ? 'active' : ''}`}
+              href="#/wishlist"
+              aria-label={wishlistCount > 0 ? `Saved equipment (${wishlistCount})` : 'Saved equipment'}
+              title="Saved equipment"
+              onClick={closeMenus}
+            >
+              <Icon name="heart" size={19} />
+              {wishlistCount > 0 && (
+                <span className="sx-icon-badge" aria-hidden="true">
+                  {wishlistCount > 99 ? '99+' : wishlistCount}
                 </span>
-                <Icon name="chevronDown" size={14} />
-              </button>
-              {profileMenuOpen && (
-                <div className="profile-dropdown" role="menu">
-                  <div className="profile-dropdown-heading">
-                    <span className="profile-dropdown-label">SIGNED IN AS</span>
-                    <strong>{profileName}</strong>
-                    <small>{profileEmail}</small>
-                  </div>
-                  <div className="profile-dropdown-links">{renderAccountLinks()}</div>
-                  <button className="profile-sign-out" role="menuitem" onClick={onSignOut}>
-                    Sign out
-                  </button>
-                </div>
               )}
-            </div>
-          ) : (
-            <button className="sign-in-button" onClick={onSignIn}>
-              Sign in
-            </button>
-          )}
-          {isSignedIn ? (
-            <a className="sell-button" href={canSell ? '#/seller/new' : '#/profile'}>
-              <Icon name="plus" size={17} /> Sell gear
             </a>
-          ) : (
-            <button className="sell-button" onClick={onSignIn}>
-              <Icon name="plus" size={17} /> Sell gear
+
+            <a
+              className={`sx-icon-btn ${page === '/messages' ? 'active' : ''}`}
+              href="#/messages"
+              aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
+              title="Messages"
+              onClick={closeMenus}
+            >
+              <Icon name="message" size={19} />
+              {unreadCount > 0 && (
+                <span className="sx-icon-badge sx-icon-badge-accent" aria-hidden="true">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </a>
+
+            {isSignedIn ? (
+              <div className="sx-account-menu" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  className="sx-account-trigger"
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                  aria-label="Account menu"
+                  onClick={() => setProfileMenuOpen((open) => !open)}
+                >
+                  <span className="sx-account-avatar">{initials}</span>
+                  <span className="sx-account-name">{profileName}</span>
+                  <Icon name="chevronDown" size={14} />
+                </button>
+                {profileMenuOpen && (
+                  <div className="sx-account-dropdown" role="menu">
+                    <div className="sx-account-header">
+                      <span className="sx-account-role">{user.role || 'Member'}</span>
+                      <strong>{profileName}</strong>
+                      <small>{profileEmail}</small>
+                    </div>
+                    <div className="sx-account-links">
+                      {accountLinks.map(([href, label]) => (
+                        <a
+                          key={href}
+                          role="menuitem"
+                          className={page === href ? 'active' : ''}
+                          href={`#${href}`}
+                          onClick={() => setProfileMenuOpen(false)}
+                        >
+                          <span>{label}</span>
+                          {href === '/wishlist' && wishlistCount > 0 && (
+                            <span className="sx-menu-count">{wishlistCount}</span>
+                          )}
+                          {href === '/messages' && unreadCount > 0 && (
+                            <span className="sx-menu-count">{unreadCount}</span>
+                          )}
+                        </a>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="sx-signout-btn"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false)
+                        onSignOut()
+                      }}
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="sx-signin-btn"
+                onClick={() => {
+                  closeMenus()
+                  onSignIn()
+                }}
+              >
+                Sign In
+              </button>
+            )}
+
+            {isSignedIn ? (
+              <a
+                className="sx-sell-cta"
+                href={canSell ? '#/seller/new' : '#/profile'}
+                onClick={closeMenus}
+              >
+                <Icon name="plus" size={16} />
+                <span>Sell Equipment</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="sx-sell-cta"
+                onClick={handleSellClick}
+              >
+                <Icon name="plus" size={16} />
+                <span>Sell Equipment</span>
+              </button>
+            )}
+
+            <button
+              ref={mobileToggleRef}
+              type="button"
+              className="sx-mobile-toggle"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="sx-mobile-drawer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <Icon name={mobileMenuOpen ? 'close' : 'menu'} size={20} />
             </button>
-          )}
+          </div>
         </div>
       </header>
-      <nav className="mobile-nav" aria-label="Mobile navigation">
-        {mobilePrimaryLinks.map(([href, label]) => (
-          <a key={href} className={page === href ? 'active' : ''} href={`#${href}`}>
-            {{ '/': 'Shop', '/wishlist': 'Saved', '/messages': 'Inbox' }[href] || label}
-            {href === '/wishlist' && wishlistCount > 0 && (
-              <span className="mobile-nav-badge">{wishlistCount}</span>
-            )}
-            {href === '/messages' && unreadCount > 0 && (
-              <span className="mobile-nav-badge">{unreadCount}</span>
-            )}
-          </a>
-        ))}
-        {mobileMoreLinks.length > 0 && (
-          <div className="mobile-more" ref={mobileMoreRef}>
-            <button
-              type="button"
-              className={`mobile-more-trigger ${mobileMoreLinks.some(([href]) => page === href) ? 'active' : ''}`}
-              aria-expanded={mobileMoreOpen}
-              aria-controls="mobile-more-menu"
-              onClick={() => setMobileMoreOpen((open) => !open)}
-            >
-              <Icon name="menu" size={15} />
-              More
-            </button>
-            {mobileMoreOpen && (
-              <div className="mobile-more-menu" id="mobile-more-menu">
-                {mobileMoreLinks.map(([href, label]) => (
+
+      {mobileMenuOpen && (
+        <div
+          className="sx-mobile-backdrop"
+          role="presentation"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <nav
+            id="sx-mobile-drawer"
+            className="sx-mobile-drawer"
+            aria-label="Mobile navigation"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sx-mobile-drawer-head">
+              <img className="sx-brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
+              <button
+                type="button"
+                className="sx-mobile-close"
+                aria-label="Close navigation menu"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  mobileToggleRef.current?.focus()
+                }}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+
+            <div className="sx-mobile-section">
+              <p className="sx-mobile-label">Marketplace</p>
+              <a href="#/" className={page === '/' ? 'active' : ''} onClick={closeMenus}>
+                Home
+              </a>
+              <a href="#/shop" className={page === '/shop' ? 'active' : ''} onClick={closeMenus}>
+                Browse Equipment
+              </a>
+              <a href="#categories" onClick={(event) => handleSectionLink(event, 'categories')}>
+                Sports Categories
+              </a>
+              <a href="#how-it-works" onClick={(event) => handleSectionLink(event, 'how-it-works')}>
+                How It Works
+              </a>
+              <a href="#/seller" className={page === '/seller' ? 'active' : ''} onClick={closeMenus}>
+                Sell Equipment
+              </a>
+            </div>
+
+            <div className="sx-mobile-section">
+              <p className="sx-mobile-label">{isSignedIn ? `Account · ${profileName}` : 'Account'}</p>
+              {accountLinks.map(([href, label]) => (
+                <a
+                  key={href}
+                  href={`#${href}`}
+                  className={page === href ? 'active' : ''}
+                  onClick={closeMenus}
+                >
+                  <span>{label}</span>
+                  {href === '/wishlist' && wishlistCount > 0 && (
+                    <span className="sx-menu-count">{wishlistCount}</span>
+                  )}
+                  {href === '/messages' && unreadCount > 0 && (
+                    <span className="sx-menu-count">{unreadCount}</span>
+                  )}
+                </a>
+              ))}
+            </div>
+
+            <div className="sx-mobile-drawer-actions">
+              {isSignedIn ? (
+                <>
                   <a
-                    key={href}
-                    className={page === href ? 'active' : ''}
-                    href={`#${href}`}
-                    onClick={() => setMobileMoreOpen(false)}
+                    className="sx-sell-cta sx-sell-cta-full"
+                    href={canSell ? '#/seller/new' : '#/profile'}
+                    onClick={closeMenus}
                   >
-                    {label}
+                    <Icon name="plus" size={16} />
+                    <span>Sell Equipment</span>
                   </a>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </nav>
-      {children}
-      <footer className="site-footer">
-        <div className="footer-main">
-          <div className="footer-brand-block">
-            <a className="brand" href="#/" aria-label="SportX home">
-              <img className="brand-logo footer-brand-logo" src="/sportx-logo-monochrome-white.svg" alt="SportX" />
-            </a>
-            <p>SportX brings players together to find, sell, and pass on sports equipment. Every listing can be the start of someone’s next game.</p>
-            <span className="footer-location">MADE FOR PLAYERS · PAKISTAN</span>
-          </div>
-          <div className="footer-link-group">
-            <strong>Explore</strong>
-            <a href="#/">Marketplace</a>
-            <a href="#/wishlist">Saved gear</a>
-            <a href="#/">Shop by sport</a>
-          </div>
-          <div className="footer-link-group">
-            <strong>Buy &amp; sell</strong>
-            <a href="#/orders">Your orders</a>
-            <a href="#/messages">Talk to a seller</a>
-            <a href="#/seller/new">Create a listing</a>
-            <a href="#/seller">Seller hub</a>
-          </div>
-          <div className="footer-link-group">
-            <strong>Community</strong>
-            <a href="#/profile">Profile</a>
-            <a href="#/reviews">Ratings &amp; reviews</a>
-            <a href="#/trust-safety">Trust &amp; Safety</a>
-            <a href="#/messages">Contact through messages</a>
-          </div>
+                  <button
+                    type="button"
+                    className="sx-signin-btn sx-signin-btn-full"
+                    onClick={() => {
+                      closeMenus()
+                      onSignOut()
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="sx-sell-cta sx-sell-cta-full"
+                    onClick={handleSellClick}
+                  >
+                    <Icon name="plus" size={16} />
+                    <span>Sell Equipment</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="sx-signin-btn sx-signin-btn-full"
+                    onClick={() => {
+                      closeMenus()
+                      onSignIn()
+                    }}
+                  >
+                    Sign In
+                  </button>
+                </>
+              )}
+            </div>
+          </nav>
         </div>
-        <div className="footer-bottom">
-          <span>Copyright {COPYRIGHT_YEAR} SportX Marketplace</span>
-          <span>Dedicated AI-Assisted Sports Equipment Marketplace</span>
-          {isAdmin && <a href="#/admin">Admin dashboard</a>}
+      )}
+
+      {children}
+
+      <footer className="sx-footer">
+        <div className="sx-footer-inner">
+          <div className="sx-footer-grid">
+            <div className="sx-footer-brand">
+              <a className="sx-brand" href="#/" aria-label="SportX home">
+                <img
+                  className="sx-brand-logo sx-footer-logo"
+                  src="/sportx-logo-monochrome-white.svg"
+                  alt="SportX"
+                />
+              </a>
+              <p>
+                SportX connects players across Pakistan to discover, compare, and pass on quality sports equipment.
+              </p>
+              <span className="sx-footer-badge">
+                <span className="sx-footer-dot" aria-hidden="true" />
+                Pakistan Sports Marketplace
+              </span>
+            </div>
+
+            <div className="sx-footer-col">
+              <h3>Explore</h3>
+              <a href="#/">Marketplace</a>
+              <a href="#/shop">Browse by Sport</a>
+              <a href="#/wishlist">Saved Equipment</a>
+              <a href="#categories" onClick={(event) => handleSectionLink(event, 'categories')}>
+                Available Categories
+              </a>
+            </div>
+
+            <div className="sx-footer-col">
+              <h3>Buy &amp; Sell</h3>
+              <a href="#/orders">Your Orders</a>
+              <a href="#/messages">Contact Sellers</a>
+              <a href="#/seller/new">Create a Listing</a>
+              <a href="#/seller">Seller Hub</a>
+            </div>
+
+            <div className="sx-footer-col">
+              <h3>Community</h3>
+              <a href="#/profile">Profile</a>
+              <a href="#/reviews">Reviews</a>
+              <a href="#/trust-safety">Trust &amp; Safety</a>
+              <a href="#/messages">Messages</a>
+            </div>
+          </div>
+
+          <div className="sx-footer-bottom">
+            <span>&copy; {COPYRIGHT_YEAR} SportX Marketplace. All rights reserved.</span>
+            <div className="sx-footer-bottom-meta">
+              <span>Player-to-Player Sports Equipment Marketplace</span>
+              {isAdmin && <a href="#/admin">Admin Dashboard</a>}
+            </div>
+          </div>
         </div>
       </footer>
     </div>
