@@ -124,14 +124,16 @@ export function mapProductForUi(product) {
   const categoryObj = typeof product.categoryId === 'object' && product.categoryId !== null ? product.categoryId : null
   const sellerObj = typeof product.sellerId === 'object' && product.sellerId !== null ? product.sellerId : null
   const slug = product.categorySlug || categoryObj?.slug || ''
+  const primaryImageData = product.images?.find((img) => img.isPrimary) || product.images?.[0]
   const rawPrimaryImage =
-    product.images?.find((img) => img.isPrimary)?.url ||
-    product.images?.[0]?.url ||
+    primaryImageData?.url ||
     ''
   const primaryImage = resolveMediaUrl(rawPrimaryImage)
+  const primaryThumbnail = resolveMediaUrl(primaryImageData?.thumbnailUrl || rawPrimaryImage)
   const normalizedImages = (product.images || []).map((img) => ({
     ...img,
     url: resolveMediaUrl(img?.url || ''),
+    thumbnailUrl: resolveMediaUrl(img?.thumbnailUrl || img?.url || ''),
   }))
 
   const city = product.location?.city || sellerObj?.location?.city || 'Pakistan'
@@ -159,6 +161,7 @@ export function mapProductForUi(product) {
     sellerRatingAvg: sellerObj?.ratingAvg || 0,
     sellerRatingCount: sellerObj?.ratingCount || 0,
     image: primaryImage,
+    thumbnail: primaryThumbnail,
     images: normalizedImages,
     sportIcon: getSportIconName(categoryObj?.icon || slug),
     color: CATEGORY_COLORS[slug] || '#e5eadd',

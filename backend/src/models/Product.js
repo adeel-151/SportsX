@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 const productImageSchema = new mongoose.Schema(
   {
     url: { type: String, required: true, trim: true },
+    thumbnailUrl: { type: String, trim: true, default: '' },
     publicId: { type: String, trim: true, default: '' },
     isPrimary: { type: Boolean, default: false },
   },

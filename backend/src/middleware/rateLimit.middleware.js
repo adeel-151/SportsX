@@ -22,11 +22,7 @@ export function createRateLimiter({
       return next()
     }
 
-    const clientIp =
-      req.ip ||
-      req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() ||
-      req.socket?.remoteAddress ||
-      'unknown'
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
 
     const key = `${keyPrefix}:${clientIp}`
     const now = Date.now()

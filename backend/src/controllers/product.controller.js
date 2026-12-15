@@ -56,7 +56,7 @@ async function deleteUnreferencedImages(productId, images, retainedImages = []) 
   )
 }
 
-const PUBLIC_ID_REGEX = /^products\/prod_\d+_([a-f0-9]+)\.(?:jpg|png|webp)$/
+const PUBLIC_ID_REGEX = /^products\/prod_\d+_([a-f0-9]+)(?:\.(?:jpg|png|webp))?$/i
 
 function normalizeImages(images, user) {
   if (images === undefined) {
@@ -74,6 +74,9 @@ function normalizeImages(images, user) {
       throw new ApiError(400, `Image at index ${index} must include a valid url.`)
     }
     const safeUrl = validateSafeMediaUrl(img.url, `images[${index}].url`)
+    const safeThumbnailUrl = img.thumbnailUrl
+      ? validateSafeMediaUrl(img.thumbnailUrl, `images[${index}].thumbnailUrl`)
+      : ''
     let safePublicId = ''
     if (img.publicId !== undefined && img.publicId !== null && img.publicId !== '') {
       if (typeof img.publicId !== 'string') {
@@ -96,6 +99,7 @@ function normalizeImages(images, user) {
 
     return {
       url: safeUrl,
+      thumbnailUrl: safeThumbnailUrl,
       publicId: safePublicId,
       isPrimary: Boolean(img.isPrimary),
     }

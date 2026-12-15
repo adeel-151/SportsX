@@ -13,6 +13,136 @@ export const UPLOADS_ROOT_DIR = path.resolve(__dirname, '../../uploads')
 export const PRODUCT_UPLOADS_DIR = path.join(UPLOADS_ROOT_DIR, 'products')
 export const MAX_IMAGE_PIXELS = 20_000_000
 export const ORPHAN_IMAGE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+const CLOUDINARY_API_TIMEOUT_MS = 30_000
+
+function getStorageProvider() {
+  return (process.env.IMAGE_STORAGE_PROVIDER || 'local').trim().toLowerCase()
+}
+
+function getCloudinaryConfig() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim()
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim()
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim()
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new ApiError(503, 'Cloud image storage is not configured. Set the Cloudinary environment variables.')
+  }
+  if (!/^[a-zA-Z0-9_-]+$/.test(cloudName)) {
+    throw new ApiError(503, 'Cloudinary cloud name is invalid.')
+  }
+  return { cloudName, apiKey, apiSecret }
+}
+
+function signCloudinaryParams(params, apiSecret) {
+  const serialized = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([key, value]) => `${key}=${value}`)
+    .join('&')
+  return crypto.createHash('sha1').update(`${serialized}${apiSecret}`).digest('hex')
+}
+
+async function cloudinaryRequest(url, options = {}) {
+  let response
+  try {
+    response = await fetch(url, {
+      ...options,
+      signal: AbortSignal.timeout(CLOUDINARY_API_TIMEOUT_MS),
+    })
+  } catch (error) {
+    throw new ApiError(503, `Cloud image storage is unavailable: ${error.message}`)
+  }
+
+  let payload
+  try {
+    payload = await response.json()
+  } catch {
+    throw new ApiError(503, 'Cloud image storage returned an invalid response.')
+  }
+  if (!response.ok) {
+    const message = payload?.error?.message || 'Cloud image storage rejected the request.'
+    throw new ApiError(503, message)
+  }
+  return payload
+}
+
+function cloudinaryDeliveryUrl(url, transformation) {
+  return url.replace('/image/upload/', `/image/upload/${transformation}/`)
+}
+
+async function uploadCloudinaryImage(file, publicId) {
+  const { cloudName, apiKey, apiSecret } = getCloudinaryConfig()
+  const timestamp = Math.floor(Date.now() / 1000)
+  const cloudPublicId = `products/${publicId}`
+  const params = { public_id: cloudPublicId, timestamp }
+  const form = new FormData()
+  form.set('file', new Blob([file.buffer], { type: file.mimetype }), file.originalname || 'product-image')
+  form.set('api_key', apiKey)
+  form.set('public_id', params.public_id)
+  form.set('timestamp', String(timestamp))
+  form.set('signature', signCloudinaryParams(params, apiSecret))
+
+  const uploaded = await cloudinaryRequest(
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    { method: 'POST', body: form },
+  )
+  if (!uploaded.public_id || !uploaded.secure_url) {
+    throw new ApiError(503, 'Cloud image storage did not return an image URL.')
+  }
+  return {
+    url: cloudinaryDeliveryUrl(uploaded.secure_url, 'w_1600,c_limit/f_auto/q_auto'),
+    thumbnailUrl: cloudinaryDeliveryUrl(uploaded.secure_url, 'w_640,h_640,c_fill/f_auto/q_auto'),
+    publicId: uploaded.public_id,
+  }
+}
+
+async function deleteCloudinaryImage(publicId) {
+  const { cloudName, apiKey, apiSecret } = getCloudinaryConfig()
+  const timestamp = Math.floor(Date.now() / 1000)
+  const params = { public_id: publicId, timestamp }
+  const form = new URLSearchParams({
+    api_key: apiKey,
+    public_id: publicId,
+    timestamp: String(timestamp),
+    signature: signCloudinaryParams(params, apiSecret),
+  })
+  const result = await cloudinaryRequest(
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`,
+    { method: 'POST', body: form },
+  )
+  return result.result === 'ok'
+}
+
+async function listCloudinaryProductImages() {
+  const { cloudName, apiKey, apiSecret } = getCloudinaryConfig()
+  const auth = Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')
+  const resources = []
+  let nextCursor
+
+  do {
+    const params = new URLSearchParams({ prefix: 'products/prod_', max_results: '500' })
+    if (nextCursor) params.set('next_cursor', nextCursor)
+    let response
+    try {
+      response = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/resources/image/upload?${params}`,
+        {
+          headers: { Authorization: `Basic ${auth}` },
+          signal: AbortSignal.timeout(CLOUDINARY_API_TIMEOUT_MS),
+        },
+      )
+    } catch (error) {
+      throw new ApiError(503, `Cloud image cleanup could not reach Cloudinary: ${error.message}`)
+    }
+    const payload = await response.json().catch(() => null)
+    if (!response.ok) {
+      throw new ApiError(503, payload?.error?.message || 'Cloud image cleanup failed.')
+    }
+    resources.push(...(payload.resources || []))
+    nextCursor = payload.next_cursor || null
+  } while (nextCursor)
+
+  return resources
+}
 
 const MIME_TO_EXTENSION = {
   'image/jpeg': '.jpg',
@@ -79,20 +209,35 @@ export async function sanitizeProductImages(files = []) {
   return sanitizedFiles
 }
 
-/**
- * Saves uploaded in-memory image buffers to local disk storage.
- * Swap this implementation for Cloudinary/S3 in production without changing callers.
- */
+/** Save sanitized buffers through the configured durable cloud or local adapter. */
 export async function saveProductImages(files = [], baseUrl = '', ownerId = '') {
   if (!Array.isArray(files) || files.length === 0) {
     return []
   }
 
-  await fs.mkdir(PRODUCT_UPLOADS_DIR, { recursive: true })
-
   const normalizedBase = baseUrl ? baseUrl.replace(/\/+$/, '') : ''
   const ownerHex = /^[a-f0-9]{24}$/i.test(String(ownerId || '')) ? String(ownerId).toLowerCase() : ''
   const savedImages = []
+
+  if (getStorageProvider() === 'cloudinary') {
+    try {
+      for (let index = 0; index < files.length; index += 1) {
+        const publicId = `prod_${Date.now()}_${ownerHex}${crypto.randomBytes(6).toString('hex')}`
+        const uploaded = await uploadCloudinaryImage(files[index], publicId)
+        savedImages.push({ ...uploaded, isPrimary: index === 0 })
+      }
+      return savedImages
+    } catch (error) {
+      await Promise.allSettled(savedImages.map((image) => deleteCloudinaryImage(image.publicId)))
+      throw error
+    }
+  }
+
+  if (getStorageProvider() !== 'local') {
+    throw new ApiError(503, 'IMAGE_STORAGE_PROVIDER must be either "local" or "cloudinary".')
+  }
+
+  await fs.mkdir(PRODUCT_UPLOADS_DIR, { recursive: true })
 
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index]
@@ -110,6 +255,7 @@ export async function saveProductImages(files = [], baseUrl = '', ownerId = '') 
     const relativeUrl = `/uploads/products/${filename}`
     savedImages.push({
       url: normalizedBase ? `${normalizedBase}${relativeUrl}` : relativeUrl,
+      thumbnailUrl: normalizedBase ? `${normalizedBase}${relativeUrl}` : relativeUrl,
       publicId: `products/${filename}`,
       isPrimary: index === 0,
     })
@@ -125,6 +271,62 @@ export async function cleanupOrphanedProductImages({
   uploadsDir = PRODUCT_UPLOADS_DIR,
   deleteImage = deleteStoredImage,
 } = {}) {
+  if (getStorageProvider() === 'cloudinary') {
+    const resources = await listCloudinaryProductImages()
+    const expiredResources = resources.filter(
+      (resource) =>
+        /^products\/prod_[a-zA-Z0-9_-]+$/.test(resource.public_id || '') &&
+        now - new Date(resource.created_at).getTime() >= ORPHAN_IMAGE_RETENTION_MS,
+    )
+    let deletedCount = 0
+
+    for (let offset = 0; offset < expiredResources.length; offset += 500) {
+      const batch = expiredResources.slice(offset, offset + 500)
+      const publicIds = batch.map((resource) => resource.public_id)
+      const imageNameRegexes = publicIds.map((publicId) => {
+        const imageName = publicId.split('/').at(-1)
+        const escapedName = imageName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(`${escapedName}(?:\\.[a-z0-9]+)?(?:[?#].*)?$`, 'i')
+      })
+      const [products, orders] = await Promise.all([
+        productModel
+          .find({ status: { $ne: 'removed' }, 'images.publicId': { $in: publicIds } })
+          .select('images.publicId')
+          .lean(),
+        orderModel
+          .find({
+            $or: [
+              { 'productSnapshot.imagePublicId': { $in: publicIds } },
+              { 'productSnapshot.imageUrl': { $in: imageNameRegexes } },
+            ],
+          })
+          .select('productSnapshot.imagePublicId productSnapshot.imageUrl')
+          .lean(),
+      ])
+      const referencedPublicIds = new Set([
+        ...products.flatMap((product) => (product.images || []).map((image) => image.publicId)),
+        ...orders.map((order) => order.productSnapshot?.imagePublicId).filter(Boolean),
+      ])
+      const referencedNames = new Set(
+        orders
+          .map((order) => order.productSnapshot?.imageUrl?.match(/\/v\d+\/([^/?#]+)(?:[?#].*)?$/)?.[1])
+          .filter(Boolean)
+          .map((name) => name.replace(/\.[a-z0-9]+$/i, '')),
+      )
+      const orphans = batch.filter((resource) => {
+        const name = resource.public_id.split('/').at(-1)
+        return !referencedPublicIds.has(resource.public_id) && !referencedNames.has(name)
+      })
+      const deleted = await Promise.all(orphans.map((resource) => deleteCloudinaryImage(resource.public_id)))
+      deletedCount += deleted.filter(Boolean).length
+    }
+    return deletedCount
+  }
+
+  if (getStorageProvider() !== 'local') {
+    throw new ApiError(503, 'IMAGE_STORAGE_PROVIDER must be either "local" or "cloudinary".')
+  }
+
   let filenames
   try {
     filenames = await fs.readdir(uploadsDir)
@@ -200,7 +402,11 @@ export async function deleteStoredImage(publicId) {
     return false
   }
 
-  // Prevent directory traversal outside UPLOADS_ROOT_DIR
+  if (/^products\/prod_\d+_[a-f0-9]+$/i.test(publicId) && getStorageProvider() === 'cloudinary') {
+    return deleteCloudinaryImage(publicId)
+  }
+
+  // Prevent directory traversal outside UPLOADS_ROOT_DIR for legacy/local files.
   const resolved = path.resolve(UPLOADS_ROOT_DIR, publicId)
   if (!resolved.startsWith(UPLOADS_ROOT_DIR + path.sep)) {
     return false

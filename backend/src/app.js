@@ -16,6 +16,13 @@ import wishlistRoutes from './routes/wishlist.routes.js'
 import { UPLOADS_ROOT_DIR } from './services/storage.service.js'
 
 const app = express()
+const defaultTrustProxyHops = process.env.NODE_ENV === 'production' ? 1 : 0
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? defaultTrustProxyHops)
+if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+  throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.')
+}
+app.set('trust proxy', trustProxyHops)
+
 const configuredFrontendOrigin = process.env.FRONTEND_ORIGIN?.trim().replace(/\/+$/, '')
 const frontendOrigin = configuredFrontendOrigin || 'http://localhost:5173'
 
@@ -33,7 +40,7 @@ app.use(
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true }))
 
-// Serve locally stored product images (replaced by CDN URLs in production)
+// Keep serving existing local uploads while new production uploads use Cloudinary.
 app.use('/uploads', express.static(UPLOADS_ROOT_DIR))
 
 app.get('/api/health', (_req, res) => {

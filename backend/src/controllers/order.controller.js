@@ -61,51 +61,48 @@ export const placeOrder = asyncHandler(async (req, res) => {
   const validNotes =
     optionalString(shippingAddress.notes, 'shippingAddress.notes', { max: 500, allowHtml: true }) ?? ''
 
-  // Pre-check ownership before mutating stock
-  const existingProduct = await Product.findById(productId).select('sellerId status quantity')
-  if (!existingProduct) {
-    throw new ApiError(404, 'Product not found.')
-  }
-  if (existingProduct.sellerId.toString() === req.user._id.toString()) {
-    throw new ApiError(400, 'You cannot place an order on your own product listing.')
-  }
-
-  // Atomic stock reservation to prevent double-booking race conditions
-  const lockedProduct = await Product.findOneAndUpdate(
-    {
-      _id: productId,
-      status: 'active',
-      quantity: { $gte: qty },
-    },
-    {
-      $inc: { quantity: -qty },
-    },
-    { returnDocument: 'after' },
-  )
-
-  if (!lockedProduct) {
-    throw new ApiError(
-      409,
-      'Product is no longer available or does not have enough stock remaining.',
-    )
-  }
-
-  const transitionedToReserved = lockedProduct.quantity === 0
-  if (transitionedToReserved) {
-    await Product.updateOne({ _id: lockedProduct._id }, { $set: { status: 'reserved' } })
-  }
-
-  const primaryImage =
-    lockedProduct.images?.find((img) => img.isPrimary)?.url ||
-    lockedProduct.images?.[0]?.url ||
-    ''
-
+  // Reserve inventory and create the order in one transaction so failures cannot strand stock.
+  const session = await mongoose.startSession()
   let order
+  let purchasedProduct
   try {
-    let lastCreateError
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        order = await Order.create({
+    await session.withTransaction(async () => {
+      const lockedProduct = await Product.findOneAndUpdate(
+        {
+          _id: productId,
+          status: 'active',
+          quantity: { $gte: qty },
+        },
+        { $inc: { quantity: -qty } },
+        { returnDocument: 'after', session },
+      )
+
+      if (!lockedProduct) {
+        const productExists = await Product.exists({ _id: productId }).session(session)
+        throw new ApiError(
+          productExists ? 409 : 404,
+          productExists
+            ? 'Product is no longer available or does not have enough stock remaining.'
+            : 'Product not found.',
+        )
+      }
+      if (lockedProduct.sellerId.toString() === req.user._id.toString()) {
+        throw new ApiError(400, 'You cannot place an order on your own product listing.')
+      }
+      purchasedProduct = lockedProduct
+
+      if (lockedProduct.quantity === 0) {
+        await Product.updateOne(
+          { _id: lockedProduct._id, quantity: 0, status: 'active' },
+          { $set: { status: 'reserved' } },
+          { session },
+        )
+      }
+
+      const primaryImage =
+        lockedProduct.images?.find((img) => img.isPrimary) || lockedProduct.images?.[0] || {}
+      const [createdOrder] = await Order.create(
+        [{
           orderNumber: generateOrderNumber(),
           buyerId: req.user._id,
           sellerId: lockedProduct.sellerId,
@@ -115,7 +112,8 @@ export const placeOrder = asyncHandler(async (req, res) => {
             price: lockedProduct.price,
             condition: lockedProduct.condition,
             brand: lockedProduct.brand || '',
-            imageUrl: primaryImage,
+            imageUrl: primaryImage.url || '',
+            imagePublicId: primaryImage.publicId || '',
           },
           quantity: qty,
           totalAmount: lockedProduct.price * qty,
@@ -135,34 +133,20 @@ export const placeOrder = asyncHandler(async (req, res) => {
               note: 'Order placed by buyer',
             },
           ],
-        })
-        lastCreateError = null
-        break
-      } catch (err) {
-        lastCreateError = err
-        if (err.code !== 11000) break
-      }
-    }
-    if (lastCreateError) {
-      throw lastCreateError
-    }
-  } catch (error) {
-    // Roll back stock reservation if order persistence fails
-    await Product.updateOne(
-      { _id: lockedProduct._id },
-      {
-        $inc: { quantity: qty },
-        ...(transitionedToReserved ? { $set: { status: 'active' } } : {}),
-      },
-    ).catch(() => {})
-    throw error
+        }],
+        { session },
+      )
+      order = createdOrder
+    })
+  } finally {
+    await session.endSession()
   }
 
   // Non-blocking AI purchase signal
   UserInteraction.create({
     userId: req.user._id,
-    productId: lockedProduct._id,
-    categorySlug: lockedProduct.categorySlug,
+    productId: purchasedProduct._id,
+    categorySlug: purchasedProduct.categorySlug,
     eventType: 'order',
     weight: 5,
   }).catch(() => {})
@@ -269,58 +253,77 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'status is required.')
   }
 
-  const order = await Order.findById(id)
-  if (!order) {
-    throw new ApiError(404, 'Order not found.')
-  }
+  const session = await mongoose.startSession()
+  let updatedOrder
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findById(id).session(session)
+      if (!order) {
+        throw new ApiError(404, 'Order not found.')
+      }
 
-  const userIdStr = req.user._id.toString()
-  let actorRole = null
-  if (req.user.role === 'admin') {
-    actorRole = 'admin'
-  } else if (order.sellerId.toString() === userIdStr) {
-    actorRole = 'seller'
-  } else if (order.buyerId.toString() === userIdStr) {
-    actorRole = 'buyer'
-  }
+      const userIdStr = req.user._id.toString()
+      let actorRole = null
+      if (req.user.role === 'admin') {
+        actorRole = 'admin'
+      } else if (order.sellerId.toString() === userIdStr) {
+        actorRole = 'seller'
+      } else if (order.buyerId.toString() === userIdStr) {
+        actorRole = 'buyer'
+      }
+      if (!actorRole) {
+        throw new ApiError(403, 'You do not have permission to update this order.')
+      }
 
-  if (!actorRole) {
-    throw new ApiError(403, 'You do not have permission to update this order.')
-  }
+      const { shouldRestoreStock, shouldMarkSoldIfOutOfStock } = validateOrderTransition({
+        currentStatus: order.orderStatus,
+        nextStatus,
+        actorRole,
+      })
+      updatedOrder = await Order.findOneAndUpdate(
+        { _id: id, orderStatus: order.orderStatus },
+        {
+          $set: { orderStatus: nextStatus },
+          $push: {
+            statusHistory: {
+              status: nextStatus,
+              changedBy: req.user._id,
+              note: String(note || '').trim().slice(0, 300),
+              changedAt: new Date(),
+            },
+          },
+        },
+        { returnDocument: 'after', runValidators: true, session },
+      )
+      if (!updatedOrder) {
+        throw new ApiError(409, 'Order status changed while this request was being processed. Refresh and try again.')
+      }
 
-  const { shouldRestoreStock, shouldMarkSoldIfOutOfStock } = validateOrderTransition({
-    currentStatus: order.orderStatus,
-    nextStatus,
-    actorRole,
-  })
+      if (shouldRestoreStock || shouldMarkSoldIfOutOfStock) {
+        const product = await Product.findById(order.productId).session(session)
+        if (!product) {
+          throw new ApiError(409, 'The product record is unavailable; the order transition was rolled back.')
+        }
 
-  order.orderStatus = nextStatus
-  order.statusHistory.push({
-    status: nextStatus,
-    changedBy: req.user._id,
-    note: String(note || '').trim().slice(0, 300),
-    changedAt: new Date(),
-  })
-  await order.save()
-
-  if (shouldRestoreStock) {
-    await Product.updateOne(
-      { _id: order.productId, status: { $in: ['active', 'reserved'] } },
-      {
-        $inc: { quantity: order.quantity },
-        $set: { status: 'active' },
-      },
-    )
-  } else if (shouldMarkSoldIfOutOfStock) {
-    await Product.updateOne(
-      { _id: order.productId, quantity: { $lte: 0 }, status: 'reserved' },
-      { $set: { status: 'sold' } },
-    )
+        if (shouldRestoreStock) {
+          product.quantity += order.quantity
+          if (['active', 'reserved', 'sold'].includes(product.status)) {
+            product.status = 'active'
+          }
+          await product.save({ session })
+        } else if (product.quantity <= 0 && product.status === 'reserved') {
+          product.status = 'sold'
+          await product.save({ session })
+        }
+      }
+    })
+  } finally {
+    await session.endSession()
   }
 
   res.status(200).json({
     success: true,
     message: `Order status updated to "${nextStatus}".`,
-    data: { order },
+    data: { order: updatedOrder },
   })
 })

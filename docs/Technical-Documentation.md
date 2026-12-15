@@ -1,7 +1,7 @@
 # SportX Technical Documentation
 
 **Document status:** Current implementation reference  
-**Reviewed against source:** 12 December 2026  
+**Reviewed against source:** 15 December 2026
 **Scope:** Responsive web marketplace (v1)
 
 This document describes the implementation in the repository. The historical scope and planning PDFs include Android and AI capabilities; the current v1 direction defers both. See [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md) for the proposed delivery sequence.
@@ -17,16 +17,17 @@ The current implementation includes a React web client, an Express REST API, and
 ```mermaid
 flowchart LR
   Browser[React and Vite web client] -->|JSON REST, Bearer JWT| API[Express API]
-  Browser -->|Product images| API
+  Browser -->|Product image uploads| API
   API --> DB[(MongoDB via Mongoose)]
-  API --> Files[Local product image storage]
+  API -->|Development / legacy assets| Files[Local product image storage]
+  API -->|Production uploads| Cloud[Cloudinary image storage and CDN]
   API -. optional health keep-alive .-> Host[Render health URL]
   AI[FastAPI service: health endpoint] -. independent service .-> Ops[Health monitoring]
 ```
 
 The browser calls the API through `frontend/src/api/client.js`. In development, Vite proxies `/api` and `/uploads` to `http://localhost:5000`. Production builds use `VITE_API_BASE_URL` when configured, otherwise the API client uses the production API URL defined in source.
 
-The API connects to MongoDB through Mongoose. Product image uploads are decoded, validated, and saved under the backend uploads directory; the Express app serves them at `/uploads`. Production hosting must provide durable media storage or a compatible object-storage implementation. The storage service is isolated so its implementation can be replaced without changing controller callers.
+The API connects to MongoDB through Mongoose. Product image uploads are decoded, validated, and normalized with Sharp before storage. Local development uses the backend uploads directory and `/uploads`; production can use Cloudinary, which returns optimized full-size image URLs and 640-by-640 listing thumbnails. Product records store both URLs and the provider public ID. The storage service also preserves local-file support for older records.
 
 ## 3. Repository layout
 
@@ -37,14 +38,14 @@ The API connects to MongoDB through Mongoose. Product image uploads are decoded,
 | `frontend/src/components/` | Shared navigation, dialogs, product cards, icons, and admin analytics |
 | `frontend/src/api/` | Fetch client, token handling, query-string helper, and API modules |
 | `frontend/src/components/Skeletons.jsx` | Tailwind-based skeleton/loaders used by every loading state and lazy route fallback |
-| `.github/workflows/` | CI workflow (lint, tests, build) and the secret-guarded Vercel deploy workflow |
+| `.github/workflows/` | CI workflow (lint, tests, build); frontend delivery is configured through Vercel Git integration |
 | `render.yaml` | Render blueprint for continuous backend deployment |
 | `backend/src/app.js` | Express middleware, health route, API route mounts, and error handlers |
 | `backend/src/routes/` | HTTP method and authentication/role routing |
 | `backend/src/controllers/` | Request validation and marketplace business logic |
 | `backend/src/models/` | Mongoose schemas and indexes |
 | `backend/src/middleware/` | Authentication, rate limiting, image upload, and error handling |
-| `backend/src/services/storage.service.js` | Image validation, storage, deletion, and orphan cleanup |
+| `backend/src/services/storage.service.js` | Image validation, local/Cloudinary storage, deletion, and orphan cleanup |
 | `backend/src/utils/` | JWT, product query, order workflow, validators, and analytics helpers |
 | `ai-service/app/main.py` | FastAPI health endpoint; no inference routes are currently exposed |
 | `docs/` | Project status, API/QA reports, manager demo guide, and technical planning |
@@ -57,7 +58,7 @@ The API connects to MongoDB through Mongoose. Product image uploads are decoded,
 | API | Node.js, Express 5 |
 | Persistence | MongoDB with Mongoose 9 |
 | Authentication | JWT (`jsonwebtoken`) and `bcryptjs` password hashing |
-| Image processing | Multer memory uploads and Sharp decoding/re-encoding |
+| Image processing and media | Multer memory uploads, Sharp decoding/re-encoding, Cloudinary image delivery when configured |
 | AI service | Python 3, FastAPI, Uvicorn; health-only in current scope |
 
 ### Prerequisites
@@ -89,11 +90,14 @@ Useful repository commands:
 | Variable | Service | Required | Purpose |
 |---|---|---:|---|
 | `PORT` | API | No | HTTP listen port; defaults to `5000` |
-| `MONGODB_URI` | API | Yes | MongoDB connection URI |
+| `MONGODB_URI` | API | Yes | MongoDB connection URI; order and inventory transactions require Atlas or a configured replica set |
 | `JWT_SECRET` | API | Yes | Secret used to sign and verify access tokens |
 | `JWT_EXPIRES_IN` | API | No | Access token lifetime; defaults to `7d` |
 | `FRONTEND_ORIGIN` | API | No | CORS allowlist origin; defaults to `http://localhost:5173` |
 | `RENDER_EXTERNAL_URL` | API | No | Enables the best-effort Render health keep-alive helper |
+| `TRUST_PROXY_HOPS` | API | No | Number of trusted reverse proxies; `1` on Render, `0` for local development |
+| `IMAGE_STORAGE_PROVIDER` | API | No | `local` (default) or `cloudinary`; set to `cloudinary` only after its credentials are configured |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | API | Required for Cloudinary | Server-side credentials for signed uploads, deletion, and orphan cleanup |
 | `VITE_API_BASE_URL` | Web build | No | Overrides the API base URL; blank uses the Vite proxy in development and the source default in production |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | API seeder | No | Optional initial administrator account values |
 | `SEED_ADMIN_PASSWORD`, `SEED_SELLER_PASSWORD`, `SEED_BUYER_PASSWORD` | API seeder | No | Optional explicit passwords for demo-user seeding |
@@ -212,17 +216,19 @@ All `/admin` routes require an authenticated admin role.
 ## 7. Authentication, security, and input controls
 
 - Passwords are hashed with bcrypt cost factor 12. JWT expiration defaults to seven days and may be changed with `JWT_EXPIRES_IN`.
-- Registration and login have per-process request rate limits. Image uploads and report creation also have rate limits.
+- Registration and login have per-process request rate limits. Image uploads and report creation also have rate limits. Rate-limit keys use Express's proxy-aware `req.ip`; production trusts the single Render proxy hop so client IPs are honored without reading untrusted forwarded headers directly.
 - Helmet security headers, JSON body size limits, and a single configured CORS origin are applied by Express.
 - Role checks are enforced at route level; listing ownership and conversation/order participation are checked in controller logic.
 - Image uploads accept JPEG, PNG, and WebP. Each file is limited to 5 MB; up to six files can be submitted at once. Sharp verifies file content matches declared MIME, rejects animated images, and limits decoded images to 20 million pixels before saving.
-- Image deletion checks for references in active products and historical order snapshots. A daily cleanup job removes unreferenced generated uploads older than 30 days.
+- Image uploads use `IMAGE_STORAGE_PROVIDER=local` for development. Set `IMAGE_STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the backend production environment to enable persistent cloud uploads. Cloudinary credentials stay server-side; the API signs provider requests.
+- Cloudinary listing thumbnails use `w_640,h_640,c_fill/f_auto/q_auto`; product-detail images use a size-limited optimized URL. The frontend uses `thumbnailUrl` on listing cards and the full image URL in the product dialog.
+- Image deletion checks for product and historical order references. The daily cleanup job supports local files and Cloudinary resources and removes unreferenced generated images older than 30 days. New order snapshots retain the provider public ID so cloud assets remain protected from cleanup.
 - API errors avoid returning password hashes. Production error responses do not include development stack traces.
 
 ## 8. Continuous integration and delivery
 
 - `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend test suites, the production frontend build, and a build-artifact upload. It uses Node 22 and npm dependency caching.
-- `.github/workflows/deploy.yml` provides continuous delivery of the web client to Vercel on pushes to `main`. It is intentionally secret-guarded and shows as skipped until `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are configured; no credentials are stored in the repository.
+- Frontend delivery uses Vercel's Git integration; `.github/workflows/deploy.yml` was removed on 15 December 2026 to avoid a second deployment path that depended on GitHub Actions secrets. The Vercel project is configured with `frontend` as its production branch and `frontend` as its repository source path. On 15 December 2026 Vercel reported the production deployment Ready at commit `462bfdb` (`Use Vercel Git integration for frontend deploys`), and its production domain displayed the refreshed marketplace. The previous production deployment had used `main` at `c8bb2c8`, explaining why frontend updates had not appeared earlier.
 - `render.yaml` is the Render blueprint for the API service: build `npm ci`, start `node backend/src/server.js`, `/api/health` health check, free plan, and auto-deploy. `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` are supplied through the Render dashboard (`sync: false`).
 - Backend deployments also depend on durable MongoDB and media storage; the deployment environment must provide them before a production cutover.
 
@@ -231,7 +237,9 @@ All `/admin` routes require an authenticated admin role.
 - The FastAPI service exposes only `GET /health`; AI capabilities described in historical specifications are deferred.
 - There is no online payment gateway. Orders record a cash arrangement and buyer-provided handover/delivery details.
 - Messaging has no WebSocket/SSE transport; the web client uses the documented REST polling intervals described above. A push channel would require a new backend capability.
-- The backend currently stores product uploads on local disk. Production must confirm persistent/object storage and backup behavior.
+- Existing product images stored on a local backend disk are not copied automatically; migrate those records/files before removing or replacing their original disk.
+- Production Cloudinary storage requires the four image-storage environment variables listed above. Without them, the provider remains local in environments that have not set `IMAGE_STORAGE_PROVIDER`; configure the Render secrets before switching production uploads to Cloudinary.
+- Order placement and status changes use MongoDB transactions to keep inventory and order state atomic. The MongoDB deployment must support transactions (Atlas or a configured replica set).
 - No browser end-to-end test runner is configured. Existing test reports describe backend and frontend test coverage; see [API-Test-Results.md](API-Test-Results.md) and [QA-Security-Test-Results.md](QA-Security-Test-Results.md).
 - The historical branded three-month PDF includes Android and AI development. The current web v1 direction defers Android and AI inference; see the updated schedule in [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md).
 - The legacy SportX stylesheet remains the styling owner of existing screens. Tailwind v4 is installed and tokenized for all new UI, but existing screens have not been mechanically rewritten into utility classes; that migration should proceed screen-by-screen with visual regression checks rather than as a bulk rewrite.

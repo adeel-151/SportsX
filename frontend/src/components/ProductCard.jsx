@@ -47,7 +47,7 @@ export default function ProductCard({ product, saved, onToggleSave, onSelect }) 
         >
           <img
             className={`sx-product-photo ${product.image ? '' : 'is-category-fallback'}`}
-            src={product.image || fallbackImage}
+            src={product.thumbnail || product.image || fallbackImage}
             alt={product.image ? product.name : `${product.category} sports equipment`}
             loading="lazy"
             onError={(event) => {
