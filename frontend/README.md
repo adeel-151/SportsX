@@ -35,4 +35,4 @@ New UI should use Tailwind utilities and the `sx-*` tokens. `src/components/Skel
 
 ## CI/CD
 
-Repository workflows live in `../.github/workflows/` (`ci.yml` runs lint, both test suites, and the production build on every push and pull request; `deploy.yml` ships the frontend to Vercel once `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` secrets exist). The backend Render blueprint is `../render.yaml`.
+Repository workflows live in `../.github/workflows/` (`ci.yml` runs lint, both test suites, and the production build on every push and pull request; `deploy.yml` deploys the `frontend` branch to Vercel production and requires the GitHub Actions secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`). The backend Render blueprint is `../render.yaml`.
