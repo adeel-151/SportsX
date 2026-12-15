@@ -1,0 +1,38 @@
+# Render blueprint for the SportX API service.
+# Continuous delivery for the backend: Render auto-deploys this service on
+# pushes that change it when the blueprint is attached to the repository.
+# Secrets (MONGODB_URI, JWT_SECRET, FRONTEND_ORIGIN, and Cloudinary credentials)
+# are entered in the Render dashboard and are intentionally not stored here.
+
+services:
+  - type: web
+    name: sportx-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: IMAGE_STORAGE_PROVIDER
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

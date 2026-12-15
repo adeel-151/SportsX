@@ -7,6 +7,7 @@ const productSnapshotSchema = new mongoose.Schema(
     condition: { type: String, required: true },
     brand: { type: String, default: '' },
     imageUrl: { type: String, default: '' },
+    imagePublicId: { type: String, default: '' },
   },
   { _id: false },
 )
