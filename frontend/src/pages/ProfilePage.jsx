@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { authApi, reportsApi, usersApi } from '../api'
+import { setAuthToken } from '../api/client.js'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
@@ -31,6 +32,11 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
   const [area, setArea] = useState(user?.location?.area || '')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState({ type: '', text: '' })
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [passwordNotice, setPasswordNotice] = useState({ type: '', text: '' })
   const [reports, setReports] = useState([])
   const [reportsLoading, setReportsLoading] = useState(false)
   const [reportsError, setReportsError] = useState('')
@@ -114,6 +120,48 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
       // Sign out locally even if token already expired
     } finally {
       onSignOut()
+    }
+  }
+
+  const submitPasswordChange = async (event) => {
+    event.preventDefault()
+    setPasswordNotice({ type: '', text: '' })
+
+    if (newPassword !== confirmPassword) {
+      setPasswordNotice({ type: 'error', text: 'New password and confirmation do not match.' })
+      return
+    }
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setPasswordNotice({
+        type: 'error',
+        text: 'New password must be at least 8 characters and include a letter and a number.',
+      })
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      const res = await authApi.changePassword({
+        currentPassword,
+        newPassword,
+      })
+      if (res?.data?.token) {
+        setAuthToken(res.data.token)
+      }
+      if (res?.data?.user) {
+        onUserUpdated(res.data.user)
+      }
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordNotice({
+        type: 'success',
+        text: 'Password updated. Other sessions have been signed out automatically.',
+      })
+    } catch (err) {
+      setPasswordNotice({ type: 'error', text: err.message || 'Could not update password.' })
+    } finally {
+      setChangingPassword(false)
     }
   }
 
@@ -245,6 +293,76 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             Sign out of all devices
           </button>
         </div>
+      </section>
+
+      <section className="mb-6 overflow-hidden border border-sx-border bg-white">
+        <div className="border-b border-sx-border px-5 py-4 md:px-6">
+          <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Account security</h2>
+          <p className="mt-1 text-xs text-sx-muted">
+            Update your password. Changing your password invalidates older sessions on other devices.
+          </p>
+        </div>
+        <form className="flex flex-col gap-4 p-6 md:p-8" onSubmit={submitPasswordChange}>
+          <label className="block text-xs font-bold text-sx-ink">
+            Current password
+            <input
+              className={inputClass}
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              placeholder="Enter your current password"
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-sx-ink">
+              New password
+              <input
+                className={inputClass}
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                placeholder="Min 8 chars, letters & numbers"
+              />
+            </label>
+            <label className="block text-xs font-bold text-sx-ink">
+              Confirm new password
+              <input
+                className={inputClass}
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="Re-enter new password"
+              />
+            </label>
+          </div>
+          <button
+            className="mt-1 inline-flex h-11 w-full items-center justify-center border border-sx-ink bg-sx-ink px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50 sm:w-auto sm:self-start"
+            type="submit"
+            disabled={changingPassword}
+          >
+            {changingPassword ? 'Updating password...' : 'Update password'}
+          </button>
+          {passwordNotice.text && (
+            <p
+              className={`border-l-2 px-4 py-3 text-sm font-medium ${
+                passwordNotice.type === 'success'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  : 'border-sx-danger bg-red-50 text-sx-danger'
+              }`}
+              role="status"
+            >
+              {passwordNotice.text}
+            </p>
+          )}
+        </form>
       </section>
 
       <section className="overflow-hidden border border-sx-border bg-white">

@@ -1,6 +1,6 @@
 # SportX API Test Results
 
-**Last verified:** 12 December 2026
+**Last verified:** 16 December 2026
 
 **Automated command:** `npm run test:all`
 **Automated test mode:** In-process tests; no live server or MongoDB was used by the automated suites. Separate live API/database checks are recorded below.
@@ -9,10 +9,10 @@
 
 | Result | Count |
 |---|---:|
-| Backend test cases passed | 53 |
+| Backend test cases passed | 56 |
 | Frontend test cases passed | 8 |
 | Test cases failed | 0 |
-| Backend suites passed | 13 |
+| Backend suites passed | 14 |
 | Frontend suites passed | 2 |
 | Production frontend build | PASS |
 | Frontend lint (`oxlint`) | PASS — 0 errors, 15 advisory `react(set-state-in-effect)` warnings |
@@ -20,19 +20,19 @@
 
 **Overall: PASS**
 
-The latest rerun on 12 December passed **53/53 backend cases across 13 suites** and **8/8 frontend cases across 2 suites**. The production frontend build succeeded, and frontend lint reported no errors. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
+The latest rerun on 16 December passed **56/56 backend cases across 14 suites** and **8/8 frontend cases across 2 suites**. The production frontend build succeeded, and frontend lint reported no errors. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
 
 ## Current delivery scope
 
 The current v1 direction is a responsive web marketplace. The original 12-week plan also lists a React Native Android app, and the original technical specification lists AI inference; the user has deferred Android and AI inference until after web v1. The AI service currently exposes health only. The premium frontend refresh is deployed to the public Vercel storefront; production browser verification confirmed six category cards, two API-backed products, and no horizontal document overflow at CSS widths 320, 360, 390, 768, 1024, and 1440px. This is responsive/deployment acceptance, not buyer/seller/admin E2E coverage.
 
-## Latest verification run — 12 December 2026
+## Latest verification run — 16 December 2026
 
 | Check | Result |
 |---|---|
-| Backend `npm test` | PASS — 53/53 across 13 suites |
-| Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping plus API-client/token/query-string helpers) |
-| `npm run build` | PASS — Vite production build, 674 modules transformed, lazy admin-analytics chunk emitted |
+| Backend `npm test` | PASS — 56/56 across 14 suites (including endpoint-by-role guard matrix and change-password token rotation) |
+| Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping, status badges, plus API-client/token/query-string helpers) |
+| `npm run build` | PASS — Vite production build, 680 modules transformed, lazy admin-analytics chunk emitted |
 | `npm run lint --workspace frontend` | PASS with 15 `react(set-state-in-effect)` warnings and 0 errors |
 | Responsive acceptance | PASS — production storefront verified at 320, 360, 390, 768, 1024, and 1440 CSS pixels; no horizontal document overflow |
 | Production storefront | PASS — refreshed hero/assets loaded; six categories and two API-backed products rendered |
@@ -43,7 +43,7 @@ These are checks of the current working tree. In-process HTTP tests do not subst
 
 ## Complete endpoint inventory
 
-The inventory contains **46 backend endpoints plus one AI service health endpoint**. This count documents registered routes; it does not mean every route has been individually tested for every role and request shape.
+The inventory contains **47 registered endpoints (46 Express routes plus one AI service health endpoint)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; database-backed success/write permutations require an isolated live MongoDB instance.
 
 Base URLs for local development:
 
@@ -55,6 +55,7 @@ Base URLs for local development:
 | `GET` | `/api/health` | Public; reports database connection state |
 | `POST` | `/api/auth/register` | Public; creates buyer or seller account |
 | `POST` | `/api/auth/login` | Public |
+| `PUT` | `/api/auth/change-password` | Authenticated |
 | `POST` | `/api/auth/logout-all` | Authenticated |
 | `GET` | `/api/users/me` | Authenticated |
 | `PUT` | `/api/users/me` | Authenticated |
@@ -141,6 +142,7 @@ The HTTP tests exercise validation, response status/shape, and access-control gu
 | Admin analytics helpers | 2 | UTC daily buckets for the selected period, including today, and zero-filled daily metric merges |
 | CORS configuration | 1 | Normalizes a trailing slash from the configured frontend origin before matching browser origins |
 | User seed safety | 3 | Explicit role passwords required; existing accounts are not overwritten |
+| Route × role matrix & password change | 3 | Guest 401, buyer/seller 403, admin 400 validation across role-gated routes, plus `PUT /api/auth/change-password` token rotation |
 
 ## Updated live verification — 11 December 2026
 

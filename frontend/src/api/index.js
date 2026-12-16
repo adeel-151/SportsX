@@ -3,6 +3,7 @@ import { apiFetch, buildQueryString } from './client.js'
 export const authApi = {
   register: (payload) => apiFetch('/api/auth/register', { method: 'POST', body: payload, auth: false }),
   login: (payload) => apiFetch('/api/auth/login', { method: 'POST', body: payload, auth: false }),
+  changePassword: (payload) => apiFetch('/api/auth/change-password', { method: 'PUT', body: payload }),
   logoutAll: () => apiFetch('/api/auth/logout-all', { method: 'POST' }),
 }
 
