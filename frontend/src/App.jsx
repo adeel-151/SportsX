@@ -27,13 +27,34 @@ function readRoute() {
 
 function NotFoundPage() {
   return (
-    <main className="page-frame not-found">
-      <p className="eyebrow">404 · Page not found</p>
-      <h1>We could not find that page.</h1>
-      <p>Return to the marketplace to browse sports equipment.</p>
-      <a className="primary-action page-action" href="#/">
-        Back to marketplace
-      </a>
+    <main className="bg-sx-canvas py-16 text-sx-ink md:py-24">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <div className="border border-sx-border bg-white p-8 md:p-12">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+            404 · Page not found
+          </p>
+          <h1 className="m-0 font-display text-3xl font-extrabold tracking-tight text-sx-ink md:text-4xl">
+            We could not find that page.
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-sx-muted md:text-base">
+            Return to the marketplace to browse sports equipment or manage your listings.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/"
+            >
+              Back to marketplace
+            </a>
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              href="#/shop"
+            >
+              Browse equipment
+            </a>
+          </div>
+        </div>
+      </div>
     </main>
   )
 }
@@ -393,18 +414,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          style={{
-            position: 'fixed',
-            bottom: '1.25rem',
-            right: '1.25rem',
-            zIndex: 9999,
-            background: '#101b2b',
-            color: '#fff',
-            padding: '0.75rem 1.1rem',
-            borderRadius: '10px',
-            boxShadow: '0 8px 24px rgba(16, 27, 43, 0.25)',
-            fontSize: '0.9rem',
-          }}
+          className="fixed bottom-5 right-5 z-[9999] border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
         >
           {toast}
         </div>

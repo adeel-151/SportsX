@@ -4,7 +4,12 @@ import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { AnalyticsSkeleton, StatGridSkeleton, TableSkeleton } from '../components/Skeletons'
-import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
+import {
+  formatDate,
+  formatPrice,
+  getStatusBadgeClasses,
+  getStatusLabel,
+} from '../utils/formatters'
 
 const AdminAnalytics = lazy(() => import('../components/AdminAnalytics'))
 const TABS = ['Overview', 'Listings', 'Users', 'Reports', 'Categories']
@@ -122,7 +127,11 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           title="Administrator sign-in required"
           description="Sign in with an administrator account to access platform moderation."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -139,7 +148,10 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           title="Access restricted"
           description="Only SportX administrators can view and manage platform moderation tools."
           action={
-            <a className="primary-action page-action" href="#/">
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/"
+            >
               Return to Marketplace
             </a>
           }
@@ -257,6 +269,9 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
     }
   }
 
+  const inputClass =
+    'mt-1.5 w-full min-w-0 border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+
   return (
     <PageFrame>
       <PageHeader
@@ -267,43 +282,71 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
 
       {loading && !overview ? (
         <StatGridSkeleton label="Loading platform metrics" />
-      ) : overview && (
-        <div className="stat-grid">
-          <div className="stat-card">
-            <span>Users</span>
-            <strong>{overview.users.total}</strong>
-            <small>
-              {overview.users.active} active · {overview.users.suspended} suspended
-            </small>
+      ) : (
+        overview && (
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="flex flex-col border border-sx-border bg-white p-5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                Users
+              </span>
+              <strong className="mt-3 font-display text-3xl font-extrabold text-sx-ink">
+                {overview.users.total}
+              </strong>
+              <small className="mt-1 text-xs text-sx-subtle">
+                {overview.users.active} active · {overview.users.suspended} suspended
+              </small>
+            </div>
+            <div className="flex flex-col border border-sx-border bg-white p-5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                Products
+              </span>
+              <strong className="mt-3 font-display text-3xl font-extrabold text-sx-primary">
+                {overview.products.total}
+              </strong>
+              <small className="mt-1 text-xs text-sx-subtle">
+                {overview.products.active} active · {overview.products.flagged} flagged
+              </small>
+            </div>
+            <div className="flex flex-col border border-sx-border bg-white p-5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                Orders
+              </span>
+              <strong className="mt-3 font-display text-3xl font-extrabold text-sx-ink">
+                {overview.orders.total}
+              </strong>
+              <small className="mt-1 text-xs text-sx-subtle">
+                {overview.orders.completed} completed
+              </small>
+            </div>
+            <div className="flex flex-col border border-sx-border bg-white p-5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                Open reports
+              </span>
+              <strong className="mt-3 font-display text-3xl font-extrabold text-amber-700">
+                {overview.reports.open}
+              </strong>
+              <small className="mt-1 text-xs text-sx-subtle">Pending moderation review</small>
+            </div>
           </div>
-          <div className="stat-card">
-            <span>Products</span>
-            <strong>{overview.products.total}</strong>
-            <small>
-              {overview.products.active} active · {overview.products.flagged} flagged
-            </small>
-          </div>
-          <div className="stat-card">
-            <span>Orders</span>
-            <strong>{overview.orders.total}</strong>
-            <small>{overview.orders.completed} completed</small>
-          </div>
-          <div className="stat-card">
-            <span>Open reports</span>
-            <strong>{overview.reports.open}</strong>
-            <small>Pending moderation review</small>
-          </div>
-        </div>
+        )
       )}
 
-      <div className="admin-tabs" role="tablist" aria-label="Admin sections">
+      <div
+        className="mb-5 inline-flex w-full flex-wrap gap-1 border border-sx-border bg-white p-1 sm:w-auto"
+        role="tablist"
+        aria-label="Admin sections"
+      >
         {TABS.map((tab) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={activeTab === tab}
-            className={activeTab === tab ? 'selected' : ''}
+            className={`flex-1 px-4 py-2 text-xs font-bold transition-colors sm:flex-initial ${
+              activeTab === tab
+                ? 'bg-sx-ink text-white'
+                : 'bg-transparent text-sx-muted hover:bg-sx-canvas hover:text-sx-ink'
+            }`}
             onClick={() => {
               setActiveTab(tab)
               setNotice({ type: '', text: '' })
@@ -316,9 +359,12 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
 
       {notice.text && (
         <p
-          className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+          className={`mb-4 border-l-2 px-4 py-3 text-sm font-medium ${
+            notice.type === 'success'
+              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+              : 'border-sx-danger bg-red-50 text-sx-danger'
+          }`}
           role="status"
-          style={notice.type === 'error' ? { color: '#b42318', marginBottom: '0.75rem' } : { marginBottom: '0.75rem' }}
         >
           {notice.text}
         </p>
@@ -329,310 +375,656 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       </Suspense>
 
       {activeTab !== 'Overview' && (
-      <section className="panel table-panel">
-        {loading ? (
-          <div className="p-5">
-            <TableSkeleton rows={6} cols={5} label="Loading moderation data" />
-          </div>
-        ) : (
-          <>
-            {activeTab === 'Listings' && (
-              <>
-                <div className="panel-heading">
-                  <div>
-                    <h2>Product listings</h2>
-                    <p>{listings.length} total listings</p>
+        <section className="overflow-hidden border border-sx-border bg-white">
+          {loading ? (
+            <div className="p-5">
+              <TableSkeleton rows={6} cols={5} label="Loading moderation data" />
+            </div>
+          ) : (
+            <>
+              {activeTab === 'Listings' && (
+                <>
+                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
+                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                      Product listings
+                    </h2>
+                    <p className="mt-1 text-xs text-sx-muted">{listings.length} total listings</p>
                   </div>
-                </div>
-                {listings.length ? (
-                  <div className="table-scroll">
-                    <table>
+                  {listings.length ? (
+                    <div className="w-full overflow-x-auto">
+                      <table className="w-full border-collapse text-left whitespace-nowrap">
+                        <thead>
+                          <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                            <th className="px-5 py-3.5">Listing</th>
+                            <th className="px-5 py-3.5">Seller</th>
+                            <th className="px-5 py-3.5">Price</th>
+                            <th className="px-5 py-3.5">Status</th>
+                            <th className="px-5 py-3.5">Moderation</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
+                          {listings.map((item) => (
+                            <tr key={item._id} className="hover:bg-sx-canvas/60">
+                              <td className="px-5 py-4">
+                                <strong className="text-sm font-bold text-sx-ink">{item.title}</strong>
+                                <small className="mt-0.5 block text-[11px] text-sx-subtle">
+                                  {item.categoryId?.name || item.categorySlug}
+                                </small>
+                              </td>
+                              <td className="px-5 py-4 text-sx-ink">
+                                {item.sellerId?.fullName || 'Seller'}
+                              </td>
+                              <td className="px-5 py-4 font-display text-sm font-bold text-sx-ink">
+                                {formatPrice(item.price)}
+                              </td>
+                              <td className="px-5 py-4">
+                                <span
+                                  className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(item.status)}`}
+                                >
+                                  {getStatusLabel(item.status)}
+                                </span>
+                              </td>
+                              <td className="px-5 py-4">
+                                <div className="flex items-center gap-1.5">
+                                  {item.status !== 'active' && (
+                                    <button
+                                      type="button"
+                                      className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
+                                      onClick={() => handleModerateListing(item._id, 'active')}
+                                    >
+                                      Approve
+                                    </button>
+                                  )}
+                                  {item.status !== 'flagged' && (
+                                    <button
+                                      type="button"
+                                      className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
+                                      onClick={() => handleModerateListing(item._id, 'flagged')}
+                                    >
+                                      Flag
+                                    </button>
+                                  )}
+                                  {item.status !== 'removed' && (
+                                    <button
+                                      type="button"
+                                      className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                                      onClick={() => handleModerateListing(item._id, 'removed')}
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="p-10 text-center text-sm text-sx-muted">No listings found.</div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'Users' && (
+                <>
+                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
+                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                      User accounts
+                    </h2>
+                    <p className="mt-1 text-xs text-sx-muted">
+                      {users.length} registered accounts
+                    </p>
+                  </div>
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full border-collapse text-left whitespace-nowrap">
                       <thead>
-                        <tr>
-                          <th>Listing</th>
-                          <th>Seller</th>
-                          <th>Price</th>
-                          <th>Status</th>
-                          <th>Moderation</th>
+                        <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                          <th className="px-5 py-3.5">Name</th>
+                          <th className="px-5 py-3.5">Email</th>
+                          <th className="px-5 py-3.5">Role</th>
+                          <th className="px-5 py-3.5">Status</th>
+                          <th className="px-5 py-3.5">Action</th>
                         </tr>
                       </thead>
-                      <tbody>
-                        {listings.map((item) => (
-                          <tr key={item._id}>
-                            <td>
-                              <strong>{item.title}</strong>
-                              <small className="cell-subtitle">{item.categoryId?.name || item.categorySlug}</small>
+                      <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
+                        {users.map((u) => (
+                          <tr key={u._id} className="hover:bg-sx-canvas/60">
+                            <td className="px-5 py-4">
+                              <strong className="text-sm font-bold text-sx-ink">{u.fullName}</strong>
                             </td>
-                            <td>{item.sellerId?.fullName || 'Seller'}</td>
-                            <td>{formatPrice(item.price)}</td>
-                            <td>
-                              <span className={`status-pill ${item.status}`}>
-                                {getStatusLabel(item.status)}
+                            <td className="px-5 py-4 text-sx-ink">{u.email}</td>
+                            <td className="px-5 py-4">
+                              {String(u._id) !== String(user._id) ? (
+                                <select
+                                  aria-label={`Role for ${u.fullName}`}
+                                  value={u.role}
+                                  onChange={(e) => handleRoleChange(u, e.target.value)}
+                                  className="border border-sx-border bg-white px-2.5 py-1 text-xs font-semibold text-sx-ink outline-none focus:border-sx-primary"
+                                >
+                                  <option value="buyer">buyer</option>
+                                  <option value="seller">seller</option>
+                                  <option value="admin">admin</option>
+                                </select>
+                              ) : (
+                                <span className="font-bold text-sx-ink">{u.role}</span>
+                              )}
+                            </td>
+                            <td className="px-5 py-4">
+                              <span
+                                className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(u.accountStatus)}`}
+                              >
+                                {getStatusLabel(u.accountStatus)}
                               </span>
                             </td>
-                            <td>
-                              <div className="row-actions">
-                                {item.status !== 'active' && (
-                                  <button
-                                    type="button"
-                                    className="quiet-button approve-button"
-                                    onClick={() => handleModerateListing(item._id, 'active')}
-                                  >
-                                    Approve
-                                  </button>
-                                )}
-                                {item.status !== 'flagged' && (
-                                  <button
-                                    type="button"
-                                    className="quiet-button"
-                                    onClick={() => handleModerateListing(item._id, 'flagged')}
-                                  >
-                                    Flag
-                                  </button>
-                                )}
-                                {item.status !== 'removed' && (
-                                  <button
-                                    type="button"
-                                    className="quiet-button danger-button"
-                                    onClick={() => handleModerateListing(item._id, 'removed')}
-                                  >
-                                    Remove
-                                  </button>
-                                )}
-                              </div>
+                            <td className="px-5 py-4">
+                              {String(u._id) !== String(user._id) ? (
+                                <button
+                                  type="button"
+                                  className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                                    u.accountStatus === 'suspended'
+                                      ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
+                                      : 'border-red-200 bg-red-50 text-sx-danger hover:bg-sx-danger hover:text-white'
+                                  }`}
+                                  onClick={() => handleToggleUserStatus(u)}
+                                >
+                                  {u.accountStatus === 'suspended' ? 'Activate' : 'Suspend'}
+                                </button>
+                              ) : (
+                                <small className="text-sx-subtle">Current admin</small>
+                              )}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                ) : (
-                  <div className="admin-empty">No listings found.</div>
-                )}
-              </>
-            )}
+                </>
+              )}
 
-            {activeTab === 'Users' && (
-              <>
-                <div className="panel-heading">
-                  <div>
-                    <h2>User accounts</h2>
-                    <p>{users.length} registered accounts</p>
-                  </div>
-                </div>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {users.map((u) => (
-                        <tr key={u._id}>
-                          <td><strong>{u.fullName}</strong></td>
-                          <td>{u.email}</td>
-                          <td>
-                            {String(u._id) !== String(user._id) ? (
-                              <select
-                                aria-label={`Role for ${u.fullName}`}
-                                value={u.role}
-                                onChange={(e) => handleRoleChange(u, e.target.value)}
-                                style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid #dce5ea' }}
-                              >
-                                <option value="buyer">buyer</option>
-                                <option value="seller">seller</option>
-                                <option value="admin">admin</option>
-                              </select>
-                            ) : (
-                              u.role
-                            )}
-                          </td>
-                          <td>
-                            <span className={`status-pill ${u.accountStatus}`}>
-                              {getStatusLabel(u.accountStatus)}
-                            </span>
-                          </td>
-                          <td>
-                            {String(u._id) !== String(user._id) ? (
-                              <button
-                                type="button"
-                                className={`quiet-button ${u.accountStatus === 'suspended' ? 'approve-button' : 'danger-button'}`}
-                                onClick={() => handleToggleUserStatus(u)}
-                              >
-                                {u.accountStatus === 'suspended' ? 'Activate' : 'Suspend'}
-                              </button>
-                            ) : (
-                              <small>Current admin</small>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'Reports' && (
-              <>
-                <div className="panel-heading">
-                  <div>
-                    <h2>Reports queue</h2>
-                    <p>
+              {activeTab === 'Reports' && (
+                <>
+                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
+                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                      Reports queue
+                    </h2>
+                    <p className="mt-1 text-xs text-sx-muted">
                       {reportPagination.total} report{reportPagination.total === 1 ? '' : 's'} match
                       the filters · {overview?.reports?.open ?? 0} open platform-wide
                     </p>
                   </div>
-                </div>
-                <div className="report-queue-note">
-                  Open reports are shown oldest first. Search by report reason/details, target ID,
-                  reporter name, or email.
-                </div>
-                <div className="report-filters">
-                  <form
-                    className="report-search-form"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      setReportPage(1)
-                      setReportQuery(reportSearchText.trim())
-                      setSelectedReport(null)
-                    }}
-                  >
-                    <label>
-                      Search reports
-                      <input
-                        value={reportSearchText}
-                        onChange={(event) => setReportSearchText(event.target.value)}
-                        maxLength={100}
-                        placeholder="Reason, detail, reporter, or target ID"
-                      />
-                    </label>
-                    <div className="report-filter-actions">
-                      <button className="primary-action" type="submit">Search</button>
-                      <button
-                        type="button"
-                        className="secondary-action"
-                        onClick={() => {
-                          setReportSearchText('')
-                          setReportQuery('')
+                  <div className="px-5 pt-3 text-xs text-sx-muted md:px-6">
+                    Open reports are shown oldest first. Search by report reason/details, target ID,
+                    reporter name, or email.
+                  </div>
+                  <div className="grid grid-cols-1 items-end gap-3 p-5 md:grid-cols-[minmax(240px,2fr)_repeat(3,minmax(130px,1fr))] md:px-6">
+                    <form
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        setReportPage(1)
+                        setReportQuery(reportSearchText.trim())
+                        setSelectedReport(null)
+                      }}
+                    >
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-sx-ink">
+                        Search reports
+                        <input
+                          className={inputClass}
+                          value={reportSearchText}
+                          onChange={(event) => setReportSearchText(event.target.value)}
+                          maxLength={100}
+                          placeholder="Reason, detail, reporter, or target ID"
+                        />
+                      </label>
+                      <div className="flex gap-1.5">
+                        <button
+                          className="h-[34px] border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                          type="submit"
+                        >
+                          Search
+                        </button>
+                        <button
+                          type="button"
+                          className="h-[34px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink hover:border-sx-primary"
+                          onClick={() => {
+                            setReportSearchText('')
+                            setReportQuery('')
+                            setReportPage(1)
+                            setSelectedReport(null)
+                          }}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </form>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-sx-ink">
+                      Status
+                      <select
+                        className={inputClass}
+                        value={reportStatusFilter}
+                        onChange={(event) => {
                           setReportPage(1)
+                          setReportStatusFilter(event.target.value)
                           setSelectedReport(null)
                         }}
                       >
-                        Clear
+                        <option value="open">Open first</option>
+                        <option value="reviewed">Reviewed</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="dismissed">Dismissed</option>
+                        <option value="all">All statuses</option>
+                      </select>
+                    </label>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-sx-ink">
+                      Target
+                      <select
+                        className={inputClass}
+                        value={reportTypeFilter}
+                        onChange={(event) => {
+                          setReportPage(1)
+                          setReportTypeFilter(event.target.value)
+                          setSelectedReport(null)
+                        }}
+                      >
+                        <option value="all">All targets</option>
+                        <option value="product">Product</option>
+                        <option value="user">User</option>
+                      </select>
+                    </label>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-sx-ink">
+                      Report age
+                      <select
+                        className={inputClass}
+                        value={reportAgeFilter}
+                        onChange={(event) => {
+                          setReportPage(1)
+                          setReportAgeFilter(event.target.value)
+                          setSelectedReport(null)
+                        }}
+                      >
+                        <option value="any">Any age</option>
+                        <option value="24h">Last 24 hours</option>
+                        <option value="1-7d">1 to 7 days</option>
+                        <option value="7d">Last 7 days</option>
+                        <option value="30d">Last 30 days</option>
+                        <option value="older_7d">Older than 7 days</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  {reportsLoading ? (
+                    <div className="p-5">
+                      <TableSkeleton rows={6} cols={6} label="Loading reports queue" />
+                    </div>
+                  ) : reports.length ? (
+                    <div className="w-full overflow-x-auto">
+                      <table className="w-full border-collapse text-left whitespace-nowrap">
+                        <thead>
+                          <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                            <th className="px-5 py-3.5">Type</th>
+                            <th className="px-5 py-3.5">Reason &amp; Details</th>
+                            <th className="px-5 py-3.5">Reporter</th>
+                            <th className="px-5 py-3.5">Date</th>
+                            <th className="px-5 py-3.5">Status</th>
+                            <th className="px-5 py-3.5">Review</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
+                          {reports.map((rep) => (
+                            <tr key={rep._id} className="hover:bg-sx-canvas/60">
+                              <td className="px-5 py-4">
+                                <strong className="text-sm font-bold uppercase text-sx-ink">
+                                  {rep.targetType}
+                                </strong>
+                                {rep.target?.title && (
+                                  <small className="mt-0.5 block text-[11px] text-sx-subtle">
+                                    {rep.target.title}
+                                  </small>
+                                )}
+                                {rep.target?.fullName && (
+                                  <small className="mt-0.5 block text-[11px] text-sx-subtle">
+                                    {rep.target.fullName}
+                                  </small>
+                                )}
+                                <small className="mt-0.5 block text-[11px] text-sx-subtle">
+                                  Target {String(rep.targetId)}
+                                </small>
+                              </td>
+                              <td className="px-5 py-4">
+                                <strong className="text-sm font-bold text-sx-ink">
+                                  {getReportReasonLabel(rep.reason)}
+                                </strong>
+                                {rep.details && (
+                                  <small className="mt-0.5 block max-w-xs whitespace-normal text-[11px] text-sx-subtle">
+                                    {rep.details}
+                                  </small>
+                                )}
+                              </td>
+                              <td className="px-5 py-4 text-sx-ink">
+                                {rep.reporterId?.fullName || 'User'}
+                                {rep.reporterId?.email && (
+                                  <small className="mt-0.5 block text-[11px] text-sx-subtle">
+                                    {rep.reporterId.email}
+                                  </small>
+                                )}
+                              </td>
+                              <td className="px-5 py-4 text-sx-ink">{formatDate(rep.createdAt)}</td>
+                              <td className="px-5 py-4">
+                                <span
+                                  className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(rep.status)}`}
+                                >
+                                  {getStatusLabel(rep.status)}
+                                </span>
+                              </td>
+                              <td className="px-5 py-4">
+                                <button
+                                  type="button"
+                                  className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                                    rep.status === 'open'
+                                      ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
+                                      : 'border-sx-border bg-white text-sx-ink hover:border-sx-primary'
+                                  }`}
+                                  onClick={() => {
+                                    setSelectedReport(rep)
+                                    setReportDecisionStatus('resolved')
+                                    setReportDecisionAction('none')
+                                    setResolutionNote('')
+                                  }}
+                                >
+                                  {rep.status === 'open' ? 'Review report' : 'View details'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="p-10 text-center text-sm text-sx-muted">
+                      {reportStatusFilter === 'open' &&
+                      reportTypeFilter === 'all' &&
+                      reportAgeFilter === 'any' &&
+                      !reportQuery
+                        ? 'All caught up. No open reports match this queue.'
+                        : 'No reports match these filters.'}
+                    </div>
+                  )}
+
+                  {reportPagination.totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-3 border-t border-sx-border p-4">
+                      <button
+                        type="button"
+                        className="h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
+                        disabled={!reportPagination.hasPrevPage || reportsLoading}
+                        onClick={() => setReportPage((page) => Math.max(1, page - 1))}
+                      >
+                        Previous
+                      </button>
+                      <span className="text-xs text-sx-muted">
+                        Page {reportPagination.page} of {reportPagination.totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
+                        disabled={!reportPagination.hasNextPage || reportsLoading}
+                        onClick={() => setReportPage((page) => page + 1)}
+                      >
+                        Next
                       </button>
                     </div>
-                  </form>
-                  <label>
-                    Status
-                    <select
-                      value={reportStatusFilter}
-                      onChange={(event) => {
-                        setReportPage(1)
-                        setReportStatusFilter(event.target.value)
-                        setSelectedReport(null)
-                      }}
+                  )}
+
+                  {selectedReport && (
+                    <section
+                      className="m-5 border border-sx-border bg-sx-canvas p-5"
+                      aria-labelledby="report-detail-title"
                     >
-                      <option value="open">Open first</option>
-                      <option value="reviewed">Reviewed</option>
-                      <option value="resolved">Resolved</option>
-                      <option value="dismissed">Dismissed</option>
-                      <option value="all">All statuses</option>
-                    </select>
-                  </label>
-                  <label>
-                    Target
-                    <select
-                      value={reportTypeFilter}
-                      onChange={(event) => {
-                        setReportPage(1)
-                        setReportTypeFilter(event.target.value)
-                        setSelectedReport(null)
-                      }}
-                    >
-                      <option value="all">All targets</option>
-                      <option value="product">Product</option>
-                      <option value="user">User</option>
-                    </select>
-                  </label>
-                  <label>
-                    Report age
-                    <select
-                      value={reportAgeFilter}
-                      onChange={(event) => {
-                        setReportPage(1)
-                        setReportAgeFilter(event.target.value)
-                        setSelectedReport(null)
-                      }}
-                    >
-                      <option value="any">Any age</option>
-                      <option value="24h">Last 24 hours</option>
-                      <option value="1-7d">1 to 7 days</option>
-                      <option value="7d">Last 7 days</option>
-                      <option value="30d">Last 30 days</option>
-                      <option value="older_7d">Older than 7 days</option>
-                    </select>
-                  </label>
-                </div>
-                {reportsLoading ? (
-                  <div className="p-5">
-                    <TableSkeleton rows={6} cols={6} label="Loading reports queue" />
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                            Report details
+                          </p>
+                          <h3
+                            id="report-detail-title"
+                            className="mt-1 font-display text-lg font-bold capitalize text-sx-ink"
+                          >
+                            {selectedReport.targetType} report
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-ink"
+                          onClick={() => setSelectedReport(null)}
+                        >
+                          Close
+                        </button>
+                      </div>
+
+                      <dl className="my-4 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Report ID
+                          </dt>
+                          <dd className="m-0 break-all text-xs text-sx-ink">{selectedReport._id}</dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Target ID
+                          </dt>
+                          <dd className="m-0 break-all text-xs text-sx-ink">
+                            {String(selectedReport.targetId)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Reported target
+                          </dt>
+                          <dd className="m-0 text-xs text-sx-ink">
+                            {selectedReport.target?.title ||
+                              selectedReport.target?.fullName ||
+                              'Target is no longer available'}
+                            {selectedReport.target?.status &&
+                              ` · ${getStatusLabel(selectedReport.target.status)}`}
+                            {selectedReport.target?.accountStatus &&
+                              ` · ${getStatusLabel(selectedReport.target.accountStatus)}`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Reason
+                          </dt>
+                          <dd className="m-0 text-xs text-sx-ink">
+                            {getReportReasonLabel(selectedReport.reason)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Reported by
+                          </dt>
+                          <dd className="m-0 text-xs text-sx-ink">
+                            {selectedReport.reporterId?.fullName || 'User'}
+                            {selectedReport.reporterId?.email &&
+                              ` · ${selectedReport.reporterId.email}`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Submitted
+                          </dt>
+                          <dd className="m-0 text-xs text-sx-ink">
+                            {formatDate(selectedReport.createdAt)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Current status
+                          </dt>
+                          <dd className="m-0 text-xs text-sx-ink">
+                            {getStatusLabel(selectedReport.status)}
+                          </dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                            Reporter details
+                          </dt>
+                          <dd className="m-0 text-xs leading-relaxed text-sx-ink">
+                            {selectedReport.details || 'No additional details were provided.'}
+                          </dd>
+                        </div>
+                        {selectedReport.resolutionNote && (
+                          <div className="sm:col-span-2">
+                            <dt className="mb-1 text-[10px] font-bold uppercase text-sx-subtle">
+                              Previous moderation note
+                            </dt>
+                            <dd className="m-0 text-xs leading-relaxed text-sx-ink">
+                              {selectedReport.resolutionNote}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+
+                      {selectedReport.status === 'open' ? (
+                        <form
+                          className="flex flex-col gap-4 border-t border-sx-border pt-4"
+                          onSubmit={handleResolveReport}
+                        >
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <label className="block text-xs font-bold text-sx-ink">
+                              Decision
+                              <select
+                                className={inputClass}
+                                value={reportDecisionStatus}
+                                onChange={(event) => setReportDecisionStatus(event.target.value)}
+                              >
+                                <option value="reviewed">Reviewed</option>
+                                <option value="resolved">Resolved</option>
+                                <option value="dismissed">Dismissed</option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold text-sx-ink">
+                              Moderation action
+                              <select
+                                className={inputClass}
+                                value={reportDecisionAction}
+                                onChange={(event) => setReportDecisionAction(event.target.value)}
+                              >
+                                <option value="none">No account or listing change</option>
+                                {selectedReport.targetType === 'product' && (
+                                  <>
+                                    <option value="flag_product">Flag listing</option>
+                                    <option value="remove_product">Remove listing</option>
+                                  </>
+                                )}
+                                {selectedReport.targetType === 'user' && (
+                                  <option value="suspend_user">Suspend user</option>
+                                )}
+                              </select>
+                            </label>
+                          </div>
+                          <label className="block text-xs font-bold text-sx-ink">
+                            Moderation reason
+                            <textarea
+                              className={`${inputClass} resize-y`}
+                              value={resolutionNote}
+                              onChange={(event) => setResolutionNote(event.target.value)}
+                              rows={3}
+                              minLength={5}
+                              maxLength={500}
+                              required
+                              placeholder="Explain the review and why this decision or action was taken."
+                            />
+                          </label>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <button
+                              className="inline-flex h-10 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover disabled:opacity-50"
+                              type="submit"
+                              disabled={resolutionNote.trim().length < 5}
+                            >
+                              Save moderation decision
+                            </button>
+                            <span className="text-xs text-sx-muted">
+                              The reason is saved with the report&apos;s moderation decision.
+                            </span>
+                          </div>
+                        </form>
+                      ) : (
+                        <p className="m-0 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs leading-relaxed text-sx-ink">
+                          {selectedReport.resolutionNote || 'No moderation note was recorded.'}
+                        </p>
+                      )}
+                    </section>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'Categories' && (
+                <>
+                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
+                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                      Sports categories
+                    </h2>
+                    <p className="mt-1 text-xs text-sx-muted">
+                      Maintain the active sport taxonomy across the marketplace.
+                    </p>
                   </div>
-                ) : reports.length ? (
-                  <div className="table-scroll">
-                    <table>
+                  <form className="border-b border-sx-border p-5 md:px-6" onSubmit={handleAddCategory}>
+                    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,360px)_auto]">
+                      <label className="block text-xs font-bold text-sx-ink">
+                        New sport category
+                        <input
+                          className="mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
+                          value={categoryName}
+                          onChange={(event) => setCategoryName(event.target.value)}
+                          placeholder="e.g. Table Tennis, Hockey"
+                          required
+                        />
+                      </label>
+                      <div>
+                        <button
+                          className="inline-flex h-[42px] items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                          type="submit"
+                        >
+                          Add category
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full border-collapse text-left whitespace-nowrap">
                       <thead>
-                        <tr>
-                          <th>Type</th>
-                          <th>Reason &amp; Details</th>
-                          <th>Reporter</th>
-                          <th>Date</th>
-                          <th>Status</th>
-                          <th>Review</th>
+                        <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                          <th className="px-5 py-3.5">Name</th>
+                          <th className="px-5 py-3.5">Slug</th>
+                          <th className="px-5 py-3.5">Status</th>
+                          <th className="px-5 py-3.5">Action</th>
                         </tr>
                       </thead>
-                      <tbody>
-                        {reports.map((rep) => (
-                          <tr key={rep._id}>
-                            <td>
-                              <strong>{rep.targetType}</strong>
-                              {rep.target?.title && <small className="cell-subtitle">{rep.target.title}</small>}
-                              {rep.target?.fullName && <small className="cell-subtitle">{rep.target.fullName}</small>}
-                              <small className="cell-subtitle">Target {String(rep.targetId)}</small>
+                      <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
+                        {categories.map((cat) => (
+                          <tr key={cat._id} className="hover:bg-sx-canvas/60">
+                            <td className="px-5 py-4">
+                              <strong className="text-sm font-bold text-sx-ink">{cat.name}</strong>
                             </td>
-                            <td>
-                              <strong>{getReportReasonLabel(rep.reason)}</strong>
-                              {rep.details && <small className="cell-subtitle">{rep.details}</small>}
+                            <td className="px-5 py-4">
+                              <code className="bg-sx-canvas px-2 py-0.5 text-xs text-sx-ink">
+                                {cat.slug}
+                              </code>
                             </td>
-                            <td>
-                              {rep.reporterId?.fullName || 'User'}
-                              {rep.reporterId?.email && (
-                                <small className="cell-subtitle">{rep.reporterId.email}</small>
-                              )}
-                            </td>
-                            <td>{formatDate(rep.createdAt)}</td>
-                            <td>
-                              <span className={`status-pill ${rep.status}`}>
-                                {getStatusLabel(rep.status)}
+                            <td className="px-5 py-4">
+                              <span
+                                className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(cat.isActive ? 'active' : 'removed')}`}
+                              >
+                                {cat.isActive ? 'Active' : 'Inactive'}
                               </span>
                             </td>
-                            <td>
+                            <td className="px-5 py-4">
                               <button
                                 type="button"
-                                className={`quiet-button ${rep.status === 'open' ? 'approve-button' : ''}`}
-                                onClick={() => {
-                                  setSelectedReport(rep)
-                                  setReportDecisionStatus('resolved')
-                                  setReportDecisionAction('none')
-                                  setResolutionNote('')
-                                }}
+                                className="border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                onClick={() => handleDeactivateCategory(cat)}
                               >
-                                {rep.status === 'open' ? 'Review report' : 'View details'}
+                                {cat.isActive ? 'Deactivate' : 'Reactivate'}
                               </button>
                             </td>
                           </tr>
@@ -640,215 +1032,11 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </tbody>
                     </table>
                   </div>
-                ) : (
-                  <div className="admin-empty">
-                    {reportStatusFilter === 'open' && reportTypeFilter === 'all' && reportAgeFilter === 'any' && !reportQuery
-                      ? 'All caught up. No open reports match this queue.'
-                      : 'No reports match these filters.'}
-                  </div>
-                )}
-                {reportPagination.totalPages > 1 && (
-                  <div className="report-pagination">
-                    <button
-                      type="button"
-                      className="secondary-action"
-                      disabled={!reportPagination.hasPrevPage || reportsLoading}
-                      onClick={() => setReportPage((page) => Math.max(1, page - 1))}
-                    >
-                      Previous
-                    </button>
-                    <span>Page {reportPagination.page} of {reportPagination.totalPages}</span>
-                    <button
-                      type="button"
-                      className="secondary-action"
-                      disabled={!reportPagination.hasNextPage || reportsLoading}
-                      onClick={() => setReportPage((page) => page + 1)}
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
-                {selectedReport && (
-                  <section className="report-detail-panel" aria-labelledby="report-detail-title">
-                    <div className="report-detail-heading">
-                      <div>
-                        <p className="eyebrow">Report details</p>
-                        <h3 id="report-detail-title">{selectedReport.targetType} report</h3>
-                      </div>
-                      <button
-                        type="button"
-                        className="quiet-button"
-                        onClick={() => setSelectedReport(null)}
-                      >
-                        Close
-                      </button>
-                    </div>
-                    <dl className="report-detail-list">
-                      <div><dt>Report ID</dt><dd>{selectedReport._id}</dd></div>
-                      <div><dt>Target ID</dt><dd>{String(selectedReport.targetId)}</dd></div>
-                      <div>
-                        <dt>Reported target</dt>
-                        <dd>
-                          {selectedReport.target?.title ||
-                            selectedReport.target?.fullName ||
-                            'Target is no longer available'}
-                          {selectedReport.target?.status && ` · ${getStatusLabel(selectedReport.target.status)}`}
-                          {selectedReport.target?.accountStatus &&
-                            ` · ${getStatusLabel(selectedReport.target.accountStatus)}`}
-                        </dd>
-                      </div>
-                      <div><dt>Reason</dt><dd>{getReportReasonLabel(selectedReport.reason)}</dd></div>
-                      <div>
-                        <dt>Reported by</dt>
-                        <dd>
-                          {selectedReport.reporterId?.fullName || 'User'}
-                          {selectedReport.reporterId?.email && ` · ${selectedReport.reporterId.email}`}
-                        </dd>
-                      </div>
-                      <div><dt>Submitted</dt><dd>{formatDate(selectedReport.createdAt)}</dd></div>
-                      <div><dt>Current status</dt><dd>{getStatusLabel(selectedReport.status)}</dd></div>
-                      <div className="report-detail-description">
-                        <dt>Reporter details</dt>
-                        <dd>{selectedReport.details || 'No additional details were provided.'}</dd>
-                      </div>
-                      {selectedReport.resolutionNote && (
-                        <div className="report-detail-description">
-                          <dt>Previous moderation note</dt>
-                          <dd>{selectedReport.resolutionNote}</dd>
-                        </div>
-                      )}
-                    </dl>
-                    {selectedReport.status === 'open' ? (
-                      <form className="listing-form report-decision-form" onSubmit={handleResolveReport}>
-                        <div className="form-row">
-                          <label>
-                            Decision
-                            <select
-                              value={reportDecisionStatus}
-                              onChange={(event) => setReportDecisionStatus(event.target.value)}
-                            >
-                              <option value="reviewed">Reviewed</option>
-                              <option value="resolved">Resolved</option>
-                              <option value="dismissed">Dismissed</option>
-                            </select>
-                          </label>
-                          <label>
-                            Moderation action
-                            <select
-                              value={reportDecisionAction}
-                              onChange={(event) => setReportDecisionAction(event.target.value)}
-                            >
-                              <option value="none">No account or listing change</option>
-                              {selectedReport.targetType === 'product' && (
-                                <>
-                                  <option value="flag_product">Flag listing</option>
-                                  <option value="remove_product">Remove listing</option>
-                                </>
-                              )}
-                              {selectedReport.targetType === 'user' && (
-                                <option value="suspend_user">Suspend user</option>
-                              )}
-                            </select>
-                          </label>
-                        </div>
-                        <label>
-                          Moderation reason
-                          <textarea
-                            value={resolutionNote}
-                            onChange={(event) => setResolutionNote(event.target.value)}
-                            rows={3}
-                            minLength={5}
-                            maxLength={500}
-                            required
-                            placeholder="Explain the review and why this decision or action was taken."
-                          />
-                        </label>
-                        <div className="report-decision-actions">
-                          <button
-                            className="primary-action"
-                            type="submit"
-                            disabled={resolutionNote.trim().length < 5}
-                          >
-                            Save moderation decision
-                          </button>
-                          <span>The reason is saved with the report's moderation decision.</span>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="report-saved-note">
-                        {selectedReport.resolutionNote || 'No moderation note was recorded.'}
-                      </p>
-                    )}
-                  </section>
-                )}
-              </>
-            )}
-
-            {activeTab === 'Categories' && (
-              <>
-                <div className="panel-heading">
-                  <div>
-                    <h2>Sports categories</h2>
-                    <p>Maintain the active sport taxonomy across the marketplace.</p>
-                  </div>
-                </div>
-                <form className="listing-form" onSubmit={handleAddCategory} style={{ marginBottom: '1.25rem' }}>
-                  <div className="form-row">
-                    <label>
-                      New sport category
-                      <input
-                        value={categoryName}
-                        onChange={(event) => setCategoryName(event.target.value)}
-                        placeholder="e.g. Table Tennis, Hockey"
-                        required
-                      />
-                    </label>
-                    <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                      <button className="primary-action" type="submit">
-                        Add category
-                      </button>
-                    </div>
-                  </div>
-                </form>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Slug</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {categories.map((cat) => (
-                        <tr key={cat._id}>
-                          <td><strong>{cat.name}</strong></td>
-                          <td><code>{cat.slug}</code></td>
-                          <td>
-                            <span className={`status-pill ${cat.isActive ? 'active' : 'removed'}`}>
-                              {cat.isActive ? 'Active' : 'Inactive'}
-                            </span>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="quiet-button"
-                              onClick={() => handleDeactivateCategory(cat)}
-                            >
-                              {cat.isActive ? 'Deactivate' : 'Reactivate'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </section>
+                </>
+              )}
+            </>
+          )}
+        </section>
       )}
     </PageFrame>
   )

@@ -4,7 +4,12 @@ import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { TableSkeleton } from '../components/Skeletons'
-import { formatDate, getInitials, getStatusLabel } from '../utils/formatters'
+import {
+  formatDate,
+  getInitials,
+  getStatusBadgeClasses,
+  getStatusLabel,
+} from '../utils/formatters'
 
 const REPORT_REASON_LABELS = {
   counterfeit: 'Counterfeit / fake item',
@@ -50,13 +55,17 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
 
   if (!user) {
     return (
-      <PageFrame className="narrow-page">
+      <PageFrame narrow>
         <EmptyState
           icon="user"
           title="Sign in to view your profile"
           description="Update your contact details, city, and buyer/seller account settings."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -83,7 +92,6 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
       const res = await usersApi.updateMe(payload)
       const updatedUser = res?.data?.user
       if (updatedUser) {
-        // Reflect server-normalized values in the form without remounting the screen.
         setFullName(updatedUser.fullName || '')
         setPhone(updatedUser.phone || '')
         setRole(updatedUser.role || 'buyer')
@@ -109,28 +117,40 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
     }
   }
 
+  const inputClass =
+    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary disabled:bg-sx-canvas disabled:text-sx-muted'
+
   return (
-    <PageFrame className="narrow-page">
+    <PageFrame narrow>
       <PageHeader
         eyebrow="Your account"
         title="Profile"
         description="Keep your contact, location, and role settings up to date for smoother handovers."
       />
-      <section className="panel profile-panel">
-        <div className="profile-summary">
-          <span className="profile-avatar">{getInitials(fullName || user.fullName)}</span>
-          <div>
-            <h2>{fullName || user.fullName}</h2>
-            <p>
-              {(user.role || 'buyer').toUpperCase()} account · {user.email}
+
+      <section className="mb-6 border border-sx-border bg-white p-6 md:p-8">
+        <div className="mb-6 flex items-center gap-4 border-b border-sx-border pb-6">
+          <span className="grid h-14 w-14 shrink-0 place-items-center bg-sx-ink font-display text-lg font-extrabold text-white">
+            {getInitials(fullName || user.fullName)}
+          </span>
+          <div className="min-w-0">
+            <h2 className="m-0 truncate font-display text-xl font-bold text-sx-ink">
+              {fullName || user.fullName}
+            </h2>
+            <p className="mt-1 truncate text-xs font-medium text-sx-muted">
+              <span className="font-bold uppercase tracking-wider text-sx-primary">
+                {user.role || 'buyer'}
+              </span>{' '}
+              account · {user.email}
             </p>
           </div>
         </div>
 
-        <form className="listing-form" onSubmit={submitProfile}>
-          <label>
+        <form className="flex flex-col gap-4" onSubmit={submitProfile}>
+          <label className="block text-xs font-bold text-sx-ink">
             Full name
             <input
+              className={inputClass}
               required
               minLength={2}
               value={fullName}
@@ -138,26 +158,31 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             />
           </label>
 
-          <label>
+          <label className="block text-xs font-bold text-sx-ink">
             Email address
-            <input type="email" value={user.email} disabled />
+            <input className={inputClass} type="email" value={user.email} disabled />
           </label>
 
-          <div className="form-row">
-            <label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-sx-ink">
               Phone
               <input
+                className={inputClass}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="+92 300 1234567"
               />
             </label>
-            <label>
+            <label className="block text-xs font-bold text-sx-ink">
               Account role
               {user.role === 'admin' ? (
-                <input value="Administrator" disabled />
+                <input className={inputClass} value="Administrator" disabled />
               ) : (
-                <select value={role} onChange={(event) => setRole(event.target.value)}>
+                <select
+                  className={inputClass}
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                >
                   <option value="buyer">Buyer</option>
                   <option value="seller">Seller</option>
                 </select>
@@ -165,18 +190,20 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             </label>
           </div>
 
-          <div className="form-row">
-            <label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-sx-ink">
               City
               <input
+                className={inputClass}
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 placeholder="e.g. Lahore, Karachi"
               />
             </label>
-            <label>
-              Area (optional)
+            <label className="block text-xs font-bold text-sx-ink">
+              Area <span className="font-medium text-sx-subtle">(optional)</span>
               <input
+                className={inputClass}
                 value={area}
                 onChange={(event) => setArea(event.target.value)}
                 placeholder="e.g. Gulberg, Clifton"
@@ -184,80 +211,120 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             </label>
           </div>
 
-          <button className="primary-action full-width" type="submit" disabled={saving}>
+          <button
+            className="mt-2 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+            type="submit"
+            disabled={saving}
+          >
             {saving ? 'Saving...' : 'Save profile'}
           </button>
 
           {notice.text && (
             <p
-              className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+              className={`border-l-2 px-4 py-3 text-sm font-medium ${
+                notice.type === 'success'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  : 'border-sx-danger bg-red-50 text-sx-danger'
+              }`}
               role="status"
-              style={notice.type === 'error' ? { color: '#b42318' } : undefined}
             >
               {notice.text}
             </p>
           )}
         </form>
 
-        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
-          <button type="button" className="quiet-button danger-button" onClick={handleLogoutAll}>
+        <div className="mt-6 flex items-center justify-between gap-4 border-t border-sx-border pt-5">
+          <span className="text-xs text-sx-muted">
+            Revoke active sessions across browsers and devices.
+          </span>
+          <button
+            type="button"
+            className="shrink-0 border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
+            onClick={handleLogoutAll}
+          >
             Sign out of all devices
           </button>
         </div>
       </section>
 
-      <section className="panel table-panel profile-reports-panel">
-        <div className="panel-heading">
+      <section className="overflow-hidden border border-sx-border bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
-            <h2>Reports you submitted</h2>
-            <p>Track the moderation status of reports you have filed from listings.</p>
+            <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+              Reports you submitted
+            </h2>
+            <p className="mt-1 text-xs text-sx-muted">
+              Track the moderation status of reports you have filed from listings.
+            </p>
           </div>
-          <button type="button" className="quiet-button" onClick={loadReports} disabled={reportsLoading}>
+          <button
+            type="button"
+            className="border border-sx-border bg-white px-3.5 py-2 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+            onClick={loadReports}
+            disabled={reportsLoading}
+          >
             Refresh
           </button>
         </div>
 
         {reportsError ? (
-          <p className="form-notice messages-error" role="alert">
+          <div
+            className="m-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+            role="alert"
+          >
             <span>{reportsError}</span>
-            <button type="button" className="quiet-button" onClick={loadReports}>
+            <button
+              type="button"
+              className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+              onClick={loadReports}
+            >
               Try again
             </button>
-          </p>
+          </div>
         ) : reportsLoading ? (
           <div className="p-5">
             <TableSkeleton rows={3} cols={4} label="Loading your submitted reports" />
           </div>
         ) : reports.length ? (
-          <div className="table-scroll">
-            <table>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left whitespace-nowrap">
               <thead>
-                <tr>
-                  <th>Reason</th>
-                  <th>Target</th>
-                  <th>Submitted</th>
-                  <th>Status</th>
+                <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  <th className="px-5 py-3.5">Reason</th>
+                  <th className="px-5 py-3.5">Target</th>
+                  <th className="px-5 py-3.5">Submitted</th>
+                  <th className="px-5 py-3.5">Status</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
                 {reports.map((report) => (
-                  <tr key={report._id}>
-                    <td>
-                      <strong>{getReportReasonLabel(report.reason)}</strong>
+                  <tr key={report._id} className="hover:bg-sx-canvas/60">
+                    <td className="px-5 py-4">
+                      <strong className="text-sm font-bold text-sx-ink">
+                        {getReportReasonLabel(report.reason)}
+                      </strong>
                       {report.details && (
-                        <small className="cell-subtitle">{report.details}</small>
+                        <small className="mt-1 block max-w-xs whitespace-normal text-[11px] text-sx-subtle">
+                          {report.details}
+                        </small>
                       )}
                       {report.resolutionNote && (
-                        <small className="cell-subtitle">Moderation note: {report.resolutionNote}</small>
+                        <small className="mt-1 block max-w-xs whitespace-normal text-[11px] text-sx-primary">
+                          Moderation note: {report.resolutionNote}
+                        </small>
                       )}
                     </td>
-                    <td>
+                    <td className="px-5 py-4 text-sx-ink">
                       {report.targetType === 'product' ? 'Listing' : 'Member account'}
-                      <small className="cell-subtitle">Target {String(report.targetId)}</small>
+                      <small className="mt-1 block text-[11px] text-sx-subtle">
+                        Target {String(report.targetId)}
+                      </small>
                     </td>
-                    <td>{formatDate(report.createdAt)}</td>
-                    <td>
-                      <span className={`status-pill ${report.status}`}>
+                    <td className="px-5 py-4 text-sx-ink">{formatDate(report.createdAt)}</td>
+                    <td className="px-5 py-4">
+                      <span
+                        className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(report.status)}`}
+                      >
                         {getStatusLabel(report.status)}
                       </span>
                     </td>
@@ -267,9 +334,9 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             </table>
           </div>
         ) : (
-          <div className="admin-empty">
-              You have not submitted any reports. Use "Report this listing" in a product's details
-              to flag a concern for moderation.
+          <div className="px-6 py-10 text-center text-xs leading-6 text-sx-muted">
+            You have not submitted any reports. Use &ldquo;Report this listing&rdquo; in a
+            product&apos;s details to flag a concern for moderation.
           </div>
         )}
       </section>

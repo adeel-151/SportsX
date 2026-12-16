@@ -104,6 +104,30 @@ export function getStatusLabel(status) {
   return STATUS_LABELS[status] || status || 'Active'
 }
 
+export function getStatusBadgeClasses(status) {
+  switch (String(status || '').toLowerCase()) {
+    case 'active':
+    case 'completed':
+    case 'confirmed':
+    case 'resolved':
+      return 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover'
+    case 'pending':
+    case 'open':
+    case 'flagged':
+      return 'border-amber-300 bg-amber-50 text-amber-800'
+    case 'reserved':
+    case 'reviewed':
+      return 'border-slate-300 bg-slate-100 text-sx-ink'
+    case 'cancelled':
+    case 'removed':
+    case 'suspended':
+    case 'dismissed':
+      return 'border-red-200 bg-red-50 text-sx-danger'
+    default:
+      return 'border-sx-border bg-sx-soft text-sx-muted'
+  }
+}
+
 export function getSportIconName(slugOrIcon) {
   const key = String(slugOrIcon || '').toLowerCase()
   return SPORT_ICON_MAP[key] || 'fitness'

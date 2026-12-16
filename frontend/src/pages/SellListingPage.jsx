@@ -104,13 +104,17 @@ export default function SellListingPage({
 
   if (!user) {
     return (
-      <PageFrame className="narrow-page">
+      <PageFrame narrow>
         <EmptyState
           icon="plus"
           title="Sign in to sell gear"
           description="Create a seller account or sign in to publish sports equipment listings."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -121,13 +125,16 @@ export default function SellListingPage({
 
   if (user.role !== 'seller' && user.role !== 'admin') {
     return (
-      <PageFrame className="narrow-page">
+      <PageFrame narrow>
         <EmptyState
           icon="plus"
           title="Switch to a Seller account"
           description="Your account is currently set to Buyer. Switch to Seller in your profile to publish listings."
           action={
-            <a className="primary-action page-action" href="#/profile">
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/profile"
+            >
               Go to Profile
             </a>
           }
@@ -206,8 +213,11 @@ export default function SellListingPage({
     }
   }
 
+  const inputClass =
+    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+
   return (
-    <PageFrame className="narrow-page">
+    <PageFrame narrow>
       <PageHeader
         eyebrow="Sell on SportX"
         title={isEditMode ? 'Edit listing' : 'Create a listing'}
@@ -217,21 +227,23 @@ export default function SellListingPage({
             : 'Upload clear photos, select a sport category, and set a fair asking price in PKR.'
         }
         action={
-          <a className="secondary-action page-action" href="#/seller">
+          <a
+            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            href="#/seller"
+          >
             Back to Seller hub
           </a>
         }
       />
-      <section className="panel">
+      <section className="border border-sx-border bg-white p-6 md:p-8">
         {loadingListing ? (
-          <div className="p-5">
-            <TableSkeleton rows={6} cols={2} label="Loading listing details" />
-          </div>
+          <TableSkeleton rows={6} cols={2} label="Loading listing details" />
         ) : (
-          <form className="listing-form" onSubmit={submitListing}>
-            <label>
+          <form className="flex flex-col gap-5" onSubmit={submitListing}>
+            <label className="block text-xs font-bold text-sx-ink">
               Product title
               <input
+                className={inputClass}
                 name="title"
                 required
                 minLength={3}
@@ -242,10 +254,11 @@ export default function SellListingPage({
               />
             </label>
 
-            <div className="form-row">
-              <label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
                 Sport category
                 <select
+                  className={inputClass}
                   name="categoryId"
                   required
                   value={categoryId}
@@ -261,9 +274,10 @@ export default function SellListingPage({
                   ))}
                 </select>
               </label>
-              <label>
+              <label className="block text-xs font-bold text-sx-ink">
                 Condition grade
                 <select
+                  className={inputClass}
                   name="condition"
                   required
                   value={condition}
@@ -278,10 +292,11 @@ export default function SellListingPage({
               </label>
             </div>
 
-            <div className="form-row">
-              <label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
                 Brand
                 <input
+                  className={inputClass}
                   name="brand"
                   maxLength={80}
                   value={brand}
@@ -289,9 +304,10 @@ export default function SellListingPage({
                   placeholder="e.g. Yonex, Nike, CA, Wilson"
                 />
               </label>
-              <label>
+              <label className="block text-xs font-bold text-sx-ink">
                 Price (PKR)
                 <input
+                  className={inputClass}
                   name="price"
                   type="number"
                   min="0"
@@ -304,10 +320,11 @@ export default function SellListingPage({
               </label>
             </div>
 
-            <div className="form-row">
-              <label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
                 Quantity
                 <input
+                  className={inputClass}
                   name="quantity"
                   type="number"
                   min="1"
@@ -318,9 +335,10 @@ export default function SellListingPage({
                 />
               </label>
               {!isEditMode && (
-                <label>
+                <label className="block text-xs font-bold text-sx-ink">
                   Listing visibility
                   <select
+                    className={inputClass}
                     name="status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
@@ -332,10 +350,11 @@ export default function SellListingPage({
               )}
             </div>
 
-            <div className="form-row">
-              <label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
                 City
                 <input
+                  className={inputClass}
                   name="city"
                   required
                   value={city}
@@ -343,9 +362,10 @@ export default function SellListingPage({
                   placeholder="e.g. Lahore, Karachi, Islamabad"
                 />
               </label>
-              <label>
-                Area / Neighborhood (optional)
+              <label className="block text-xs font-bold text-sx-ink">
+                Area / Neighborhood <span className="font-medium text-sx-subtle">(optional)</span>
                 <input
+                  className={inputClass}
                   name="area"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
@@ -354,9 +374,10 @@ export default function SellListingPage({
               </label>
             </div>
 
-            <label>
+            <label className="block text-xs font-bold text-sx-ink">
               Description
               <textarea
+                className={`${inputClass} resize-y`}
                 name="description"
                 required
                 rows={4}
@@ -369,33 +390,33 @@ export default function SellListingPage({
 
             {existingImages.length > 0 && (
               <div>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: '0.4rem' }}>
+                <span className="mb-2 block text-xs font-bold text-sx-ink">
                   Current photos ({existingImages.length})
                 </span>
-                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <div className="flex flex-wrap gap-3">
                   {existingImages.map((img, idx) => (
-                    <div key={`${img.url}-${idx}`} style={{ textAlign: 'center', fontSize: '0.75rem' }}>
-                      <img
-                        src={resolveMediaUrl(img.url)}
-                        alt=""
-                        style={{
-                          width: 84,
-                          height: 84,
-                          objectFit: 'cover',
-                          borderRadius: 8,
-                          border: idx === 0 ? '2px solid #0f8178' : '1px solid #d0d5dd',
-                        }}
-                      />
-                      <div>
-                        <button
-                          type="button"
-                          className="quiet-button danger-button"
-                          style={{ padding: '2px 6px', fontSize: '0.7rem', marginTop: '3px' }}
-                          onClick={() => removeExistingImage(idx)}
-                        >
-                          Remove
-                        </button>
+                    <div key={`${img.url}-${idx}`} className="flex flex-col items-center gap-1.5">
+                      <div className="relative">
+                        <img
+                          src={resolveMediaUrl(img.url)}
+                          alt=""
+                          className={`h-[84px] w-[84px] object-cover ${
+                            idx === 0 ? 'border-2 border-sx-primary' : 'border border-sx-border'
+                          }`}
+                        />
+                        {idx === 0 && (
+                          <span className="absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                            Primary
+                          </span>
+                        )}
                       </div>
+                      <button
+                        type="button"
+                        className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                        onClick={() => removeExistingImage(idx)}
+                      >
+                        Remove
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -403,9 +424,14 @@ export default function SellListingPage({
             )}
 
             {maxNewFiles > 0 && (
-              <label>
-                {isEditMode ? `Add new photos (up to ${maxNewFiles} more)` : 'Product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
+              <label className="block border border-dashed border-sx-border bg-sx-canvas p-4 text-xs font-bold text-sx-ink">
+                <span className="block">
+                  {isEditMode
+                    ? `Add new photos (up to ${maxNewFiles} more)`
+                    : 'Product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
+                </span>
                 <input
+                  className="mt-2.5 w-full border border-sx-border bg-white p-2 text-xs text-sx-muted"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
@@ -415,21 +441,19 @@ export default function SellListingPage({
             )}
 
             {previews.length > 0 && (
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <div className="flex flex-wrap gap-3">
                 {previews.map((img, index) => (
-                  <div key={img.url} style={{ textAlign: 'center', fontSize: '0.75rem' }}>
+                  <div key={img.url} className="text-center text-xs text-sx-muted">
                     <img
                       src={img.url}
                       alt={img.name}
-                      style={{
-                        width: 84,
-                        height: 84,
-                        objectFit: 'cover',
-                        borderRadius: 8,
-                        border: existingImages.length === 0 && index === 0 ? '2px solid #0f8178' : '1px solid #d0d5dd',
-                      }}
+                      className={`h-[84px] w-[84px] object-cover ${
+                        existingImages.length === 0 && index === 0
+                          ? 'border-2 border-sx-primary'
+                          : 'border border-sx-border'
+                      }`}
                     />
-                    <div>New #{index + 1}</div>
+                    <div className="mt-1">New #{index + 1}</div>
                   </div>
                 ))}
               </div>
@@ -437,15 +461,22 @@ export default function SellListingPage({
 
             {notice.text && (
               <p
-                className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+                className={`border-l-2 px-4 py-3 text-sm font-medium ${
+                  notice.type === 'success'
+                    ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                    : 'border-sx-danger bg-red-50 text-sx-danger'
+                }`}
                 role="status"
-                style={notice.type === 'error' ? { color: '#b42318' } : undefined}
               >
                 {notice.text}
               </p>
             )}
 
-            <button className="primary-action full-width" type="submit" disabled={submitting}>
+            <button
+              className="mt-1 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              type="submit"
+              disabled={submitting}
+            >
               {submitting
                 ? isEditMode
                   ? 'Saving changes...'

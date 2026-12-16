@@ -66,24 +66,42 @@ export default function SellerStorefrontPage({
 
   if (profileError && !seller) {
     return (
-      <PageFrame className="narrow-page">
+      <PageFrame narrow>
         <PageHeader eyebrow="Seller storefront" title="Storefront unavailable" />
-        <div className="info-banner" role="alert">
-          <strong>Could not open this storefront</strong>
-          <span>{profileError}</span>
-          <button type="button" className="quiet-button" onClick={() => setAttempt((value) => value + 1)}>
+        <div
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          role="alert"
+        >
+          <div>
+            <strong className="block font-bold">Could not open this storefront</strong>
+            <span>{profileError}</span>
+          </div>
+          <button
+            type="button"
+            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
             Try again
           </button>
         </div>
-        <a className="secondary-action page-action" href="#/">Back to marketplace</a>
+        <a
+          className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          href="#/"
+        >
+          Back to marketplace
+        </a>
       </PageFrame>
     )
   }
 
   if (loading && !seller) {
     return (
-      <PageFrame className="narrow-page">
-        <PageHeader eyebrow="Seller storefront" title="Storefront" description="Fetching the seller profile, listings, and reviews..." />
+      <PageFrame narrow>
+        <PageHeader
+          eyebrow="Seller storefront"
+          title="Storefront"
+          description="Fetching the seller profile, listings, and reviews..."
+        />
         <StorefrontSkeleton />
       </PageFrame>
     )
@@ -96,7 +114,14 @@ export default function SellerStorefrontPage({
           icon="user"
           title="Seller not found"
           description="This profile may no longer be available."
-          action={<a className="primary-action page-action" href="#/">Browse marketplace</a>}
+          action={
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/"
+            >
+              Browse marketplace
+            </a>
+          }
         />
       </PageFrame>
     )
@@ -108,28 +133,50 @@ export default function SellerStorefrontPage({
   const ratingAverage = Number(seller.ratingAvg || 0)
 
   return (
-    <PageFrame className="seller-storefront-page">
+    <PageFrame>
       <PageHeader
         eyebrow="Seller storefront"
         title={seller.fullName || 'SportX seller'}
         description="Browse this seller's active sports equipment listings and public buyer feedback."
-        action={<a className="secondary-action page-action" href="#/">Browse marketplace</a>}
+        action={
+          <a
+            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            href="#/"
+          >
+            Browse marketplace
+          </a>
+        }
       />
 
-      <section className="panel seller-profile-panel">
-        <div className="seller-profile-avatar" aria-hidden="true">
-          {avatar ? <img src={avatar} alt="" /> : getInitials(seller.fullName)}
+      <section className="mb-8 flex flex-col items-start gap-4 border border-sx-border bg-white p-5 sm:flex-row sm:items-center sm:gap-5 md:p-6">
+        <div
+          className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden border border-sx-primary/20 bg-sx-primary-soft font-display text-xl font-extrabold text-sx-primary sm:h-[72px] sm:w-[72px]"
+          aria-hidden="true"
+        >
+          {avatar ? (
+            <img className="h-full w-full object-cover" src={avatar} alt="" />
+          ) : (
+            getInitials(seller.fullName)
+          )}
         </div>
-        <div className="seller-profile-copy">
-          <span className="eyebrow">SportX member</span>
-          <h2>{seller.fullName}</h2>
-          <div className="seller-profile-meta">
+        <div className="min-w-0">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+            SportX member
+          </span>
+          <h2 className="my-1 font-display text-2xl font-extrabold text-sx-ink">
+            {seller.fullName}
+          </h2>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-sx-muted">
             {seller.location?.city && (
-              <span><Icon name="pin" size={14} /> {seller.location.area ? `${seller.location.area}, ` : ''}{seller.location.city}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="pin" size={14} className="text-sx-primary" />
+                {seller.location.area ? `${seller.location.area}, ` : ''}
+                {seller.location.city}
+              </span>
             )}
             {seller.createdAt && <span>Member since {formatDate(seller.createdAt)}</span>}
-            <span className="seller-profile-rating">
-              <Icon name="star" size={14} />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-sx-ink">
+              <Icon name="star" size={14} className="fill-amber-400 text-amber-400" />
               {ratingCount
                 ? `${ratingAverage.toFixed(1)} / 5 · ${ratingCount} review${ratingCount === 1 ? '' : 's'}`
                 : 'No reviews yet'}
@@ -146,19 +193,35 @@ export default function SellerStorefrontPage({
         />
       ) : (
         <>
-          <section className="seller-store-section">
-            <div className="home-section-heading seller-store-heading">
+          <section className="mb-8">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-sx-border pb-4">
               <div>
-                <p className="eyebrow">Available now</p>
-                <h2>Active listings</h2>
+                <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-sx-primary">
+                  Available now
+                </p>
+                <h2 className="m-0 font-display text-2xl font-extrabold tracking-tight text-sx-ink">
+                  Active listings
+                </h2>
               </div>
-              <span>{pagination.total || 0} listing{pagination.total === 1 ? '' : 's'}</span>
+              <span className="text-xs font-bold text-sx-muted">
+                {pagination.total || 0} listing{pagination.total === 1 ? '' : 's'}
+              </span>
             </div>
+
             {listingError ? (
-              <div className="info-banner" role="alert">
-                <strong>Could not load listings</strong>
-                <span>{listingError}</span>
-                <button type="button" className="quiet-button" onClick={() => setAttempt((value) => value + 1)}>
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+                role="alert"
+              >
+                <div>
+                  <strong className="block font-bold">Could not load listings</strong>
+                  <span>{listingError}</span>
+                </div>
+                <button
+                  type="button"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
                   Try again
                 </button>
               </div>
@@ -183,20 +246,24 @@ export default function SellerStorefrontPage({
                 description="This seller does not have any gear available right now."
               />
             )}
+
             {pagination.totalPages > 1 && (
-              <div className="seller-pagination" aria-label="Listing pages">
+              <div className="mt-6 flex items-center justify-center gap-3" aria-label="Listing pages">
                 <button
                   type="button"
-                  className="secondary-action"
+                  className="h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((value) => Math.max(1, value - 1))}
                 >
                   Previous
                 </button>
-                <span>Page {page} of {pagination.totalPages}</span>
+                <span className="text-xs text-sx-muted">
+                  Page <strong className="text-sx-ink">{page}</strong> of{' '}
+                  <strong className="text-sx-ink">{pagination.totalPages}</strong>
+                </span>
                 <button
                   type="button"
-                  className="secondary-action"
+                  className="h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
                   disabled={page >= pagination.totalPages || loading}
                   onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}
                 >
@@ -206,42 +273,59 @@ export default function SellerStorefrontPage({
             )}
           </section>
 
-          <section className="panel seller-reviews-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>Buyer reviews</h2>
-                <p>
-                  {ratingCount
-                    ? `${ratingAverage.toFixed(1)} average from ${ratingCount} verified review${ratingCount === 1 ? '' : 's'}`
-                    : 'No reviews received yet'}
-                </p>
-              </div>
+          <section className="overflow-hidden border border-sx-border bg-white">
+            <div className="border-b border-sx-border px-5 py-4 md:px-6">
+              <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Buyer reviews</h2>
+              <p className="mt-1 text-xs text-sx-muted">
+                {ratingCount
+                  ? `${ratingAverage.toFixed(1)} average from ${ratingCount} verified review${ratingCount === 1 ? '' : 's'}`
+                  : 'No reviews received yet'}
+              </p>
             </div>
             {reviewsError ? (
-              <div className="seller-reviews-message" role="alert">
-                {reviewsError}
-                <button type="button" className="quiet-button" onClick={() => setAttempt((value) => value + 1)}>
+              <div className="flex items-center justify-between gap-3 p-5 text-xs text-sx-danger" role="alert">
+                <span>{reviewsError}</span>
+                <button
+                  type="button"
+                  className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
                   Retry
                 </button>
               </div>
             ) : reviews.length ? (
-              <div className="seller-review-list">
+              <div className="grid grid-cols-1 divide-y divide-sx-border md:grid-cols-2 md:divide-y-0">
                 {reviews.map((review) => (
-                  <article className="seller-review-card" key={review._id}>
-                    <div className="seller-review-heading">
-                      <strong>{review.reviewerId?.fullName || 'SportX member'}</strong>
-                      <time>{formatDate(review.createdAt)}</time>
+                  <article
+                    className="border-b border-sx-border p-5 md:odd:border-r"
+                    key={review._id}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <strong className="text-sm font-bold text-sx-ink">
+                        {review.reviewerId?.fullName || 'SportX member'}
+                      </strong>
+                      <time className="text-xs text-sx-subtle">{formatDate(review.createdAt)}</time>
                     </div>
-                    <span className="seller-review-rating" aria-label={`${review.rating} out of 5 stars`}>
-                      <Icon name="star" size={14} /> {review.rating} / 5
+                    <span
+                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-amber-700"
+                      aria-label={`${review.rating} out of 5 stars`}
+                    >
+                      <Icon name="star" size={13} className="fill-amber-400 text-amber-400" />
+                      {review.rating} / 5
                     </span>
-                    {review.productId?.title && <small>Order item: {review.productId.title}</small>}
-                    {review.comment && <p>{review.comment}</p>}
+                    {review.productId?.title && (
+                      <small className="mt-1 block text-[11px] text-sx-subtle">
+                        Order item: {review.productId.title}
+                      </small>
+                    )}
+                    {review.comment && (
+                      <p className="mt-2 text-xs leading-6 text-sx-muted">{review.comment}</p>
+                    )}
                   </article>
                 ))}
               </div>
             ) : (
-              <div className="seller-reviews-message">No public reviews yet.</div>
+              <div className="p-6 text-xs text-sx-muted">No public reviews yet.</div>
             )}
           </section>
         </>

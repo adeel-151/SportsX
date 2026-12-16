@@ -5,7 +5,7 @@ import Icon from '../components/Icon'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { StatGridSkeleton, TableSkeleton } from '../components/Skeletons'
-import { formatPrice, mapProductForUi } from '../utils/formatters.js'
+import { formatPrice, getStatusBadgeClasses, mapProductForUi } from '../utils/formatters.js'
 
 const STATUS_TABS = ['all', 'active', 'draft', 'reserved', 'sold', 'flagged']
 
@@ -43,7 +43,11 @@ export default function SellerHubPage({ user, onRequireAuth }) {
           title="Sign in to access Seller hub"
           description="Manage your sports equipment listings and track status updates."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -60,7 +64,10 @@ export default function SellerHubPage({ user, onRequireAuth }) {
           title="Seller account required"
           description="Switch your account type to Seller in your Profile to publish and manage listings."
           action={
-            <a className="primary-action page-action" href="#/profile">
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/profile"
+            >
               Open Profile
             </a>
           }
@@ -109,8 +116,12 @@ export default function SellerHubPage({ user, onRequireAuth }) {
         title="Your listings"
         description="Manage your gear, edit details, update availability, and track your seller activity."
         action={
-          <a className="primary-action page-action" href="#/seller/new">
-            ＋ New listing
+          <a
+            className="inline-flex h-11 items-center justify-center gap-2 border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
+            href="#/seller/new"
+          >
+            <Icon name="plus" size={16} />
+            New listing
           </a>
         }
       />
@@ -118,45 +129,67 @@ export default function SellerHubPage({ user, onRequireAuth }) {
       {loading ? (
         <StatGridSkeleton label="Loading seller metrics" />
       ) : (
-      <div className="stat-grid">
-        <div className="stat-card">
-          <span>Total listings</span>
-          <strong>{totalStorefrontCount}</strong>
-          <small>Across your storefront</small>
-        </div>
-        <div className="stat-card">
-          <span>Active</span>
-          <strong>{activeCount}</strong>
-          <small>Live in marketplace</small>
-        </div>
-        <div className="stat-card">
-          <span>Reserved / Sold</span>
-          <strong>{reservedCount + soldCount}</strong>
-          <small>Orders in progress or done</small>
-        </div>
-        <div className="stat-card">
-          <span>Seller rating</span>
-          <strong>
-            {user.ratingCount ? user.ratingAvg.toFixed(1) : '—'}{' '}
-            <Icon className="star-inline" name="star" size={15} />
-          </strong>
-          <small>
-            {user.ratingCount
-              ? `Based on ${user.ratingCount} verified review${user.ratingCount === 1 ? '' : 's'}`
-              : 'No reviews yet'}
-          </small>
-        </div>
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="flex flex-col border border-sx-border bg-white p-5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+              Total listings
+            </span>
+            <strong className="mt-3 font-display text-3xl font-extrabold text-sx-ink">
+              {totalStorefrontCount}
+            </strong>
+            <small className="mt-1 text-xs text-sx-subtle">Across your storefront</small>
+          </div>
+          <div className="flex flex-col border border-sx-border bg-white p-5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+              Active
+            </span>
+            <strong className="mt-3 font-display text-3xl font-extrabold text-sx-primary">
+              {activeCount}
+            </strong>
+            <small className="mt-1 text-xs text-sx-subtle">Live in marketplace</small>
+          </div>
+          <div className="flex flex-col border border-sx-border bg-white p-5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+              Reserved / Sold
+            </span>
+            <strong className="mt-3 font-display text-3xl font-extrabold text-sx-ink">
+              {reservedCount + soldCount}
+            </strong>
+            <small className="mt-1 text-xs text-sx-subtle">Orders in progress or done</small>
+          </div>
+          <div className="flex flex-col border border-sx-border bg-white p-5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+              Seller rating
+            </span>
+            <strong className="mt-3 inline-flex items-center gap-1.5 font-display text-3xl font-extrabold text-sx-ink">
+              {user.ratingCount ? user.ratingAvg.toFixed(1) : '—'}
+              <Icon className="fill-amber-400 text-amber-400" name="star" size={18} />
+            </strong>
+            <small className="mt-1 text-xs text-sx-subtle">
+              {user.ratingCount
+                ? `Based on ${user.ratingCount} verified review${user.ratingCount === 1 ? '' : 's'}`
+                : 'No reviews yet'}
+            </small>
+          </div>
         </div>
       )}
 
-      <div className="admin-tabs" role="tablist" aria-label="Filter listings by status">
+      <div
+        className="mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
+        role="tablist"
+        aria-label="Filter listings by status"
+      >
         {STATUS_TABS.map((tab) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={statusFilter === tab}
-            className={statusFilter === tab ? 'selected' : ''}
+            className={`px-4 py-2 text-xs font-bold transition-colors ${
+              statusFilter === tab
+                ? 'bg-sx-ink text-white'
+                : 'bg-transparent text-sx-muted hover:bg-sx-canvas hover:text-sx-ink'
+            }`}
             onClick={() => setStatusFilter(tab)}
           >
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -165,63 +198,84 @@ export default function SellerHubPage({ user, onRequireAuth }) {
       </div>
 
       {notice && (
-        <p className="form-notice" role="alert" style={{ color: '#b42318', marginBottom: '1rem' }}>
+        <p
+          className="mb-4 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm font-medium text-sx-danger"
+          role="alert"
+        >
           {notice}
         </p>
       )}
 
-      <section className="panel table-panel">
-        <div className="panel-heading">
+      <section className="overflow-hidden border border-sx-border bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
-            <h2>Manage listings</h2>
-            <p>Edit details, change availability, or remove an item from your storefront.</p>
+            <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Manage listings</h2>
+            <p className="mt-1 text-xs text-sx-muted">
+              Edit details, change availability, or remove an item from your storefront.
+            </p>
           </div>
         </div>
+
         {loading ? (
           <div className="p-5">
             <TableSkeleton rows={5} cols={5} label="Loading your listings" />
           </div>
         ) : visibleListings.length ? (
-          <div className="table-scroll">
-            <table>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left whitespace-nowrap">
               <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Price</th>
-                  <th>Qty</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  <th className="px-5 py-3.5">Item</th>
+                  <th className="px-5 py-3.5">Price</th>
+                  <th className="px-5 py-3.5">Qty</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
                 {visibleListings.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="table-product">
-                        {item.image && <img src={item.image} alt="" />}
-                        <span>
-                          <strong>{item.name}</strong>
-                          <small>
+                  <tr key={item.id} className="transition-colors hover:bg-sx-canvas/60">
+                    <td className="px-5 py-4">
+                      <div className="flex min-w-[230px] items-center gap-3">
+                        {item.image && (
+                          <img
+                            className="h-11 w-11 shrink-0 border border-sx-border bg-sx-soft object-cover"
+                            src={item.image}
+                            alt=""
+                          />
+                        )}
+                        <span className="flex flex-col gap-0.5">
+                          <strong className="text-sm font-bold text-sx-ink">{item.name}</strong>
+                          <small className="text-[11px] text-sx-subtle">
                             {item.category} · {item.condition} · {item.viewsCount} views
                           </small>
                         </span>
                       </div>
                     </td>
-                    <td>{formatPrice(item.price)}</td>
-                    <td>{item.quantity}</td>
-                    <td>
-                      <span className={`status-pill ${item.statusRaw}`}>{item.status}</span>
+                    <td className="px-5 py-4 font-display text-sm font-bold text-sx-ink">
+                      {formatPrice(item.price)}
                     </td>
-                    <td>
+                    <td className="px-5 py-4 text-sx-ink">{item.quantity}</td>
+                    <td className="px-5 py-4">
+                      <span
+                        className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(item.statusRaw)}`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
                       {item.statusRaw !== 'flagged' && item.statusRaw !== 'removed' ? (
-                        <div className="row-actions">
-                          <a className="quiet-button" href={`#/seller/edit/${item.id}`}>
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                            href={`#/seller/edit/${item.id}`}
+                          >
                             Edit
                           </a>
                           {item.statusRaw !== 'active' && (
                             <button
                               type="button"
-                              className="quiet-button"
+                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusChange(item.id, 'active')}
                             >
                               Set active
@@ -230,7 +284,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw === 'active' && (
                             <button
                               type="button"
-                              className="quiet-button"
+                              className="border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
                               onClick={() => handleStatusChange(item.id, 'reserved')}
                             >
                               Mark reserved
@@ -239,7 +293,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw !== 'sold' && (
                             <button
                               type="button"
-                              className="quiet-button"
+                              className="border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
                               onClick={() => handleStatusChange(item.id, 'sold')}
                             >
                               Mark sold
@@ -247,14 +301,14 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           )}
                           <button
                             type="button"
-                            className="quiet-button danger-button"
+                            className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
                             onClick={() => handleRemove(item)}
                           >
                             Remove
                           </button>
                         </div>
                       ) : (
-                        <small>Managed by moderation</small>
+                        <small className="text-sx-subtle">Managed by moderation</small>
                       )}
                     </td>
                   </tr>
@@ -263,16 +317,21 @@ export default function SellerHubPage({ user, onRequireAuth }) {
             </table>
           </div>
         ) : (
-          <EmptyState
-            icon="plus"
-            title="No listings found"
-            description="Publish your first item to start your SportX storefront."
-            action={
-              <a className="primary-action page-action" href="#/seller/new">
-                Create a listing
-              </a>
-            }
-          />
+          <div className="p-5">
+            <EmptyState
+              icon="plus"
+              title="No listings found"
+              description="Publish your first item to start your SportX storefront."
+              action={
+                <a
+                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  href="#/seller/new"
+                >
+                  Create a listing
+                </a>
+              }
+            />
+          </div>
         )}
       </section>
     </PageFrame>

@@ -119,7 +119,11 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
           title="Sign in to view messages"
           description="Connect directly with buyers and sellers regarding sports equipment listings."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -177,7 +181,7 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
         action={
           <button
             type="button"
-            className="secondary-action page-action"
+            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
             onClick={() => {
               loadConversations()
               if (activeId) loadMessages(activeId)
@@ -189,60 +193,91 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
       />
 
       {listError && (
-        <div className="form-notice messages-error" role="alert">
+        <div
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          role="alert"
+        >
           <span>{listError}</span>
-          <button type="button" className="quiet-button" onClick={retryConversations}>
+          <button
+            type="button"
+            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+            onClick={retryConversations}
+          >
             Retry inbox
           </button>
         </div>
       )}
       {activeThreadError && (
-        <div className="form-notice messages-error" role="alert">
+        <div
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          role="alert"
+        >
           <span>{activeThreadError}</span>
           {activeId && (
-            <button type="button" className="quiet-button" onClick={retryThread}>
+            <button
+              type="button"
+              className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+              onClick={retryThread}
+            >
               Retry conversation
             </button>
           )}
         </div>
       )}
 
-      <section className={`message-panel ${showMobileThread ? 'mobile-thread-open' : ''}`}>
-        <aside className="conversation-list">
-          <div className="conversation-list-heading">
-            <strong>Conversations</strong>
-            <span>{conversations.length}</span>
+      <section className="grid min-h-[560px] grid-cols-1 overflow-hidden border border-sx-border bg-white md:grid-cols-[320px_1fr]">
+        <aside
+          className={`border-b border-sx-border md:border-b-0 md:border-r ${
+            showMobileThread ? 'hidden md:block' : 'block'
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-sx-border bg-sx-canvas px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-sx-ink">
+            <span>Conversations</span>
+            <span className="bg-sx-ink px-2 py-0.5 text-[11px] text-white">{conversations.length}</span>
           </div>
           {loadingList ? (
             <ConversationSkeleton count={5} />
           ) : conversations.length ? (
-            conversations.map((conversation) => {
-              const otherName = conversation.otherParticipant?.fullName || 'SportX Member'
-              const itemTitle = conversation.productId?.title || 'Product inquiry'
-              return (
-                <button
-                  key={conversation._id}
-                  type="button"
-                  className={`conversation-item ${activeId === conversation._id ? 'selected' : ''}`}
-                  onClick={() => {
-                    setActiveId(conversation._id)
-                    setMobileThreadOpen(true)
-                  }}
-                >
-                  <span className="avatar">{getInitials(otherName)}</span>
-                  <span className="conversation-copy">
-                    <strong>{otherName}</strong>
-                    <small>{itemTitle}</small>
-                    <span>{conversation.lastMessageText || 'Start a conversation'}</span>
-                  </span>
-                  {conversation.unreadCount > 0 && (
-                    <span className="unread-dot">{conversation.unreadCount}</span>
-                  )}
-                </button>
-              )
-            })
+            <div className="divide-y divide-sx-border">
+              {conversations.map((conversation) => {
+                const otherName = conversation.otherParticipant?.fullName || 'SportX Member'
+                const itemTitle = conversation.productId?.title || 'Product inquiry'
+                const isSelected = activeId === conversation._id
+                return (
+                  <button
+                    key={conversation._id}
+                    type="button"
+                    className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors ${
+                      isSelected ? 'border-l-2 border-l-sx-primary bg-sx-primary-soft/60' : 'bg-white hover:bg-sx-canvas'
+                    }`}
+                    onClick={() => {
+                      setActiveId(conversation._id)
+                      setMobileThreadOpen(true)
+                    }}
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-bold text-white">
+                      {getInitials(otherName)}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <strong className="truncate text-sm font-bold text-sx-ink">{otherName}</strong>
+                      <small className="truncate text-[11px] font-semibold text-sx-primary">
+                        {itemTitle}
+                      </small>
+                      <span className="truncate text-xs text-sx-muted">
+                        {conversation.lastMessageText || 'Start a conversation'}
+                      </span>
+                    </span>
+                    {conversation.unreadCount > 0 && (
+                      <span className="grid h-5 min-w-5 shrink-0 place-items-center bg-sx-accent px-1.5 text-[10px] font-extrabold text-sx-ink">
+                        {conversation.unreadCount}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           ) : !listError ? (
-            <div className="conversation-empty">
+            <div className="p-4">
               <EmptyState
                 icon="message"
                 title="Your inbox is clear"
@@ -252,64 +287,97 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
           ) : null}
         </aside>
 
-        <section className="chat-pane">
+        <section
+          className={`flex min-w-0 flex-col ${
+            showMobileThread ? 'flex min-h-[500px]' : 'hidden md:flex'
+          }`}
+        >
           {active ? (
             <>
-              <header className="chat-header">
+              <header className="flex items-center gap-3 border-b border-sx-border bg-white px-4 py-3.5 md:px-5">
                 <button
                   type="button"
-                  className="chat-back-button"
+                  className="inline-flex items-center gap-1 border-r border-sx-border bg-transparent py-1 pr-3 text-xs font-bold text-sx-primary md:hidden"
                   onClick={() => setMobileThreadOpen(false)}
                   aria-label="Back to conversations"
                 >
-                  <span aria-hidden="true">‹</span>
+                  <span aria-hidden="true" className="text-lg leading-none">‹</span>
                   Inbox
                 </button>
-                <span className="avatar">
+                <span className="grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
                   {getInitials(active.otherParticipant?.fullName || 'Member')}
                 </span>
-                <span>
-                  <strong>{active.otherParticipant?.fullName || 'SportX Member'}</strong>
-                  <small>Regarding: {active.productId?.title || 'Listing'}</small>
+                <span className="flex min-w-0 flex-col">
+                  <strong className="truncate text-sm font-bold text-sx-ink">
+                    {active.otherParticipant?.fullName || 'SportX Member'}
+                  </strong>
+                  <small className="truncate text-xs text-sx-muted">
+                    Regarding: {active.productId?.title || 'Listing'}
+                  </small>
                 </span>
               </header>
-              <div className="chat-messages" ref={chatScrollRef}>
-                <p className="chat-safety-note">
+
+              <div
+                className="flex flex-1 flex-col items-start gap-3 overflow-y-auto scroll-smooth bg-sx-canvas p-4 md:p-5"
+                ref={chatScrollRef}
+              >
+                <p className="mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-hover">
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
                   <ChatSkeleton count={5} />
                 ) : messages.length ? (
-                  loadedConversationId === activeId && messages.map((msg) => {
+                  loadedConversationId === activeId &&
+                  messages.map((msg) => {
                     const isMine = String(msg.senderId) === String(user._id)
                     return (
-                      <div key={msg._id} className={`chat-bubble ${isMine ? 'mine' : ''}`}>
-                        {msg.messageText}
-                        <small>{formatTime(msg.createdAt)}</small>
+                      <div
+                        key={msg._id}
+                        className={`max-w-[80%] border px-3.5 py-2.5 text-sm leading-relaxed ${
+                          isMine
+                            ? 'self-end border-sx-primary/25 bg-sx-primary-soft text-sx-ink'
+                            : 'self-start border-sx-border bg-white text-sx-ink'
+                        }`}
+                      >
+                        <div>{msg.messageText}</div>
+                        <small className="mt-1 block text-right text-[10px] text-sx-subtle">
+                          {formatTime(msg.createdAt)}
+                        </small>
                       </div>
                     )
                   })
                 ) : !activeThreadError ? (
-                  <div className="chat-empty">
-                    <strong>No messages in this conversation yet</strong>
+                  <div className="m-auto flex flex-col gap-1 text-center text-xs text-sx-muted">
+                    <strong className="text-sm text-sx-ink">
+                      No messages in this conversation yet
+                    </strong>
                     <span>Send a message to continue the conversation.</span>
                   </div>
                 ) : null}
               </div>
-              <form className="chat-compose" onSubmit={handleSend}>
+
+              <form
+                className="flex gap-2 border-t border-sx-border bg-white p-3"
+                onSubmit={handleSend}
+              >
                 <input
+                  className="min-w-0 flex-1 border border-sx-border bg-sx-canvas px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:bg-white focus:ring-1 focus:ring-sx-primary"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder="Write a message..."
                   aria-label="Message"
                 />
-                <button className="primary-action" type="submit" disabled={!draft.trim() || sending}>
+                <button
+                  className="inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  type="submit"
+                  disabled={!draft.trim() || sending}
+                >
                   {sending ? 'Sending...' : 'Send'}
                 </button>
               </form>
             </>
           ) : (
-            <div className="chat-no-selection">
+            <div className="flex flex-1 items-center justify-center p-6">
               {loadingList ? (
                 <ChatSkeleton count={3} />
               ) : (

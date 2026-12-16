@@ -193,11 +193,18 @@ export default function ProductDialog({
     }
   }
 
+  const inputClass =
+    'mt-1.5 w-full border border-sx-border bg-white px-3 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
+      role="presentation"
+      onMouseDown={onClose}
+    >
       <section
         ref={dialogRef}
-        className="modal product-modal"
+        className="relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-y-auto border border-sx-border bg-white shadow-2xl md:grid-cols-[0.92fr_1.08fr] md:overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-title"
@@ -206,23 +213,39 @@ export default function ProductDialog({
         <button
           ref={closeButtonRef}
           type="button"
-          className="modal-close"
+          className="absolute right-3.5 top-3.5 z-20 inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-ink hover:text-white"
           onClick={onClose}
           aria-label="Close product details"
         >
-          <Icon name="close" />
+          <Icon name="close" size={18} />
         </button>
 
-        <div className="modal-product-image" style={{ backgroundColor: current.color }}>
+        <div
+          className="relative grid min-h-[280px] place-items-center overflow-hidden bg-sx-soft md:min-h-[460px]"
+          style={{ backgroundColor: current.color }}
+        >
           {!activeImage && (
-            <SportIcon className="modal-sport-icon" name={current.sportIcon} size={100} />
+            <div className="flex flex-col items-center gap-3 text-sx-primary">
+              <span className="inline-flex h-20 w-20 items-center justify-center border border-sx-primary/20 bg-white">
+                <SportIcon name={current.sportIcon} size={44} />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-widest text-sx-muted">
+                {current.category}
+              </span>
+            </div>
           )}
-          {activeImage && <img src={activeImage} alt={current.name} />}
+          {activeImage && (
+            <img
+              className="absolute inset-0 h-full w-full object-cover"
+              src={activeImage}
+              alt={current.name}
+            />
+          )}
           {galleryImages.length > 1 && (
             <>
               <button
                 type="button"
-                className="gallery-arrow gallery-previous"
+                className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 aria-label="Show previous product photo"
                 onClick={() => {
                   const index = activeImageIndex < 0 ? 0 : activeImageIndex
@@ -234,7 +257,7 @@ export default function ProductDialog({
               </button>
               <button
                 type="button"
-                className="gallery-arrow gallery-next"
+                className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 aria-label="Show next product photo"
                 onClick={() => {
                   const index = activeImageIndex < 0 ? 0 : activeImageIndex
@@ -244,43 +267,65 @@ export default function ProductDialog({
               >
                 <span aria-hidden="true">›</span>
               </button>
-              <div className="product-gallery-thumbnails" aria-label="Product photos">
+              <div
+                className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-96px)] gap-1.5 overflow-x-auto"
+                aria-label="Product photos"
+              >
                 {galleryImages.map((img, index) => (
-                <button
-                  key={`${img.url}-${index}`}
-                  type="button"
-                  onClick={() => setSelectedImageIndex(index)}
-                  className={`product-gallery-thumbnail ${activeImageIndex === index ? 'selected' : ''}`}
-                  aria-label={`Show product photo ${index + 1}`}
-                  aria-pressed={activeImageIndex === index}
-                >
-                  <img src={img.url} alt="" />
-                </button>
-              ))}
+                  <button
+                    key={`${img.url}-${index}`}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(index)}
+                    className={`h-11 w-11 shrink-0 overflow-hidden border-2 bg-white p-0 ${
+                      activeImageIndex === index ? 'border-sx-accent' : 'border-white/80'
+                    }`}
+                    aria-label={`Show product photo ${index + 1}`}
+                    aria-pressed={activeImageIndex === index}
+                  >
+                    <img className="block h-full w-full object-cover" src={img.url} alt="" />
+                  </button>
+                ))}
               </div>
-              <span className="product-gallery-count" aria-live="polite">
+              <span
+                className="pointer-events-none absolute bottom-3.5 right-3 z-10 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white"
+                aria-live="polite"
+              >
                 {Math.max(activeImageIndex + 1, 1)} / {galleryImages.length}
               </span>
             </>
           )}
         </div>
 
-        <div className="modal-product-copy">
-          <p className="eyebrow">
+        <div className="flex flex-col justify-start p-6 md:max-h-[90vh] md:overflow-y-auto md:p-8">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
             {current.category} · {current.condition} · Qty: {current.quantity}
           </p>
-          <h2 id="product-title">{current.name}</h2>
-          <div className="modal-price">{formatPrice(current.price)}</div>
+          <h2
+            id="product-title"
+            className="m-0 pr-8 font-display text-2xl font-extrabold leading-tight tracking-tight text-sx-ink md:text-3xl"
+          >
+            {current.name}
+          </h2>
+          <div className="mt-2.5 font-display text-2xl font-extrabold text-sx-primary">
+            {formatPrice(current.price)}
+          </div>
 
           {loadingDetails && (
-            <p className="detail-loading" role="status">
+            <p className="mt-2 text-xs text-sx-muted" role="status">
               Checking the latest listing details...
             </p>
           )}
           {detailError && (
-            <div className="detail-error" role="alert">
+            <div
+              className="mt-3 flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+              role="alert"
+            >
               <span>{detailError} Showing the available listing information.</span>
-              <button type="button" className="quiet-button" onClick={retryDetails}>
+              <button
+                type="button"
+                className="shrink-0 border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
+                onClick={retryDetails}
+              >
                 Try again
               </button>
             </div>
@@ -288,9 +333,14 @@ export default function ProductDialog({
 
           {feedback.text && (
             <p
-              className={`form-notice ${feedback.type === 'success' ? 'success-notice' : ''}`}
+              className={`mt-3 border-l-2 px-3 py-2.5 text-xs font-medium leading-relaxed ${
+                feedback.type === 'success'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  : feedback.type === 'error'
+                    ? 'border-sx-danger bg-red-50 text-sx-danger'
+                    : 'border-amber-400 bg-amber-50 text-amber-900'
+              }`}
               role="status"
-              style={feedback.type === 'error' ? { color: '#b42318' } : undefined}
             >
               {feedback.text}
             </p>
@@ -298,24 +348,38 @@ export default function ProductDialog({
 
           {activePanel === 'details' && (
             <>
-              <p>
+              <p className="mt-4 text-sm leading-6 text-sx-muted">
                 {current.description ||
                   `Quality ${current.condition.toLowerCase()} gear from ${current.brand}.`}
               </p>
-              <span className="modal-location">
-                <Icon name="pin" size={16} /> {current.location} · Listed by{' '}
+
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 border border-sx-border bg-sx-canvas px-3 py-2.5 text-xs text-sx-muted">
+                <Icon name="pin" size={14} className="text-sx-primary" />
+                <span>{current.location}</span>
+                <span>·</span>
+                <span>Listed by</span>
                 {current.sellerId ? (
-                  <a className="seller-store-link" href={`#/sellers/${current.sellerId}`}>
+                  <a
+                    className="font-bold text-sx-primary hover:underline"
+                    href={`#/sellers/${current.sellerId}`}
+                    onClick={onClose}
+                  >
                     {current.seller}
                   </a>
-                ) : current.seller}
-                {current.sellerRatingCount > 0 && ` (${current.sellerRatingAvg}★ · ${current.sellerRatingCount})`}
-              </span>
+                ) : (
+                  <strong className="text-sx-ink">{current.seller}</strong>
+                )}
+                {current.sellerRatingCount > 0 && (
+                  <span className="font-semibold text-sx-ink">
+                    ({current.sellerRatingAvg}★ · {current.sellerRatingCount})
+                  </span>
+                )}
+              </div>
 
-              <div className="modal-actions">
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 {canOrder && (
                   <button
-                    className="primary-action"
+                    className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     type="button"
                     onClick={() => {
                       if (!user) return onRequireAuth()
@@ -328,7 +392,11 @@ export default function ProductDialog({
                 )}
                 {!isOwner && (
                   <button
-                    className={canOrder ? 'secondary-action' : 'primary-action'}
+                    className={
+                      canOrder
+                        ? 'inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+                        : 'inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
+                    }
                     type="button"
                     onClick={() => onMessage(current)}
                   >
@@ -336,11 +404,15 @@ export default function ProductDialog({
                   </button>
                 )}
                 <button
-                  className="secondary-action"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => onToggleSave(current.id)}
                 >
-                  <Icon name="heart" size={18} />
+                  <Icon
+                    name="heart"
+                    size={16}
+                    className={saved ? 'fill-sx-danger text-sx-danger' : ''}
+                  />
                   {saved ? 'Saved' : 'Save'}
                 </button>
               </div>
@@ -348,8 +420,7 @@ export default function ProductDialog({
               {!isOwner && (
                 <button
                   type="button"
-                  className="text-button"
-                  style={{ marginTop: '0.5rem', fontSize: '0.82rem', opacity: 0.8 }}
+                  className="mt-3 self-start bg-transparent text-xs font-semibold text-sx-muted underline-offset-4 hover:text-sx-danger hover:underline"
                   onClick={() => {
                     if (!user) return onRequireAuth()
                     setActivePanel('report')
@@ -359,10 +430,17 @@ export default function ProductDialog({
                 </button>
               )}
 
-              <section className="product-reviews" aria-label="Product reviews">
-                <div className="product-reviews-heading">
-                  <p className="eyebrow">Recent product reviews</p>
-                  {reviews.length > 0 && <span>{reviews.length} shown</span>}
+              <section
+                className="mt-5 border-t border-sx-border pt-4"
+                aria-label="Product reviews"
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                    Recent product reviews
+                  </p>
+                  {reviews.length > 0 && (
+                    <span className="text-xs text-sx-subtle">{reviews.length} shown</span>
+                  )}
                 </div>
                 {loadingDetails ? (
                   <div
@@ -375,33 +453,51 @@ export default function ProductDialog({
                     <SkeletonBlock className="h-3 w-2/3" />
                   </div>
                 ) : reviewsError ? (
-                  <div className="product-review-state" role="alert">
+                  <div
+                    className="flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                    role="alert"
+                  >
                     <span>{reviewsError}</span>
-                    <button type="button" className="quiet-button" onClick={retryDetails}>
+                    <button
+                      type="button"
+                      className="border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink"
+                      onClick={retryDetails}
+                    >
                       Retry
                     </button>
                   </div>
                 ) : reviews.length > 0 ? (
-                  reviews.map((rev) => (
-                    <article key={rev._id} className="product-review">
-                      <strong>{rev.reviewerId?.fullName || 'Buyer'}</strong>
-                      <span>{rev.rating}/5 ★ · {formatDate(rev.createdAt)}</span>
-                      {rev.comment && <p>{rev.comment}</p>}
-                    </article>
-                  ))
+                  <div className="divide-y divide-sx-border">
+                    {reviews.map((rev) => (
+                      <article key={rev._id} className="py-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-sx-ink">
+                            {rev.reviewerId?.fullName || 'Buyer'}
+                          </strong>
+                          <span className="text-sx-muted">
+                            {rev.rating}/5 ★ · {formatDate(rev.createdAt)}
+                          </span>
+                        </div>
+                        {rev.comment && (
+                          <p className="mt-1 leading-relaxed text-sx-muted">{rev.comment}</p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
                 ) : (
-                  <p className="product-review-state">No product reviews yet.</p>
+                  <p className="mt-1 text-xs text-sx-muted">No product reviews yet.</p>
                 )}
               </section>
             </>
           )}
 
           {activePanel === 'order' && (
-            <form className="listing-form" onSubmit={handleOrderSubmit} style={{ marginTop: '0.5rem' }}>
-              <div className="form-row">
-                <label>
+            <form className="mt-4 flex flex-col gap-3.5" onSubmit={handleOrderSubmit}>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-bold text-sx-ink">
                   Quantity
                   <input
+                    className={inputClass}
                     name="quantity"
                     type="number"
                     min={1}
@@ -411,44 +507,76 @@ export default function ProductDialog({
                     required
                   />
                 </label>
-                <label>
+                <label className="block text-xs font-bold text-sx-ink">
                   Handover / Payment
-                  <select name="paymentMethod" defaultValue="meetup_cash">
+                  <select className={inputClass} name="paymentMethod" defaultValue="meetup_cash">
                     <option value="meetup_cash">In-person meetup (Cash)</option>
                     <option value="cod">Cash on Delivery (COD)</option>
                   </select>
                 </label>
               </div>
-              <div className="form-row">
-                <label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-bold text-sx-ink">
                   Recipient name
-                  <input name="fullName" required defaultValue={user?.fullName || ''} />
+                  <input
+                    className={inputClass}
+                    name="fullName"
+                    required
+                    defaultValue={user?.fullName || ''}
+                  />
                 </label>
-                <label>
+                <label className="block text-xs font-bold text-sx-ink">
                   Phone
-                  <input name="phone" required defaultValue={user?.phone || ''} placeholder="+92 300 1234567" />
+                  <input
+                    className={inputClass}
+                    name="phone"
+                    required
+                    defaultValue={user?.phone || ''}
+                    placeholder="+92 300 1234567"
+                  />
                 </label>
               </div>
-              <div className="form-row">
-                <label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-bold text-sx-ink">
                   City
-                  <input name="city" required defaultValue={user?.location?.city || ''} placeholder="Lahore" />
+                  <input
+                    className={inputClass}
+                    name="city"
+                    required
+                    defaultValue={user?.location?.city || ''}
+                    placeholder="Lahore"
+                  />
                 </label>
-                <label>
+                <label className="block text-xs font-bold text-sx-ink">
                   Address / Meetup spot
-                  <input name="addressLine" required placeholder="Street address or public meetup spot" />
+                  <input
+                    className={inputClass}
+                    name="addressLine"
+                    required
+                    placeholder="Street address or public meetup spot"
+                  />
                 </label>
               </div>
-              <label>
+              <label className="block text-xs font-bold text-sx-ink">
                 Notes (optional)
-                <input name="notes" placeholder="Preferred handover time or instructions" />
+                <input
+                  className={inputClass}
+                  name="notes"
+                  placeholder="Preferred handover time or instructions"
+                />
               </label>
-              <div className="modal-actions">
-                <button className="primary-action" type="submit" disabled={submitting}>
-                  {submitting ? 'Placing order...' : `Confirm order · ${formatPrice(computedOrderTotal)}`}
+              <div className="mt-2 flex flex-wrap gap-2.5">
+                <button
+                  className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? 'Placing order...'
+                    : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
-                  className="secondary-action"
+                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -459,10 +587,10 @@ export default function ProductDialog({
           )}
 
           {activePanel === 'report' && (
-            <form className="listing-form" onSubmit={handleReportSubmit} style={{ marginTop: '0.5rem' }}>
-              <label>
+            <form className="mt-4 flex flex-col gap-3.5" onSubmit={handleReportSubmit}>
+              <label className="block text-xs font-bold text-sx-ink">
                 Reason for reporting
-                <select name="reason" defaultValue="misleading_condition">
+                <select className={inputClass} name="reason" defaultValue="misleading_condition">
                   <option value="misleading_condition">Misleading condition</option>
                   <option value="counterfeit">Counterfeit / Fake item</option>
                   <option value="spam">Spam / Duplicate listing</option>
@@ -470,21 +598,26 @@ export default function ProductDialog({
                   <option value="other">Other</option>
                 </select>
               </label>
-              <label>
+              <label className="block text-xs font-bold text-sx-ink">
                 Details
                 <textarea
+                  className={`${inputClass} resize-y`}
                   name="details"
                   rows={3}
                   maxLength={1000}
                   placeholder="Explain what looks wrong with this listing..."
                 />
               </label>
-              <div className="modal-actions">
-                <button className="primary-action" type="submit" disabled={submitting}>
+              <div className="mt-2 flex flex-wrap gap-2.5">
+                <button
+                  className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  type="submit"
+                  disabled={submitting}
+                >
                   {submitting ? 'Submitting...' : 'Submit report'}
                 </button>
                 <button
-                  className="secondary-action"
+                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >

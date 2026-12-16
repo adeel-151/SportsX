@@ -6,6 +6,7 @@ import {
   formatPrice,
   getConditionLabel,
   getInitials,
+  getStatusBadgeClasses,
   getStatusLabel,
   mapProductForUi,
   resolveMediaUrl,
@@ -17,6 +18,9 @@ describe('Frontend Formatters & API Client Helpers', () => {
     assert.equal(formatPrice('bad'), 'PKR 0')
     assert.equal(getConditionLabel('like_new'), 'Like New')
     assert.equal(getStatusLabel('confirmed'), 'Confirmed')
+    assert.match(getStatusBadgeClasses('active'), /bg-sx-primary-soft/)
+    assert.match(getStatusBadgeClasses('pending'), /bg-amber-50/)
+    assert.match(getStatusBadgeClasses('cancelled'), /bg-red-50/)
     assert.equal(getInitials('Adeel Ahmed'), 'AA')
     assert.equal(getInitials(''), 'SX')
   })

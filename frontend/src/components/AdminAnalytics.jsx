@@ -52,11 +52,11 @@ export default function AdminAnalytics({ active, refreshKey }) {
         if (!result) throw new Error('The analytics response was empty.')
         if (currentRequest) setAnalytics(result)
       })
-      .catch((requestError) => {
+      .catch((err) => {
         if (currentRequest) {
           setRequestError({
             key: requestKey,
-            message: requestError.message || 'Could not load analytics.',
+            message: err.message || 'Could not load analytics.',
           })
         }
       })
@@ -73,16 +73,28 @@ export default function AdminAnalytics({ active, refreshKey }) {
   const error = requestError.key === requestKey ? requestError.message : ''
 
   return (
-    <section className="panel analytics-panel" hidden={!active} aria-label="Marketplace analytics">
-      <div className="analytics-header">
+    <section
+      className="mb-6 overflow-hidden border border-sx-border bg-white"
+      hidden={!active}
+      aria-label="Marketplace analytics"
+    >
+      <div className="flex flex-col justify-between gap-4 border-b border-sx-border px-5 py-4 sm:flex-row sm:items-center md:px-6">
         <div>
-          <h2>Marketplace analytics</h2>
-          <p>Platform activity and moderation signals from recorded data.</p>
+          <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+            Marketplace analytics
+          </h2>
+          <p className="mt-1 text-xs text-sx-muted">
+            Platform activity and moderation signals from recorded data.
+          </p>
         </div>
-        <label htmlFor="analytics-period">
+        <label
+          htmlFor="analytics-period"
+          className="flex flex-col gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sx-muted"
+        >
           Time range
           <select
             id="analytics-period"
+            className="h-10 min-w-[160px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
             value={period}
             onChange={(event) => setPeriod(event.target.value)}
           >
@@ -94,45 +106,58 @@ export default function AdminAnalytics({ active, refreshKey }) {
       </div>
 
       {loading ? (
-        <AnalyticsSkeleton />
+        <div className="p-5">
+          <AnalyticsSkeleton />
+        </div>
       ) : error ? (
-        <div className="analytics-state analytics-error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="secondary-action" onClick={() => setRetryCount((count) => count + 1)}>
+        <div
+          className="flex min-h-[210px] flex-col items-center justify-center gap-3 p-6 text-center text-sm text-sx-danger"
+          role="alert"
+        >
+          <p className="m-0">{error}</p>
+          <button
+            type="button"
+            className="inline-flex h-10 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink hover:border-sx-primary"
+            onClick={() => setRetryCount((count) => count + 1)}
+          >
             Try again
           </button>
         </div>
       ) : !analytics ? (
-        <div className="analytics-state">Analytics are not available yet.</div>
+        <div className="flex min-h-[210px] items-center justify-center p-6 text-sm text-sx-muted">
+          Analytics are not available yet.
+        </div>
       ) : (
         <>
-          <div className="analytics-chart-grid">
-            <article className="analytics-card analytics-card-wide">
-              <div className="analytics-card-heading">
-                <h3>New users, listings &amp; orders</h3>
-                <p>Created per day · UTC</p>
+          <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
+            <article className="min-w-0 border border-sx-border bg-white p-4 md:col-span-2">
+              <div>
+                <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
+                  New users, listings &amp; orders
+                </h3>
+                <p className="mt-1 text-xs text-sx-muted">Created per day · UTC</p>
               </div>
               {analytics.activity.some((day) => day.users || day.listings || day.orders) ? (
-                <div className="analytics-chart">
+                <div className="mt-3 h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       accessibilityLayer
                       data={analytics.activity}
                       margin={{ top: 10, right: 12, bottom: 0, left: -18 }}
                     >
-                      <CartesianGrid stroke="#e8eeea" strokeDasharray="3 3" vertical={false} />
+                      <CartesianGrid stroke="#DFE6E1" strokeDasharray="3 3" vertical={false} />
                       <XAxis
                         dataKey="date"
                         tickFormatter={formatDateTick}
                         minTickGap={24}
-                        tick={{ fill: '#78867d', fontSize: 11 }}
+                        tick={{ fill: '#687580', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
                       <YAxis
                         allowDecimals={false}
                         width={40}
-                        tick={{ fill: '#78867d', fontSize: 11 }}
+                        tick={{ fill: '#687580', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -141,24 +166,49 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         formatter={(value, name) => [formatMetric(value), name]}
                       />
                       <Legend />
-                      <Line type="monotone" dataKey="users" name="Users" stroke="#0f8178" strokeWidth={2.5} dot={false} />
-                      <Line type="monotone" dataKey="listings" name="Listings" stroke="#d28a2e" strokeWidth={2.5} dot={false} />
-                      <Line type="monotone" dataKey="orders" name="Orders" stroke="#687ca8" strokeWidth={2.5} dot={false} />
+                      <Line
+                        type="monotone"
+                        dataKey="users"
+                        name="Users"
+                        stroke="#16877F"
+                        strokeWidth={2.5}
+                        dot={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="listings"
+                        name="Listings"
+                        stroke="#D28A2E"
+                        strokeWidth={2.5}
+                        dot={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="orders"
+                        name="Orders"
+                        stroke="#101C2B"
+                        strokeWidth={2.5}
+                        dot={false}
+                      />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="analytics-empty">No activity data for this period.</p>
+                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                  No activity data for this period.
+                </p>
               )}
             </article>
 
-            <article className="analytics-card">
-              <div className="analytics-card-heading">
-                <h3>Orders by status</h3>
-                <p>All recorded orders</p>
+            <article className="min-w-0 border border-sx-border bg-white p-4">
+              <div>
+                <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
+                  Orders by status
+                </h3>
+                <p className="mt-1 text-xs text-sx-muted">All recorded orders</p>
               </div>
               {analytics.orderStatuses.some((item) => item.count > 0) ? (
-                <div className="analytics-chart">
+                <div className="mt-3 h-[260px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       accessibilityLayer
@@ -166,11 +216,11 @@ export default function AdminAnalytics({ active, refreshKey }) {
                       layout="vertical"
                       margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
                     >
-                      <CartesianGrid stroke="#e8eeea" strokeDasharray="3 3" horizontal={false} />
+                      <CartesianGrid stroke="#DFE6E1" strokeDasharray="3 3" horizontal={false} />
                       <XAxis
                         type="number"
                         allowDecimals={false}
-                        tick={{ fill: '#78867d', fontSize: 11 }}
+                        tick={{ fill: '#687580', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -179,7 +229,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         type="category"
                         width={88}
                         tickFormatter={(status) => ORDER_STATUS_LABELS[status] || status}
-                        tick={{ fill: '#536158', fontSize: 11 }}
+                        tick={{ fill: '#101C2B', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -187,22 +237,26 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         formatter={(value) => [formatMetric(value), 'Orders']}
                         labelFormatter={(status) => ORDER_STATUS_LABELS[status] || status}
                       />
-                      <Bar dataKey="count" name="Orders" fill="#0f8178" radius={[0, 5, 5, 0]} />
+                      <Bar dataKey="count" name="Orders" fill="#16877F" radius={[0, 3, 3, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="analytics-empty">No orders have been recorded yet.</p>
+                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                  No orders have been recorded yet.
+                </p>
               )}
             </article>
 
-            <article className="analytics-card">
-              <div className="analytics-card-heading">
-                <h3>Active listings by sport</h3>
-                <p>Currently active listings</p>
+            <article className="min-w-0 border border-sx-border bg-white p-4">
+              <div>
+                <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
+                  Active listings by sport
+                </h3>
+                <p className="mt-1 text-xs text-sx-muted">Currently active listings</p>
               </div>
               {analytics.activeListingsByCategory.length ? (
-                <div className="analytics-chart">
+                <div className="mt-3 h-[260px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       accessibilityLayer
@@ -210,11 +264,11 @@ export default function AdminAnalytics({ active, refreshKey }) {
                       layout="vertical"
                       margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
                     >
-                      <CartesianGrid stroke="#e8eeea" strokeDasharray="3 3" horizontal={false} />
+                      <CartesianGrid stroke="#DFE6E1" strokeDasharray="3 3" horizontal={false} />
                       <XAxis
                         type="number"
                         allowDecimals={false}
-                        tick={{ fill: '#78867d', fontSize: 11 }}
+                        tick={{ fill: '#687580', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -222,42 +276,59 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         dataKey="category"
                         type="category"
                         width={100}
-                        tick={{ fill: '#536158', fontSize: 11 }}
+                        tick={{ fill: '#101C2B', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
                       <Tooltip formatter={(value) => [formatMetric(value), 'Active listings']} />
-                      <Bar dataKey="count" name="Active listings" fill="#d28a2e" radius={[0, 5, 5, 0]} />
+                      <Bar
+                        dataKey="count"
+                        name="Active listings"
+                        fill="#101C2B"
+                        radius={[0, 3, 3, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="analytics-empty">No active listings to show.</p>
+                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                  No active listings to show.
+                </p>
               )}
             </article>
 
-            <article className="analytics-card">
-              <div className="analytics-card-heading">
-                <h3>Open reports by age</h3>
-                <p>Prioritize older reports for review</p>
+            <article className="min-w-0 border border-sx-border bg-white p-4 md:col-span-2">
+              <div>
+                <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
+                  Open reports by age
+                </h3>
+                <p className="mt-1 text-xs text-sx-muted">
+                  Prioritize older reports for review
+                </p>
               </div>
-              <div className="report-age-grid">
-                <div>
-                  <strong>{formatMetric(analytics.openReportsByAge.last24Hours)}</strong>
-                  <span>Last 24 hours</span>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
+                  <strong className="font-display text-2xl font-extrabold text-sx-ink">
+                    {formatMetric(analytics.openReportsByAge.last24Hours)}
+                  </strong>
+                  <span className="text-xs text-sx-muted">Last 24 hours</span>
                 </div>
-                <div>
-                  <strong>{formatMetric(analytics.openReportsByAge.oneToSevenDays)}</strong>
-                  <span>1–7 days</span>
+                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
+                  <strong className="font-display text-2xl font-extrabold text-sx-ink">
+                    {formatMetric(analytics.openReportsByAge.oneToSevenDays)}
+                  </strong>
+                  <span className="text-xs text-sx-muted">1–7 days</span>
                 </div>
-                <div className="report-age-overdue">
-                  <strong>{formatMetric(analytics.openReportsByAge.overSevenDays)}</strong>
-                  <span>Over 7 days</span>
+                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-amber-300 bg-amber-50 p-4">
+                  <strong className="font-display text-2xl font-extrabold text-amber-800">
+                    {formatMetric(analytics.openReportsByAge.overSevenDays)}
+                  </strong>
+                  <span className="text-xs text-amber-900">Over 7 days</span>
                 </div>
               </div>
             </article>
           </div>
-          <p className="analytics-disclaimer">
+          <p className="mx-5 mb-5 text-xs leading-5 text-sx-muted">
             Order counts reflect records only. SportX does not verify cash or COD payment.
           </p>
         </>

@@ -4,7 +4,7 @@ import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { TableSkeleton } from '../components/Skeletons'
-import { formatDate, formatPrice, getStatusLabel } from '../utils/formatters'
+import { formatDate, formatPrice, getStatusBadgeClasses, getStatusLabel } from '../utils/formatters'
 
 export default function OrdersPage({ user, onRequireAuth }) {
   const [roleTab, setRoleTab] = useState('all') // 'all' | 'buyer' | 'seller'
@@ -40,7 +40,11 @@ export default function OrdersPage({ user, onRequireAuth }) {
           title="Sign in to track your orders"
           description="Place orders, coordinate handovers, and track status updates."
           action={
-            <button className="primary-action page-action" onClick={onRequireAuth}>
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
               Sign in
             </button>
           }
@@ -66,9 +70,21 @@ export default function OrdersPage({ user, onRequireAuth }) {
         eyebrow="Order management"
         title="Orders"
         description="Open any order for its status timeline, item and handover details. Confirm handovers and leave verified reviews."
+        action={
+          <a
+            className="inline-flex h-11 items-center justify-center border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
+            href="#/shop"
+          >
+            Browse equipment
+          </a>
+        }
       />
 
-      <div className="admin-tabs" role="tablist" aria-label="Order role filter">
+      <div
+        className="mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
+        role="tablist"
+        aria-label="Order role filter"
+      >
         {[
           ['all', 'All orders'],
           ['buyer', 'My purchases'],
@@ -79,7 +95,11 @@ export default function OrdersPage({ user, onRequireAuth }) {
             type="button"
             role="tab"
             aria-selected={roleTab === key}
-            className={roleTab === key ? 'selected' : ''}
+            className={`px-4 py-2 text-xs font-bold transition-colors ${
+              roleTab === key
+                ? 'bg-sx-ink text-white'
+                : 'bg-transparent text-sx-muted hover:bg-sx-canvas hover:text-sx-ink'
+            }`}
             onClick={() => setRoleTab(key)}
           >
             {label}
@@ -89,19 +109,24 @@ export default function OrdersPage({ user, onRequireAuth }) {
 
       {notice.text && (
         <p
-          className={`form-notice ${notice.type === 'success' ? 'success-notice' : ''}`}
+          className={`mb-4 border-l-2 px-4 py-3 text-sm font-medium ${
+            notice.type === 'success'
+              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+              : 'border-sx-danger bg-red-50 text-sx-danger'
+          }`}
           role="status"
-          style={notice.type === 'error' ? { color: '#b42318', marginBottom: '0.75rem' } : { marginBottom: '0.75rem' }}
         >
           {notice.text}
         </p>
       )}
 
-      <section className="panel table-panel">
-        <div className="panel-heading">
+      <section className="overflow-hidden border border-sx-border bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
-            <h2>Order history</h2>
-            <p>{orders.length} order{orders.length === 1 ? '' : 's'} found</p>
+            <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Order history</h2>
+            <p className="mt-1 text-xs text-sx-muted">
+              {orders.length} order{orders.length === 1 ? '' : 's'} found
+            </p>
           </div>
         </div>
 
@@ -110,19 +135,19 @@ export default function OrdersPage({ user, onRequireAuth }) {
             <TableSkeleton rows={5} cols={6} label="Loading your orders" />
           </div>
         ) : orders.length ? (
-          <div className="table-scroll">
-            <table>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left whitespace-nowrap">
               <thead>
-                <tr>
-                  <th>Order #</th>
-                  <th>Item</th>
-                  <th>Date</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  <th className="px-5 py-3.5">Order #</th>
+                  <th className="px-5 py-3.5">Item</th>
+                  <th className="px-5 py-3.5">Date</th>
+                  <th className="px-5 py-3.5">Total</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
                 {orders.map((order) => {
                   const isSeller = String(order.sellerId?._id || order.sellerId) === String(user._id)
                   const counterpartName = isSeller
@@ -130,35 +155,49 @@ export default function OrdersPage({ user, onRequireAuth }) {
                     : `Seller: ${order.sellerId?.fullName || 'Seller'}`
 
                   return (
-                    <tr key={order._id}>
-                      <td>
-                        <a className="order-detail-link" href={`#/orders/${order._id}`}>
-                          <strong>{order.orderNumber}</strong>
-                          <span>View details</span>
+                    <tr key={order._id} className="transition-colors hover:bg-sx-canvas/60">
+                      <td className="px-5 py-4 align-top">
+                        <a
+                          className="inline-flex flex-col gap-0.5 text-sx-primary hover:underline"
+                          href={`#/orders/${order._id}`}
+                        >
+                          <strong className="font-display text-sm font-bold text-sx-ink">
+                            {order.orderNumber}
+                          </strong>
+                          <span className="text-[11px] font-bold text-sx-primary">View details</span>
                         </a>
-                        <small className="cell-subtitle">
+                        <small className="mt-1 block text-[11px] text-sx-subtle">
                           {order.paymentMethod === 'cod' ? 'COD' : 'Meetup Cash'}
                         </small>
                       </td>
-                      <td>
-                        {order.productSnapshot?.title || 'Sports item'} × {order.quantity}
-                        <small className="cell-subtitle">
-                          {counterpartName} · {order.shippingAddress?.city || ''}
+                      <td className="px-5 py-4 align-top">
+                        <strong className="text-sm font-semibold text-sx-ink">
+                          {order.productSnapshot?.title || 'Sports item'} × {order.quantity}
+                        </strong>
+                        <small className="mt-1 block text-[11px] text-sx-subtle">
+                          {counterpartName}
+                          {order.shippingAddress?.city ? ` · ${order.shippingAddress.city}` : ''}
                         </small>
                       </td>
-                      <td>{formatDate(order.createdAt)}</td>
-                      <td>{formatPrice(order.totalAmount)}</td>
-                      <td>
-                        <span className={`status-pill ${order.orderStatus}`}>
+                      <td className="px-5 py-4 align-top text-sx-ink">
+                        {formatDate(order.createdAt)}
+                      </td>
+                      <td className="px-5 py-4 align-top font-display text-sm font-bold text-sx-ink">
+                        {formatPrice(order.totalAmount)}
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <span
+                          className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(order.orderStatus)}`}
+                        >
                           {getStatusLabel(order.orderStatus)}
                         </span>
                       </td>
-                      <td>
-                        <div className="row-actions">
+                      <td className="px-5 py-4 align-top">
+                        <div className="flex items-center gap-1.5">
                           {order.orderStatus === 'pending' && isSeller && (
                             <button
                               type="button"
-                              className="quiet-button approve-button"
+                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'confirmed')}
                             >
                               Confirm
@@ -167,7 +206,7 @@ export default function OrdersPage({ user, onRequireAuth }) {
                           {order.orderStatus === 'confirmed' && (
                             <button
                               type="button"
-                              className="quiet-button approve-button"
+                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'completed')}
                             >
                               Mark completed
@@ -176,14 +215,17 @@ export default function OrdersPage({ user, onRequireAuth }) {
                           {(order.orderStatus === 'pending' || order.orderStatus === 'confirmed') && (
                             <button
                               type="button"
-                              className="quiet-button danger-button"
+                              className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'cancelled')}
                             >
                               Cancel
                             </button>
                           )}
                           {order.orderStatus === 'completed' && (
-                            <a className="quiet-button" href="#/reviews">
+                            <a
+                              className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                              href="#/reviews"
+                            >
                               Leave review
                             </a>
                           )}
@@ -196,21 +238,28 @@ export default function OrdersPage({ user, onRequireAuth }) {
             </table>
           </div>
         ) : (
-          <EmptyState
-            icon="bag"
-            title="No orders yet"
-            description="Browse the marketplace and place an order on any available item."
-            action={
-              <a className="primary-action page-action" href="#/">
-                Browse gear
-              </a>
-            }
-          />
+          <div className="p-5">
+            <EmptyState
+              icon="bag"
+              title="No orders yet"
+              description="Browse the marketplace and place an order on any available item."
+              action={
+                <a
+                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  href="#/"
+                >
+                  Browse gear
+                </a>
+              }
+            />
+          </div>
         )}
       </section>
 
-      <div className="info-banner">
-        <strong>Marketplace safety</strong>
+      <div className="mt-5 flex flex-col gap-1 border-l-2 border-sx-primary bg-sx-primary-soft px-5 py-4 text-xs leading-relaxed text-sx-ink">
+        <strong className="font-bold uppercase tracking-wider text-sx-primary-hover">
+          Marketplace safety
+        </strong>
         <span>
           Inspect items carefully before completing a handover, and keep all coordination inside
           SportX messages.
