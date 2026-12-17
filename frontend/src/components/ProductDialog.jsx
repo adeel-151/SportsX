@@ -19,6 +19,7 @@ export default function ProductDialog({
   const [fetchedDetail, setFetchedDetail] = useState(null)
   const [reviews, setReviews] = useState([])
   const [similarProducts, setSimilarProducts] = useState([])
+  const [copiedLink, setCopiedLink] = useState(false)
   const [selectedImageIndex, setSelectedImageIndex] = useState(-1)
   const [activePanel, setActivePanel] = useState('details') // 'details' | 'order' | 'report'
   const [orderQty, setOrderQty] = useState(1)
@@ -427,6 +428,24 @@ export default function ProductDialog({
                     className={saved ? 'fill-sx-danger text-sx-danger' : ''}
                   />
                   {saved ? 'Saved' : 'Save'}
+                </button>
+                <button
+                  className="inline-flex h-11 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  type="button"
+                  aria-label="Copy listing link"
+                  onClick={async () => {
+                    const shareUrl = `${window.location.origin}/#/products/${current.id}`
+                    try {
+                      await navigator.clipboard?.writeText(shareUrl)
+                    } catch {
+                      // Clipboard may be unavailable in restricted contexts
+                    }
+                    setCopiedLink(true)
+                    setTimeout(() => setCopiedLink(false), 2000)
+                  }}
+                >
+                  <Icon name={copiedLink ? 'check' : 'share'} size={15} />
+                  {copiedLink ? 'Copied link' : 'Share'}
                 </button>
               </div>
 

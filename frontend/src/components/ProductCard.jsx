@@ -1,52 +1,31 @@
 import { formatPrice } from '../utils/formatters'
+import { getCategoryImage } from '../utils/categoryMedia'
 import Icon from './Icon'
-import SportIcon from './SportIcon'
-import badmintonImage from '../assets/sports/badminton.jpg'
-import basketballImage from '../assets/sports/basketball.jpg'
-import cricketImage from '../assets/sports/cricket.jpg'
-import cyclingImage from '../assets/sports/cycling.jpg'
-import fitnessImage from '../assets/sports/fitness.jpg'
-import footballImage from '../assets/sports/football.jpg'
-import otherSportsImage from '../assets/sports/other-sports.jpg'
-import runningImage from '../assets/sports/running-footwear.jpg'
-import swimmingImage from '../assets/sports/swimming.jpg'
-import tennisImage from '../assets/sports/tennis.jpg'
 
-const CATEGORY_IMAGES = {
-  badminton: badmintonImage,
-  basketball: basketballImage,
-  cricket: cricketImage,
-  cycling: cyclingImage,
-  fitness: fitnessImage,
-  'gym-fitness': fitnessImage,
-  football: footballImage,
-  'other-sports': otherSportsImage,
-  'running-footwear': runningImage,
-  running: runningImage,
-  swimming: swimmingImage,
-  tennis: tennisImage,
+const CONDITION_BADGE_CLASSES = {
+  new: 'text-sx-primary',
+  'like-new': 'text-sx-primary',
+  good: 'text-sx-ink',
+  fair: 'text-sx-muted',
 }
 
 export default function ProductCard({ product, saved, onToggleSave, onSelect }) {
   const availabilityLabel =
     product.quantity === 1 ? '1 available' : `${product.quantity} available`
-  const categoryKey = String(product.categorySlug || product.category || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-  const fallbackImage = CATEGORY_IMAGES[categoryKey] || otherSportsImage
+  const fallbackImage = getCategoryImage(product.categorySlug || product.category)
+  const conditionTone = CONDITION_BADGE_CLASSES[product.conditionRaw] || 'text-sx-ink'
 
   return (
-    <article className="sx-product-card">
-      <div className="sx-product-media">
+    <article className="group min-w-0 overflow-hidden border border-sx-border bg-white transition-shadow hover:shadow-lg">
+      <div className="relative aspect-[4/3] overflow-hidden bg-sx-soft">
         <button
           type="button"
-          className="sx-product-media-btn"
+          className="block h-full w-full"
           onClick={() => onSelect(product)}
           aria-label={`View ${product.name}`}
         >
           <img
-            className={`sx-product-photo ${product.image ? '' : 'is-category-fallback'}`}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             src={product.thumbnail || product.image || fallbackImage}
             alt={product.image ? product.name : `${product.category} sports equipment`}
             loading="lazy"
@@ -59,39 +38,43 @@ export default function ProductCard({ product, saved, onToggleSave, onSelect }) 
         </button>
 
         <span
-          className={`sx-condition-badge sx-condition-${product.conditionRaw || 'good'}`}
+          className={`absolute left-2 top-2 inline-flex items-center border border-white/70 bg-white px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide sm:left-3 sm:top-3 sm:px-2.5 sm:text-[10px] ${conditionTone}`}
         >
           {product.condition}
         </span>
 
+        <span className="absolute right-2 top-2 inline-flex items-center border border-white/70 bg-sx-ink/85 px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white sm:right-3 sm:top-3 sm:px-2.5 sm:text-[10px]">
+          {availabilityLabel}
+        </span>
+
         <button
           type="button"
-          className={`sx-wishlist-btn ${saved ? 'is-saved' : ''}`}
+          className={`absolute right-2 top-9 inline-flex h-8 w-8 items-center justify-center border border-white/70 bg-white transition-colors hover:text-sx-danger sm:right-3 sm:top-12 sm:h-9 sm:w-9 ${
+            saved ? 'text-sx-danger' : 'text-sx-ink'
+          }`}
           onClick={() => onToggleSave(product.id)}
           aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={saved}
         >
-          <Icon name="heart" size={17} />
+          <Icon name="heart" size={17} className={saved ? 'fill-sx-danger' : ''} />
         </button>
-
-        <span className="sx-availability-badge">{availabilityLabel}</span>
       </div>
 
-      <div className="sx-product-body">
-        <div className="sx-product-kicker">
-          <span className="sx-product-category">{product.category}</span>
+      <div className="p-3 sm:p-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-sx-muted">
+          <span>{product.category}</span>
           {product.brand && product.brand !== 'Unbranded' && (
             <>
-              <span className="sx-kicker-dot" aria-hidden="true" />
-              <span className="sx-product-brand">{product.brand}</span>
+              <span className="h-1 w-1 bg-sx-primary" aria-hidden="true" />
+              <span className="truncate">{product.brand}</span>
             </>
           )}
         </div>
 
-        <h3 className="sx-product-title-wrap">
+        <h3 className="mt-2 min-h-10 sm:min-h-12">
           <button
             type="button"
-            className="sx-product-title"
+            className="line-clamp-2 text-left font-display text-sm font-bold leading-5 text-sx-ink transition-colors hover:text-sx-primary sm:text-base sm:leading-6"
             onClick={() => onSelect(product)}
             title={product.name}
           >
@@ -99,41 +82,46 @@ export default function ProductCard({ product, saved, onToggleSave, onSelect }) 
           </button>
         </h3>
 
-        <div className="sx-product-seller-row">
+        <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
           {product.sellerId ? (
-            <a className="sx-product-seller" href={`#/sellers/${product.sellerId}`}>
-              By {product.seller}
+            <a
+              className="truncate text-xs text-sx-muted transition-colors hover:text-sx-primary"
+              href={`#/sellers/${product.sellerId}`}
+            >
+              {product.seller}
             </a>
           ) : (
-            <span className="sx-product-seller-text">By {product.seller}</span>
+            <span className="truncate text-xs text-sx-muted">{product.seller}</span>
           )}
 
           {product.sellerRatingCount > 0 ? (
             <span
-              className="sx-product-rating"
-              aria-label={`${Number(product.sellerRatingAvg).toFixed(1)} out of 5 seller rating`}
+              className="inline-flex shrink-0 items-center gap-1 text-xs text-amber-600"
+              aria-label={`Seller rating ${Number(product.sellerRatingAvg || 0).toFixed(1)} out of 5`}
             >
-              <Icon name="star" size={12} />
-              <strong>{Number(product.sellerRatingAvg).toFixed(1)}</strong>
-              <span>({product.sellerRatingCount})</span>
+              <Icon name="star" size={12} className="fill-amber-500 text-amber-500" />
+              <strong>{Number(product.sellerRatingAvg || 0).toFixed(1)}</strong>
+              <span className="text-[10px] text-sx-subtle">({product.sellerRatingCount})</span>
             </span>
           ) : (
-            <span className="sx-product-new-seller">New seller</span>
+            <span className="shrink-0 text-[10px] text-sx-subtle">Seller</span>
           )}
         </div>
 
         {product.location && (
-          <div className="sx-product-location">
+          <div className="mt-2 flex items-center gap-1.5 truncate text-xs text-sx-muted">
             <Icon name="pin" size={13} />
-            <span>{product.location}</span>
+            <span className="truncate">{product.location}</span>
           </div>
         )}
 
-        <div className="sx-product-footer">
-          <strong className="sx-product-price">{formatPrice(product.price)}</strong>
+        <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-sx-border pt-3 sm:flex-row sm:items-center">
+          <strong className="text-lg font-extrabold text-sx-ink">
+            {formatPrice(product.price)}
+          </strong>
           <button
             type="button"
-            className="sx-product-details-btn"
+            className="inline-flex items-center gap-1 text-xs font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
             onClick={() => onSelect(product)}
           >
             <span>View Details</span>

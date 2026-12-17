@@ -50,7 +50,13 @@ export default function OrderDetailPage({ user, orderId, onRequireAuth }) {
   }, [orderId, user])
 
   useEffect(() => {
-    loadOrder()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOrder()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadOrder])
 
   if (!user) {

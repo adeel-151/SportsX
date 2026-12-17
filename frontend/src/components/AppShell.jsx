@@ -124,7 +124,7 @@ export default function AppShell({
   }
 
   return (
-    <div className="app-shell">
+    <div className="min-h-screen bg-sx-canvas">
       <header className={`sx-navbar ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="sx-navbar-inner">
           <a className="sx-brand" href="#/" aria-label="SportX home" onClick={closeMenus}>

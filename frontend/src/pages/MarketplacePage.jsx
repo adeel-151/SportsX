@@ -5,30 +5,13 @@ import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
+import {
+  CATEGORY_IMAGES,
+  cricketImage,
+  footballImage,
+  otherSportsImage,
+} from '../utils/categoryMedia'
 import { getSportIconName, mapProductForUi } from '../utils/formatters'
-import badmintonImage from '../assets/sports/badminton.jpg'
-import basketballImage from '../assets/sports/basketball.jpg'
-import cricketImage from '../assets/sports/cricket.jpg'
-import cyclingImage from '../assets/sports/cycling.jpg'
-import fitnessImage from '../assets/sports/fitness.jpg'
-import footballImage from '../assets/sports/football.jpg'
-import otherSportsImage from '../assets/sports/other-sports.jpg'
-import runningImage from '../assets/sports/running-footwear.jpg'
-import swimmingImage from '../assets/sports/swimming.jpg'
-import tennisImage from '../assets/sports/tennis.jpg'
-
-const CATEGORY_IMAGES = {
-  badminton: badmintonImage,
-  basketball: basketballImage,
-  cricket: cricketImage,
-  cycling: cyclingImage,
-  'gym-fitness': fitnessImage,
-  football: footballImage,
-  'other-sports': otherSportsImage,
-  'running-footwear': runningImage,
-  swimming: swimmingImage,
-  tennis: tennisImage,
-}
 
 const DEFAULT_CONDITIONS = [
   { value: 'new', label: 'Brand New' },
@@ -97,6 +80,20 @@ const TRUST_GUIDANCE = [
   },
 ]
 
+function parseUrlFilters(search = '') {
+  const params = new URLSearchParams(search || '')
+  const rawPage = Number.parseInt(params.get('page') || '1', 10)
+  return {
+    q: (params.get('q') || '').trim(),
+    category: (params.get('category') || '').trim().toLowerCase(),
+    condition: (params.get('condition') || '').trim().toLowerCase(),
+    minPrice: (params.get('minPrice') || '').trim(),
+    maxPrice: (params.get('maxPrice') || '').trim(),
+    sort: (params.get('sort') || 'newest').trim() || 'newest',
+    page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+  }
+}
+
 export default function MarketplacePage({
   categories = [],
   categoryError = '',
@@ -104,22 +101,25 @@ export default function MarketplacePage({
   wishlistIds = [],
   user,
   refreshKey = 0,
+  routeBase = '/',
+  routeSearch = '',
   onToggleSave,
   onSelect,
   onRequireAuth,
   wishlistOnly = false,
   browseOnly = false,
 }) {
-  const [searchInput, setSearchInput] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('')
-  const [sort, setSort] = useState('newest')
-  const [condition, setCondition] = useState('')
-  const [minimumPrice, setMinimumPrice] = useState('')
-  const [maximumPrice, setMaximumPrice] = useState('')
-  const [debouncedMinPrice, setDebouncedMinPrice] = useState('')
-  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('')
-  const [page, setPage] = useState(1)
+  const initialFilters = parseUrlFilters(wishlistOnly ? '' : routeSearch)
+  const [searchInput, setSearchInput] = useState(initialFilters.q)
+  const [debouncedSearch, setDebouncedSearch] = useState(initialFilters.q)
+  const [activeCategory, setActiveCategory] = useState(initialFilters.category)
+  const [sort, setSort] = useState(initialFilters.sort)
+  const [condition, setCondition] = useState(initialFilters.condition)
+  const [minimumPrice, setMinimumPrice] = useState(initialFilters.minPrice)
+  const [maximumPrice, setMaximumPrice] = useState(initialFilters.maxPrice)
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState(initialFilters.minPrice)
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(initialFilters.maxPrice)
+  const [page, setPage] = useState(initialFilters.page)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
@@ -172,14 +172,53 @@ export default function MarketplacePage({
   }, [wishlistOnly, browseOnly, user?._id, refreshKey])
 
   useEffect(() => {
+    const nextQ = searchInput.trim()
+    const nextMin = minimumPrice.trim()
+    const nextMax = maximumPrice.trim()
+    if (
+      nextQ === debouncedSearch &&
+      nextMin === debouncedMinPrice &&
+      nextMax === debouncedMaxPrice
+    ) {
+      return undefined
+    }
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim())
-      setDebouncedMinPrice(minimumPrice.trim())
-      setDebouncedMaxPrice(maximumPrice.trim())
+      setDebouncedSearch(nextQ)
+      setDebouncedMinPrice(nextMin)
+      setDebouncedMaxPrice(nextMax)
       setPage(1)
     }, 350)
     return () => clearTimeout(timer)
-  }, [searchInput, minimumPrice, maximumPrice])
+  }, [searchInput, minimumPrice, maximumPrice, debouncedSearch, debouncedMinPrice, debouncedMaxPrice])
+
+  useEffect(() => {
+    if (wishlistOnly) return
+    const currentHash = window.location.hash
+    if (currentHash && !currentHash.startsWith('#/')) return
+    const params = new URLSearchParams()
+    if (debouncedSearch) params.set('q', debouncedSearch)
+    if (activeCategory) params.set('category', activeCategory)
+    if (condition) params.set('condition', condition)
+    if (debouncedMinPrice) params.set('minPrice', debouncedMinPrice)
+    if (debouncedMaxPrice) params.set('maxPrice', debouncedMaxPrice)
+    if (sort && sort !== 'newest') params.set('sort', sort)
+    if (page > 1) params.set('page', String(page))
+    const query = params.toString()
+    const nextHash = `#${routeBase}${query ? `?${query}` : ''}`
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash)
+    }
+  }, [
+    wishlistOnly,
+    routeBase,
+    debouncedSearch,
+    activeCategory,
+    condition,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    sort,
+    page,
+  ])
 
   useEffect(() => {
     if (!mobileFiltersOpen) return undefined
@@ -258,7 +297,13 @@ export default function MarketplacePage({
   ])
 
   useEffect(() => {
-    loadCatalog()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadCatalog()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadCatalog, refreshKey])
 
   const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
@@ -305,7 +350,11 @@ export default function MarketplacePage({
               title="Sign in to view your wishlist"
               description="Sign in to access the sports equipment you have saved."
               action={
-                <button type="button" className="primary-action page-action" onClick={onRequireAuth}>
+                <button
+                  type="button"
+                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  onClick={onRequireAuth}
+                >
                   Sign in
                 </button>
               }
@@ -320,9 +369,16 @@ export default function MarketplacePage({
     <main className={wishlistOnly ? 'sx-wishlist-page' : browseOnly ? 'sx-shop-page' : 'sx-home-page'}>
       {!wishlistOnly && categoryError && (
         <div className="sx-container sx-error-wrap">
-          <div className="category-load-error" role="alert">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            role="alert"
+          >
             <span>Unable to load sports categories: {categoryError}</span>
-            <button type="button" className="quiet-button" onClick={onRetryCategories}>
+            <button
+              type="button"
+              className="border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+              onClick={onRetryCategories}
+            >
               Retry categories
             </button>
           </div>
@@ -773,17 +829,28 @@ export default function MarketplacePage({
           )}
 
           {error && (
-            <div className="info-banner sx-catalog-error" role="alert">
-              <strong>{invalidPriceRange ? 'Check your price range' : 'Could not load listings'}</strong>
-              <span>{error}</span>
+            <div
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-red-200 bg-red-50 px-4 py-4 text-sm text-sx-danger"
+              role="alert"
+            >
+              <div>
+                <strong className="mr-2 font-bold">
+                  {invalidPriceRange ? 'Check your price range' : 'Could not load listings'}
+                </strong>
+                <span>{error}</span>
+              </div>
               {invalidPriceRange ? (
-                <button type="button" className="quiet-button" onClick={clearFilters}>
+                <button
+                  type="button"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                  onClick={clearFilters}
+                >
                   Reset filters
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="quiet-button"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
                   onClick={loadCatalog}
                   disabled={loading}
                 >
@@ -816,7 +883,6 @@ export default function MarketplacePage({
                 <div className="sx-pagination">
                   <button
                     type="button"
-                    className="secondary-action"
                     disabled={!pagination.hasPrevPage}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
@@ -827,7 +893,6 @@ export default function MarketplacePage({
                   </span>
                   <button
                     type="button"
-                    className="secondary-action"
                     disabled={!pagination.hasNextPage}
                     onClick={() => setPage((p) => p + 1)}
                   >
@@ -847,11 +912,18 @@ export default function MarketplacePage({
               }
               action={
                 wishlistOnly ? (
-                  <a className="primary-action page-action" href="#/">
+                  <a
+                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    href="#/"
+                  >
                     Browse equipment
                   </a>
                 ) : (
-                  <button type="button" onClick={clearFilters}>
+                  <button
+                    type="button"
+                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    onClick={clearFilters}
+                  >
                     Clear filters
                   </button>
                 )
@@ -975,7 +1047,7 @@ export default function MarketplacePage({
             <div className="sx-filter-drawer-footer">
               <button
                 type="button"
-                className="secondary-action"
+                className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 onClick={() => {
                   clearFilters()
                   setMobileFiltersOpen(false)
@@ -985,7 +1057,7 @@ export default function MarketplacePage({
               </button>
               <button
                 type="button"
-                className="primary-action"
+                className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                 onClick={() => setMobileFiltersOpen(false)}
               >
                 Show {pagination.total} {pagination.total === 1 ? 'Listing' : 'Listings'}

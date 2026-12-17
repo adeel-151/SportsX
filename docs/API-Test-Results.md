@@ -17,7 +17,7 @@
 | Backend suites passed | 15 |
 | Frontend suites passed | 2 |
 | Production frontend build | PASS |
-| Frontend lint (`oxlint`) | PASS — 0 errors, 15 advisory `react(set-state-in-effect)` warnings |
+| Frontend lint (`oxlint`) | PASS — 0 errors, 0 warnings across 35 files |
 | `npm audit` | 0 vulnerabilities (last recorded run) |
 
 **Overall: PASS**
@@ -35,9 +35,9 @@ The current v1 direction is a responsive web marketplace. The original 12-week p
 | Backend `npm test` | PASS — 61/61 across 15 suites (including endpoint-by-role guard matrix, change-password token rotation, and AI recommendations/similarity/price estimation + fallback behavior) |
 | AI service `unittest` | PASS — 5/5 Python tests across `ai-service/tests/test_scoring.py` (personalized ranking, cold-start diversity, similar gear, condition-scaled price estimation) |
 | Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping, status badges, plus API-client/token/query-string helpers) |
-| `npm run build` | PASS — Vite production build, 680 modules transformed, lazy admin-analytics chunk emitted |
-| `npm run lint --workspace frontend` | PASS with 15 `react(set-state-in-effect)` warnings and 0 errors |
-| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/recommendations/similar gear modal + lazy images, zero horizontal overflow across `1440px`–`360px`, and authenticated buyer/seller/admin/AI price-guide/password-change flows with 0 console/page errors |
+| `npm run build` | PASS — Vite production build, 681 modules transformed, optimized WebP sport assets, trimmed CSS (`70.64 kB` / `10.72 kB` gzip) |
+| `npm run lint --workspace frontend` | PASS — 0 errors and 0 warnings (`oxlint`) |
+| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/recommendations/similar gear + `#/products/:id` deep-link + URL-synced filters + Escape drawer + lazy images, zero horizontal overflow across `1440px`–`360px`, and authenticated buyer/seller/admin/AI price-guide/password-change flows with 0 console/page errors |
 | Production storefront | PASS — refreshed hero/assets loaded; categories and API-backed products rendered |
 | Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 

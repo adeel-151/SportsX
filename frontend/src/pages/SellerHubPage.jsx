@@ -32,7 +32,13 @@ export default function SellerHubPage({ user, onRequireAuth }) {
   }, [user])
 
   useEffect(() => {
-    loadListings()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadListings()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadListings])
 
   if (!user) {

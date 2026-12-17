@@ -470,6 +470,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(dialog.getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
     await expect(dialog.getByText('Similar gear to compare')).toBeVisible()
     await expect(dialog.getByText('English Willow Cricket Bat')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Copy listing link' }).click()
+    await expect(dialog.getByText('Copied link')).toBeVisible()
     await dialog.getByRole('button', { name: 'Close product details' }).click()
     await expect(dialog).toBeHidden()
 
@@ -479,9 +481,16 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#recommended-equipment').getByText('Adidas Predator Football Boots')).toBeVisible()
     await expect(page.locator('#recommended-equipment').getByText('Matches your interest in Football')).toBeVisible()
 
-    // Browse page
-    await page.goto('/#/shop')
+    // Deep-link shareable listing route (#/products/:id) + URL-synced filters (#/shop?category=cricket)
+    await page.goto('/#/products/prod-2')
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close product details' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+
+    await page.goto('/#/shop?category=cricket&sort=price_asc')
+    await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
+    await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeHidden()
 
     expect(errors).toEqual([])
   })
@@ -515,7 +524,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
     await page.getByRole('button', { name: /Filters/i }).click()
     await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeVisible()
-    await page.getByRole('button', { name: 'Close filters' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeHidden()
   })
 
   test('authenticated buyer, seller, admin, and password-change workflows render cleanly', async ({ page }) => {
