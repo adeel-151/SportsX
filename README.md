@@ -6,11 +6,24 @@ Development starter for the SportX sports-equipment marketplace. The stack follo
 - Express API with MongoDB/Mongoose
 - Python FastAPI service for future AI/ML endpoints
 
+## Current delivery phase
+
+The current v1 delivery target is the responsive web marketplace. The project PDFs describe earlier, broader scopes (one includes Android; both include AI features). The current direction defers the Android app and AI inference until after web v1; the FastAPI service remains health-only.
+
+The web marketplace and core API workflows are deployed to Vercel/Render. Responsive acceptance and automated Playwright E2E coverage (`npm run test:e2e`) now verify guest discovery, lazy images, zero horizontal overflow across `360px`, `390px`, `768px`, `1024px`, and `1440px`, mobile/filter drawers, and authenticated buyer, seller, admin, and password-change workflows cleanly. Core security remediations and regression checks are complete; remaining production sign-off items focus on live database-backed write integration tests against an isolated test MongoDB instance, recovery/performance benchmarks, and backup/monitoring checks.
+
+Latest verified baseline: backend **56/56** (14 suites, including route-by-role guard matrix and change-password flow), frontend unit **8/8** (2 suites), Playwright browser E2E **3/3**, frontend production build passed (`680` modules), `npm audit` found **0 vulnerabilities**, and frontend lint passed with 15 `react(set-state-in-effect)` warnings and 0 errors. See [API-Test-Results.md](docs/API-Test-Results.md), [QA-Security-Test-Results.md](docs/QA-Security-Test-Results.md), and the [Project Manager report](docs/SportX-Project-Manager-Report.html) for full evidence.
+
+## Engineering documentation
+
+- [Technical Documentation](docs/Technical-Documentation.md) describes the current web v1 architecture, environment, data model, API routes, security controls, and implementation limits.
+- [Week-by-Week Development Timeline](docs/Week-by-Week-Development-Timeline.md) provides a proposed 12-week web v1 delivery plan. Android and AI inference are deferred from this schedule.
+
 ## Requirements
 
 - Node.js 20.19+ or 22.12+
 - Python 3.10+
-- MongoDB Community Server or a MongoDB Atlas connection for database-backed API features
+- MongoDB Atlas or MongoDB Community configured as a replica set for transactional API features
 
 MongoDB and Docker are not installed automatically by this setup. Install MongoDB separately or provide an Atlas URI in `backend/.env`.
 
@@ -40,7 +53,8 @@ python -m uvicorn app.main:app --app-dir ai-service --reload --port 8000
 ```
 
 - Frontend: http://localhost:5173
-- API health: http://localhost:5000/api/health
+- Local API health: http://localhost:5000/api/health
+- Production API (Render): https://sportsx-8dvv.onrender.com/api/health
 - AI service health: http://localhost:8000/health
 - AI API docs: http://localhost:8000/docs
 

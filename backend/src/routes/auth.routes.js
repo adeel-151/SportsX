@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { login, logoutAll, register } from '../controllers/auth.controller.js'
+import { changePassword, login, logoutAll, register } from '../controllers/auth.controller.js'
 import { requireAuth } from '../middleware/auth.middleware.js'
 import { createRateLimiter } from '../middleware/rateLimit.middleware.js'
 
@@ -19,8 +19,16 @@ const loginLimiter = createRateLimiter({
   message: 'Too many login attempts. Please wait a minute before trying again.',
 })
 
+const passwordLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 10,
+  keyPrefix: 'auth:password',
+  message: 'Too many password change attempts. Please wait a minute before trying again.',
+})
+
 router.post('/register', registerLimiter, register)
 router.post('/login', loginLimiter, login)
+router.put('/change-password', passwordLimiter, requireAuth, changePassword)
 router.post('/logout-all', requireAuth, logoutAll)
 
 export default router

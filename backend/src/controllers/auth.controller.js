@@ -115,3 +115,46 @@ export const logoutAll = asyncHandler(async (req, res) => {
     message: 'All active sessions have been revoked.',
   })
 })
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {}
+
+  if (!currentPassword || !newPassword) {
+    throw new ApiError(400, 'Current password and new password are required.')
+  }
+
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+    throw new ApiError(400, 'Passwords must be strings.')
+  }
+
+  validatePasswordStrength(newPassword)
+
+  if (currentPassword === newPassword) {
+    throw new ApiError(400, 'New password must be different from your current password.')
+  }
+
+  const user = await User.findById(req.user._id).select('+passwordHash')
+  if (!user || user.accountStatus !== 'active') {
+    throw new ApiError(401, 'Account is inactive or no longer exists.')
+  }
+
+  const isCurrentValid = await user.comparePassword(currentPassword.slice(0, 128))
+  if (!isCurrentValid) {
+    throw new ApiError(401, 'Current password is incorrect.')
+  }
+
+  user.passwordHash = await User.hashPassword(newPassword)
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1
+  await user.save()
+
+  const token = signAccessToken(user)
+
+  res.status(200).json({
+    success: true,
+    message: 'Password updated successfully.',
+    data: {
+      token,
+      user,
+    },
+  })
+})

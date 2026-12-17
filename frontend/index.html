@@ -3,13 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/sportx-app-icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#102d26" />
+    <meta name="theme-color" content="#101C2B" />
     <meta name="description" content="Buy and sell quality sports equipment on SportX." />
-    <title>SportX — Sports Marketplace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <title>SportX — Sports Equipment Marketplace</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Pre-hydration boot loader: React replaces this markup on first render. -->
+      <div id="boot-loader" role="status" aria-label="Loading SportX">
+        <img src="/sportx-logo-primary.svg" alt="SportX" />
+        <span class="boot-spinner" aria-hidden="true"></span>
+        <p>Loading SportX&hellip;</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
+    <style>
+      #boot-loader {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #F4F7F3;
+        color: #101C2B;
+        font-family: "DM Sans", "Segoe UI", sans-serif;
+        margin: 0;
+      }
+      #boot-loader img { height: 44px; width: auto; }
+      #boot-loader p { margin: 0; font-size: 13px; font-weight: 700; color: #687580; letter-spacing: 0.04em; }
+      #boot-loader .boot-spinner {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 4px solid #DFE6E1;
+        border-top-color: #16877F;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-loader .boot-spinner { animation-duration: 2.4s; }
+      }
+    </style>
   </body>
 </html>

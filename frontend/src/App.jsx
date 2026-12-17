@@ -1,342 +1,443 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
+import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
+import AppShell from './components/AppShell'
+import ProductDialog from './components/ProductDialog'
+import { PageLoader } from './components/Skeletons'
+import AuthPage from './pages/AuthPage'
+import MarketplacePage from './pages/MarketplacePage'
 
-const products = [
-  {
-    id: 1,
-    name: 'Yonex Astrox 88D',
-    category: 'Badminton',
-    brand: 'Yonex',
-    price: 184,
-    oldPrice: 260,
-    condition: 'Like New',
-    location: 'Karachi',
-    emoji: '🏸',
-    color: '#dfecdf',
-  },
-  {
-    id: 2,
-    name: 'Nike Mercurial Vapor',
-    category: 'Football',
-    brand: 'Nike',
-    price: 96,
-    oldPrice: 145,
-    condition: 'Excellent',
-    location: 'Lahore',
-    emoji: '⚽',
-    color: '#dce8f4',
-  },
-  {
-    id: 3,
-    name: 'Adidas Runner 3',
-    category: 'Fitness',
-    brand: 'Adidas',
-    price: 72,
-    oldPrice: 110,
-    condition: 'Good',
-    location: 'Islamabad',
-    emoji: '👟',
-    color: '#eee4da',
-  },
-  {
-    id: 4,
-    name: 'Gray-Nicolls Cricket Bat',
-    category: 'Cricket',
-    brand: 'Gray-Nicolls',
-    price: 128,
-    oldPrice: 210,
-    condition: 'Excellent',
-    location: 'Karachi',
-    emoji: '🏏',
-    color: '#eee6d5',
-  },
-  {
-    id: 5,
-    name: 'Wilson Pro Staff',
-    category: 'Tennis',
-    brand: 'Wilson',
-    price: 156,
-    oldPrice: 220,
-    condition: 'Like New',
-    location: 'Rawalpindi',
-    emoji: '🎾',
-    color: '#dde8c9',
-  },
-  {
-    id: 6,
-    name: 'Adjustable Dumbbell Set',
-    category: 'Fitness',
-    brand: 'SportX Gear',
-    price: 64,
-    oldPrice: null,
-    condition: 'Good',
-    location: 'Lahore',
-    emoji: '🏋️',
-    color: '#dddfe5',
-  },
-]
+// Secondary routes are code-split so the initial bundle stays focused on the
+// marketplace, shared shell, and core purchase flow.
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+const MessagesPage = lazy(() => import('./pages/MessagesPage'))
+const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
+const OrdersPage = lazy(() => import('./pages/OrdersPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage'))
+const SellListingPage = lazy(() => import('./pages/SellListingPage'))
+const SellerHubPage = lazy(() => import('./pages/SellerHubPage'))
+const SellerStorefrontPage = lazy(() => import('./pages/SellerStorefrontPage'))
+const TrustSafetyPage = lazy(() => import('./pages/TrustSafetyPage'))
 
-const categories = [
-  ['Cricket', '🏏'],
-  ['Football', '⚽'],
-  ['Badminton', '🏸'],
-  ['Tennis', '🎾'],
-  ['Fitness', '🏋️'],
-]
+function readRoute() {
+  const hash = window.location.hash.replace(/^#/, '')
+  return hash.startsWith('/') ? hash : '/'
+}
 
-function Icon({ name, size = 20 }) {
-  const paths = {
-    search: <><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></>,
-    heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />,
-    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
-    bag: <><path d="M6 8h12l1 13H5L6 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></>,
-    pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
-    close: <path d="m6 6 12 12M18 6 6 18" />,
-  }
-
+function NotFoundPage() {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {paths[name]}
-    </svg>
+    <main className="bg-sx-canvas py-16 text-sx-ink md:py-24">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <div className="border border-sx-border bg-white p-8 md:p-12">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+            404 · Page not found
+          </p>
+          <h1 className="m-0 font-display text-3xl font-extrabold tracking-tight text-sx-ink md:text-4xl">
+            We could not find that page.
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-sx-muted md:text-base">
+            Return to the marketplace to browse sports equipment or manage your listings.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/"
+            >
+              Back to marketplace
+            </a>
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              href="#/shop"
+            >
+              Browse equipment
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
   )
 }
 
-function App() {
-  const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('All')
-  const [sort, setSort] = useState('Recommended')
-  const [wishlist, setWishlist] = useState([2])
-  const [selected, setSelected] = useState(null)
-  const [showSell, setShowSell] = useState(false)
-  const [showAuth, setShowAuth] = useState(false)
+export default function App() {
+  const [route, setRoute] = useState(readRoute)
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
 
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    let result = products.filter((product) => {
-      const matchesCategory = activeCategory === 'All' || product.category === activeCategory
-      const matchesSearch = !query || `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(query)
-      return matchesCategory && matchesSearch
+  const [categories, setCategories] = useState([])
+  const [categoryError, setCategoryError] = useState('')
+  const [wishlistIds, setWishlistIds] = useState([])
+  const [wishlistTotal, setWishlistTotal] = useState(0)
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [activeConversationId, setActiveConversationId] = useState('')
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0)
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(readRoute())
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // Cross-tab auth session sync
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === 'sportx_token' && !event.newValue) {
+        setUser(null)
+        setWishlistIds([])
+        setWishlistTotal(0)
+        setUnreadCount(0)
+        setActiveConversationId('')
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await categoriesApi.list()
+      setCategories(res?.data?.categories || [])
+      setCategoryError('')
+    } catch (err) {
+      setCategoryError(err.message || 'Could not load sports categories.')
+    }
+  }, [])
+
+  const loadUserBadges = useCallback(async () => {
+    try {
+      const [wishRes, convoRes] = await Promise.all([
+        wishlistApi.list({ limit: 50 }),
+        messagesApi.listConversations({ limit: 50 }),
+      ])
+      const ids = (wishRes?.data?.items || [])
+        .map((entry) => entry.product?._id)
+        .filter(Boolean)
+      setWishlistIds(ids)
+      setWishlistTotal(wishRes?.data?.pagination?.total ?? ids.length)
+
+      const unread = (convoRes?.data?.conversations || []).reduce(
+        (sum, c) => sum + (c.unreadCount || 0),
+        0,
+      )
+      setUnreadCount(unread)
+    } catch {
+      // Ignore transient badge errors
+    }
+  }, [])
+
+  const signOut = useCallback(() => {
+    setAuthToken('')
+    setUser(null)
+    setWishlistIds([])
+    setWishlistTotal(0)
+    setUnreadCount(0)
+    setActiveConversationId('')
+    if (route !== '/') {
+      window.location.hash = '#/'
+    }
+  }, [route])
+
+  const requireSignIn = useCallback(() => {
+    setSelectedProduct(null)
+    if (readRoute() !== '/signin') window.location.hash = '#/signin'
+  }, [])
+
+  // Register global 401 handler to clear stale tokens
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      setWishlistIds([])
+      setWishlistTotal(0)
+      setUnreadCount(0)
+      setToast('Your session expired. Please sign in again.')
     })
-    if (sort === 'Price: Low') result = [...result].sort((a, b) => a.price - b.price)
-    if (sort === 'Price: High') result = [...result].sort((a, b) => b.price - a.price)
-    return result
-  }, [search, activeCategory, sort])
+  }, [])
 
-  const toggleWishlist = (id) => {
-    setWishlist((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
+  // Keep navigation badges (unread messages, wishlist) fresh while signed in.
+  // Messaging is REST-only on the backend, so badges poll the documented endpoints.
+  useEffect(() => {
+    if (!user) return undefined
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      loadUserBadges()
+    }, 20000)
+    return () => clearInterval(interval)
+  }, [user, loadUserBadges])
+
+  // Hydrate categories + existing JWT session on startup
+  useEffect(() => {
+    loadCategories()
+
+    const token = getAuthToken()
+    if (!token) {
+      setAuthReady(true)
+      return
+    }
+
+    usersApi
+      .getMe()
+      .then((res) => {
+        if (res?.data?.user) {
+          setUser(res.data.user)
+          loadUserBadges()
+        }
+      })
+      .catch(() => {
+        setAuthToken('')
+      })
+      .finally(() => setAuthReady(true))
+  }, [loadCategories, loadUserBadges])
+
+  const handleAuthenticated = (authenticatedUser) => {
+    setUser(authenticatedUser)
+    window.location.hash = '#/'
+    setToast(`Welcome, ${authenticatedUser.fullName}!`)
+    loadUserBadges()
+  }
+
+  const handleCloseProduct = useCallback(() => setSelectedProduct(null), [])
+
+  const handleToggleWishlist = async (productId) => {
+    if (!user) {
+      requireSignIn()
+      return
+    }
+    const alreadySaved = wishlistIds.includes(productId)
+    try {
+      if (alreadySaved) {
+        await wishlistApi.remove(productId)
+        setWishlistIds((prev) => prev.filter((id) => id !== productId))
+        setWishlistTotal((prev) => Math.max(0, prev - 1))
+        setToast('Removed from wishlist.')
+      } else {
+        await wishlistApi.add(productId)
+        setWishlistIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]))
+        setWishlistTotal((prev) => prev + 1)
+        setToast('Saved to wishlist.')
+      }
+    } catch (err) {
+      setToast(err.message || 'Could not update wishlist.')
+    }
+  }
+
+  const handleStartConversation = async (product) => {
+    if (!user) {
+      requireSignIn()
+      return
+    }
+    try {
+      // Check if a conversation on this product already exists before sending an initial inquiry
+      const existingRes = await messagesApi.listConversations({ limit: 50 }).catch(() => null)
+      const existingThread = (existingRes?.data?.conversations || []).find(
+        (c) => String(c.productId?._id || c.productId) === String(product.id),
+      )
+
+      if (existingThread) {
+        setActiveConversationId(existingThread._id)
+        setSelectedProduct(null)
+        window.location.hash = '#/messages'
+        return
+      }
+
+      const res = await messagesApi.send({
+        productId: product.id,
+        messageText: `Hi! Is "${product.name}" still available?`,
+      })
+      const convoId = res?.data?.conversationId || ''
+      setActiveConversationId(convoId)
+      setSelectedProduct(null)
+      window.location.hash = '#/messages'
+    } catch (err) {
+      setToast(err.message || 'Could not start conversation.')
+    }
+  }
+
+  const navRoute =
+    route === '/marketplace'
+      ? '/'
+      : route === '/seller' || route.startsWith('/seller/')
+      ? '/seller'
+      : route.startsWith('/orders/')
+        ? '/orders'
+        : route.startsWith('/sellers/')
+          ? '/'
+          : route
+  const editProductId = route.startsWith('/seller/edit/')
+    ? route.slice('/seller/edit/'.length).trim()
+    : ''
+  const orderId = route.startsWith('/orders/') ? route.slice('/orders/'.length).trim() : ''
+  const storefrontId = route.startsWith('/sellers/') ? route.slice('/sellers/'.length).trim() : ''
+
+  let page
+  if (!authReady) {
+    page = <PageLoader label="Restoring your SportX session" />
+  } else if (route === '/signin' || route === '/signup') {
+    page = <AuthPage mode={route === '/signup' ? 'register' : 'login'} onAuthenticated={handleAuthenticated} />
+  } else if (route === '/' || route === '/marketplace') {
+    page = (
+      <MarketplacePage
+        categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
+        wishlistIds={wishlistIds}
+        user={user}
+        refreshKey={catalogRefreshKey}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={requireSignIn}
+      />
+    )
+  } else if (route === '/shop') {
+    page = (
+      <MarketplacePage
+        categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
+        wishlistIds={wishlistIds}
+        user={user}
+        refreshKey={catalogRefreshKey}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={requireSignIn}
+        browseOnly
+      />
+    )
+  } else if (route === '/wishlist') {
+    page = (
+      <MarketplacePage
+        categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
+        wishlistIds={wishlistIds}
+        user={user}
+        refreshKey={catalogRefreshKey}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+        onRequireAuth={requireSignIn}
+        wishlistOnly
+      />
+    )
+  } else if (route === '/seller') {
+    page = <SellerHubPage user={user} onRequireAuth={requireSignIn} />
+  } else if (route === '/seller/new' || editProductId) {
+    page = (
+      <SellListingPage
+        user={user}
+        categories={categories}
+        editProductId={editProductId}
+        onRequireAuth={requireSignIn}
+        onPublished={() => {
+          setCatalogRefreshKey((k) => k + 1)
+          setToast(editProductId ? 'Listing updated!' : 'Listing published successfully!')
+        }}
+      />
+    )
+  } else if (route === '/orders') {
+    page = <OrdersPage user={user} onRequireAuth={requireSignIn} />
+  } else if (orderId) {
+    page = (
+      <OrderDetailPage
+        key={orderId}
+        user={user}
+        orderId={orderId}
+        onRequireAuth={requireSignIn}
+      />
+    )
+  } else if (storefrontId) {
+    page = (
+      <SellerStorefrontPage
+        key={storefrontId}
+        sellerId={storefrontId}
+        wishlistIds={wishlistIds}
+        onToggleSave={handleToggleWishlist}
+        onSelect={setSelectedProduct}
+      />
+    )
+  } else if (route === '/trust-safety') {
+    page = <TrustSafetyPage />
+  } else if (route === '/messages') {
+    page = (
+      <MessagesPage
+        user={user}
+        initialConversationId={activeConversationId}
+        onRequireAuth={requireSignIn}
+        onUnreadChange={setUnreadCount}
+      />
+    )
+  } else if (route === '/profile') {
+    page = (
+      <ProfilePage
+        key={user ? user._id : 'guest'}
+        user={user}
+        onUserUpdated={(updated) => {
+          setUser(updated)
+          setToast('Profile updated.')
+        }}
+        onSignOut={signOut}
+        onRequireAuth={requireSignIn}
+      />
+    )
+  } else if (route === '/reviews') {
+    page = <ReviewsPage user={user} onRequireAuth={requireSignIn} />
+  } else if (route === '/admin') {
+    page = (
+      <AdminPage
+        user={user}
+        onCategoriesChanged={loadCategories}
+        onRequireAuth={requireSignIn}
+      />
+    )
+  } else {
+    page = <NotFoundPage />
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="SportX home">
-          <span className="brand-mark">SX</span>
-          <span>Sport<span>X</span></span>
-        </a>
-        <nav className="nav-links" aria-label="Main navigation">
-          <a className="active" href="#marketplace">Marketplace</a>
-          <a href="#categories">Categories</a>
-          <a href="#how-it-works">How it works</a>
-        </nav>
-        <div className="nav-actions">
-          <button className="icon-button" aria-label="Wishlist" title="Wishlist">
-            <Icon name="heart" />
-            {wishlist.length > 0 && <span className="badge">{wishlist.length}</span>}
-          </button>
-          <button className="icon-button account-button" onClick={() => setShowAuth(true)} aria-label="Account">
-            <Icon name="user" />
-          </button>
-          <button className="sell-button" onClick={() => setShowSell(true)}>
-            <Icon name="plus" size={17} />
-            Sell gear
-          </button>
-        </div>
-      </header>
-
-      <main>
-        <section className="hero" id="marketplace">
-          <div className="hero-copy">
-            <p className="eyebrow">The sports gear marketplace</p>
-            <h1>Good gear deserves<br />a <em>second game.</em></h1>
-            <p className="hero-subtitle">Buy quality pre-owned equipment or give your unused gear a new home.</p>
-            <div className="hero-search">
-              <Icon name="search" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search bats, shoes, rackets..."
-                aria-label="Search sports equipment"
-              />
-              <button onClick={() => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })}>Search</button>
-            </div>
-            <div className="hero-stats">
-              <div><strong>12k+</strong><span>Active listings</span></div>
-              <div><strong>48k+</strong><span>Happy athletes</span></div>
-              <div><strong>4.9</strong><span>Average rating</span></div>
-            </div>
-          </div>
-          <div className="hero-art" aria-label="Sports equipment illustration">
-            <span className="shape shape-one"></span>
-            <span className="shape shape-two"></span>
-            <div className="hero-card football-card"><span>⚽</span><small>Football</small></div>
-            <div className="hero-card bat-card"><span>🏏</span><small>Cricket</small></div>
-            <div className="hero-ball">⚽</div>
-            <div className="hero-badge"><strong>Up to</strong><span>60% off</span></div>
-          </div>
-        </section>
-
-        <section className="categories" id="categories">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Shop by sport</p>
-              <h2>Find your game</h2>
-            </div>
-            <button className="text-button" onClick={() => setActiveCategory('All')}>View all <span>→</span></button>
-          </div>
-          <div className="category-grid">
-            {categories.map(([category, emoji]) => (
-              <button
-                className={`category-card ${activeCategory === category ? 'selected' : ''}`}
-                key={category}
-                onClick={() => setActiveCategory(activeCategory === category ? 'All' : category)}
-              >
-                <span className="category-emoji">{emoji}</span>
-                <strong>{category}</strong>
-                <span>{products.filter((product) => product.category === category).length * 124 + 18} listings</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="catalog" id="catalog">
-          <div className="section-heading catalog-heading">
-            <div>
-              <p className="eyebrow">Fresh finds</p>
-              <h2>{activeCategory === 'All' ? 'Popular this week' : `${activeCategory} gear`}</h2>
-            </div>
-            <label className="sort-control">
-              <span>Sort:</span>
-              <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option>Recommended</option>
-                <option>Price: Low</option>
-                <option>Price: High</option>
-              </select>
-            </label>
-          </div>
-
-          {filteredProducts.length > 0 ? (
-            <div className="product-grid">
-              {filteredProducts.map((product) => (
-                <article className="product-card" key={product.id}>
-                  <button className="product-image" style={{ backgroundColor: product.color }} onClick={() => setSelected(product)} aria-label={`View ${product.name}`}>
-                    <span className="condition">{product.condition}</span>
-                    <span className="product-emoji">{product.emoji}</span>
-                  </button>
-                  <button
-                    className={`wishlist-button ${wishlist.includes(product.id) ? 'saved' : ''}`}
-                    onClick={() => toggleWishlist(product.id)}
-                    aria-label={wishlist.includes(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
-                  >
-                    <Icon name="heart" size={18} />
-                  </button>
-                  <div className="product-info">
-                    <p>{product.brand}</p>
-                    <button onClick={() => setSelected(product)} className="product-name">{product.name}</button>
-                    <div className="product-meta">
-                      <div><strong>${product.price}</strong>{product.oldPrice && <del>${product.oldPrice}</del>}</div>
-                      <span><Icon name="pin" size={13} /> {product.location}</span>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <span>🔎</span>
-              <h3>No gear found</h3>
-              <p>Try another sport or search term.</p>
-              <button onClick={() => { setSearch(''); setActiveCategory('All') }}>Clear filters</button>
-            </div>
-          )}
-        </section>
-
-        <section className="how-it-works" id="how-it-works">
-          <p className="eyebrow">Simple by design</p>
-          <h2>Three steps to your next game</h2>
-          <div className="steps-grid">
-            <div><span>01</span><h3>Discover gear</h3><p>Browse thousands of quality listings by sport, brand and condition.</p></div>
-            <div><span>02</span><h3>Connect with sellers</h3><p>Ask questions and arrange the purchase directly with the seller.</p></div>
-            <div><span>03</span><h3>Get back in the game</h3><p>Meet safely, complete the order and enjoy your new equipment.</p></div>
-          </div>
-        </section>
-      </main>
-
-      {selected && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setSelected(null)}>
-          <section className="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelected(null)} aria-label="Close"><Icon name="close" /></button>
-            <div className="modal-product-image" style={{ backgroundColor: selected.color }}>
-              <span>{selected.emoji}</span>
-            </div>
-            <div className="modal-product-copy">
-              <p className="eyebrow">{selected.category} · {selected.condition}</p>
-              <h2 id="product-title">{selected.name}</h2>
-              <div className="modal-price">${selected.price} {selected.oldPrice && <del>${selected.oldPrice}</del>}</div>
-              <p>Quality {selected.condition.toLowerCase()} gear from {selected.brand}, ready for its next game.</p>
-              <span className="modal-location"><Icon name="pin" size={16} /> {selected.location}</span>
-              <div className="modal-actions">
-                <button className="primary-action">Message seller</button>
-                <button className="secondary-action" onClick={() => toggleWishlist(selected.id)}>
-                  <Icon name={wishlist.includes(selected.id) ? 'heart' : 'heart'} size={18} />
-                  {wishlist.includes(selected.id) ? 'Saved' : 'Save'}
-                </button>
-              </div>
-            </div>
-          </section>
+    <AppShell
+      page={navRoute}
+      wishlistCount={Math.max(wishlistTotal, wishlistIds.length)}
+      unreadCount={unreadCount}
+      user={user}
+      onSignIn={requireSignIn}
+      onSignOut={signOut}
+    >
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-[9999] border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
+        >
+          {toast}
         </div>
       )}
 
-      {showSell && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setShowSell(false)}>
-          <section className="modal form-modal" role="dialog" aria-modal="true" aria-labelledby="sell-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowSell(false)} aria-label="Close"><Icon name="close" /></button>
-            <p className="eyebrow">Create a listing</p>
-            <h2 id="sell-title">Sell your sports gear</h2>
-            <form onSubmit={(event) => { event.preventDefault(); setShowSell(false) }}>
-              <label>Product name<input required placeholder="e.g. Yonex badminton racket" /></label>
-              <div className="form-row">
-                <label>Sport<select required><option>Cricket</option><option>Football</option><option>Badminton</option><option>Tennis</option><option>Fitness</option></select></label>
-                <label>Condition<select required><option>New</option><option>Like New</option><option>Excellent</option><option>Good</option></select></label>
-              </div>
-              <div className="form-row">
-                <label>Brand<input required placeholder="Brand name" /></label>
-                <label>Price ($)<input required type="number" min="1" placeholder="0" /></label>
-              </div>
-              <label>Description<textarea rows="3" placeholder="Describe condition and included accessories"></textarea></label>
-              <button className="primary-action full-width" type="submit">Publish listing</button>
-            </form>
-          </section>
-        </div>
-      )}
+      <Suspense fallback={<PageLoader label="Loading SportX page" />}>
+        {page}
+      </Suspense>
 
-      {showAuth && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setShowAuth(false)}>
-          <section className="modal form-modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowAuth(false)} aria-label="Close"><Icon name="close" /></button>
-            <span className="brand-mark large">SX</span>
-            <h2 id="auth-title">Welcome to SportX</h2>
-            <p>Sign in to manage listings and connect with buyers.</p>
-            <form onSubmit={(event) => { event.preventDefault(); setShowAuth(false) }}>
-              <label>Email<input required type="email" placeholder="you@example.com" /></label>
-              <label>Password<input required type="password" placeholder="••••••••" /></label>
-              <button className="primary-action full-width" type="submit">Sign in</button>
-            </form>
-            <button className="auth-switch">New to SportX? Create an account</button>
-          </section>
-        </div>
-      )}
-    </div>
+      <ProductDialog
+        key={selectedProduct?.id || 'product-dialog'}
+        product={selectedProduct}
+        user={user}
+        saved={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
+        onClose={handleCloseProduct}
+        onToggleSave={handleToggleWishlist}
+        onMessage={handleStartConversation}
+        onRequireAuth={requireSignIn}
+        onOrderPlaced={() => {
+          setCatalogRefreshKey((k) => k + 1)
+          setToast('Order placed!')
+        }}
+      />
+    </AppShell>
   )
 }
-
-export default App

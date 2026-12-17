@@ -1,0 +1,512 @@
+import { expect, test } from '@playwright/test'
+
+const CATEGORIES = [
+  { _id: 'cat-cricket', name: 'Cricket', slug: 'cricket', icon: 'cricket', sortOrder: 1, isActive: true },
+  { _id: 'cat-football', name: 'Football', slug: 'football', icon: 'football', sortOrder: 2, isActive: true },
+  { _id: 'cat-badminton', name: 'Badminton', slug: 'badminton', icon: 'badminton', sortOrder: 3, isActive: true },
+  { _id: 'cat-tennis', name: 'Tennis', slug: 'tennis', icon: 'tennis', sortOrder: 4, isActive: true },
+  { _id: 'cat-fitness', name: 'Gym & Fitness', slug: 'gym-fitness', icon: 'dumbbell', sortOrder: 5, isActive: true },
+  { _id: 'cat-basketball', name: 'Basketball', slug: 'basketball', icon: 'basketball', sortOrder: 6, isActive: true },
+  { _id: 'cat-cycling', name: 'Cycling', slug: 'cycling', icon: 'bike', sortOrder: 7, isActive: true },
+  { _id: 'cat-running', name: 'Running & Footwear', slug: 'running-footwear', icon: 'shoe', sortOrder: 8, isActive: true },
+  { _id: 'cat-swimming', name: 'Swimming', slug: 'swimming', icon: 'swim', sortOrder: 9, isActive: true },
+  { _id: 'cat-other', name: 'Other Sports', slug: 'other-sports', icon: 'trophy', sortOrder: 10, isActive: true },
+]
+
+const ADMIN_USER = {
+  _id: 'user-admin-1',
+  fullName: 'Amina Tariq',
+  email: 'amina@sportx.test',
+  phone: '+92 300 1112233',
+  role: 'admin',
+  accountStatus: 'active',
+  ratingAvg: 4.9,
+  ratingCount: 6,
+  location: { city: 'Lahore', area: 'Gulberg' },
+  createdAt: '2026-10-01T10:00:00.000Z',
+}
+
+const SELLER_USER = {
+  _id: 'user-seller-1',
+  fullName: 'Hamza Ali',
+  email: 'hamza@sportx.test',
+  role: 'seller',
+  accountStatus: 'active',
+  ratingAvg: 4.8,
+  ratingCount: 5,
+  location: { city: 'Lahore', area: 'Gulberg' },
+  createdAt: '2026-09-15T10:00:00.000Z',
+}
+
+const PRODUCTS = [
+  {
+    _id: 'prod-1',
+    title: 'English Willow Cricket Bat',
+    description: 'Grade 1 English willow bat with fresh toe guard and grip.',
+    brand: 'Gray-Nicolls',
+    price: 18500,
+    condition: 'good',
+    quantity: 1,
+    status: 'active',
+    categorySlug: 'cricket',
+    categoryId: CATEGORIES[0],
+    sellerId: SELLER_USER,
+    location: { city: 'Lahore', area: 'Gulberg' },
+    images: [],
+    viewsCount: 24,
+    wishlistCount: 3,
+    createdAt: '2026-12-10T10:00:00.000Z',
+  },
+  {
+    _id: 'prod-2',
+    title: 'Carbon Badminton Racket',
+    description: 'Lightweight carbon frame strung at 24 lbs.',
+    brand: 'Yonex',
+    price: 9600,
+    condition: 'new',
+    quantity: 2,
+    status: 'active',
+    categorySlug: 'badminton',
+    categoryId: CATEGORIES[2],
+    sellerId: SELLER_USER,
+    location: { city: 'Karachi', area: 'Clifton' },
+    images: [],
+    viewsCount: 41,
+    wishlistCount: 7,
+    createdAt: '2026-12-11T10:00:00.000Z',
+  },
+]
+
+const SAMPLE_ORDER = {
+  _id: 'ord-1',
+  orderNumber: 'SX-20261215-100201',
+  buyerId: ADMIN_USER,
+  sellerId: SELLER_USER,
+  productId: 'prod-2',
+  productSnapshot: {
+    title: 'Carbon Badminton Racket',
+    brand: 'Yonex',
+    condition: 'new',
+    price: 9600,
+  },
+  quantity: 1,
+  totalAmount: 9600,
+  paymentMethod: 'meetup_cash',
+  orderStatus: 'completed',
+  shippingAddress: {
+    fullName: 'Amina Tariq',
+    phone: '+92 300 1112233',
+    city: 'Lahore',
+    addressLine: 'Liberty Market Gate 2',
+  },
+  statusHistory: [
+    { status: 'pending', changedAt: '2026-12-14T10:00:00.000Z', note: 'Order submitted' },
+    { status: 'confirmed', changedAt: '2026-12-14T12:00:00.000Z', note: 'Seller confirmed' },
+    { status: 'completed', changedAt: '2026-12-15T15:00:00.000Z', note: 'Handover completed' },
+  ],
+  createdAt: '2026-12-14T10:00:00.000Z',
+}
+
+async function setupApiMocks(page, options = {}) {
+  let changePasswordCalls = 0
+  let sentMessages = [
+    {
+      _id: 'msg-1',
+      senderId: SELLER_USER._id,
+      messageText: 'Yes, the racket is available in Gulberg.',
+      createdAt: '2026-12-15T11:00:00.000Z',
+    },
+  ]
+
+  await page.route('https://fonts.googleapis.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
+  )
+  await page.route('https://fonts.gstatic.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'font/woff2', body: '' }),
+  )
+
+  await page.route('**/api/**', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname
+    const method = request.method()
+
+    const fulfillJson = (status, data) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify(data),
+      })
+
+    if (path === '/api/health') {
+      return fulfillJson(200, { service: 'sportx-api', status: 'ok' })
+    }
+
+    if (path === '/api/categories' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { categories: CATEGORIES } })
+    }
+
+    if (path === '/api/products/conditions' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          conditions: [
+            { value: 'new', label: 'Brand New' },
+            { value: 'like_new', label: 'Like New' },
+            { value: 'good', label: 'Good' },
+            { value: 'fair', label: 'Fair' },
+          ],
+        },
+      })
+    }
+
+    if (path === '/api/products/me/listings' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          products: PRODUCTS,
+          pagination: { total: PRODUCTS.length, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+        },
+      })
+    }
+
+    if (path === '/api/products' && method === 'GET') {
+      const q = (url.searchParams.get('q') || '').trim().toLowerCase()
+      const category = (url.searchParams.get('category') || '').trim().toLowerCase()
+      const condition = (url.searchParams.get('condition') || '').trim().toLowerCase()
+      const filtered = PRODUCTS.filter((p) => {
+        if (category && p.categorySlug !== category) return false
+        if (condition && p.condition !== condition) return false
+        if (q && !`${p.title} ${p.brand} ${p.categorySlug}`.toLowerCase().includes(q)) return false
+        return true
+      })
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          products: filtered,
+          pagination: {
+            total: filtered.length,
+            page: 1,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPrevPage: false,
+          },
+        },
+      })
+    }
+
+    if (path.startsWith('/api/products/') && method === 'GET') {
+      const id = path.split('/').pop()
+      const found = PRODUCTS.find((p) => p._id === id) || PRODUCTS[0]
+      return fulfillJson(200, { success: true, data: { product: found } })
+    }
+
+    if (path === '/api/auth/login' && method === 'POST') {
+      return fulfillJson(200, {
+        success: true,
+        data: { token: 'mock-jwt-token-v1', user: ADMIN_USER },
+      })
+    }
+
+    if (path === '/api/auth/change-password' && method === 'PUT') {
+      changePasswordCalls += 1
+      return fulfillJson(200, {
+        success: true,
+        message: 'Password updated successfully.',
+        data: { token: 'mock-jwt-token-v2', user: ADMIN_USER },
+      })
+    }
+
+    if (path === '/api/users/me' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { user: ADMIN_USER } })
+    }
+
+    if (path.startsWith('/api/users/') && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { user: SELLER_USER } })
+    }
+
+    if (path === '/api/wishlist' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          items: [{ _id: 'w-1', product: PRODUCTS[1] }],
+          pagination: { total: 1, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+        },
+      })
+    }
+
+    if (path.startsWith('/api/wishlist/') && method === 'POST') {
+      return fulfillJson(201, { success: true, data: { saved: true } })
+    }
+
+    if (path.startsWith('/api/wishlist/') && method === 'DELETE') {
+      return fulfillJson(200, { success: true, data: { saved: false } })
+    }
+
+    if (path === '/api/messages/conversations' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          conversations: [
+            {
+              _id: 'conv-1',
+              otherParticipant: SELLER_USER,
+              productId: PRODUCTS[1],
+              lastMessageText: sentMessages[sentMessages.length - 1]?.messageText || '',
+              unreadCount: 0,
+            },
+          ],
+        },
+      })
+    }
+
+    if (path === '/api/messages/conversations/conv-1' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { messages: sentMessages } })
+    }
+
+    if (path === '/api/messages' && method === 'POST') {
+      const payload = request.postDataJSON() || {}
+      const created = {
+        _id: `msg-${sentMessages.length + 1}`,
+        senderId: ADMIN_USER._id,
+        messageText: payload.messageText || 'Hello!',
+        createdAt: new Date().toISOString(),
+      }
+      sentMessages = [...sentMessages, created]
+      return fulfillJson(201, { success: true, data: { conversationId: 'conv-1', message: created } })
+    }
+
+    if (path === '/api/orders' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { orders: [SAMPLE_ORDER] } })
+    }
+
+    if (path === '/api/orders/ord-1' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { order: SAMPLE_ORDER } })
+    }
+
+    if (path.startsWith('/api/reviews/product/') && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { reviews: [] } })
+    }
+
+    if (path.startsWith('/api/reviews/user/') && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: { reviews: [], summary: { ratingAvg: 4.9, ratingCount: 0 } },
+      })
+    }
+
+    if (path === '/api/reports/me' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { reports: [] } })
+    }
+
+    if (path === '/api/admin/overview' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          overview: {
+            users: { total: 12, active: 11, suspended: 1 },
+            products: { total: 8, active: 6, flagged: 1 },
+            orders: { total: 4, completed: 2 },
+            reports: { open: 1 },
+          },
+        },
+      })
+    }
+
+    if (path === '/api/admin/analytics' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          analytics: {
+            activity: [{ date: '2026-12-15', users: 2, listings: 3, orders: 1 }],
+            orderStatuses: [{ status: 'completed', count: 2 }],
+            activeListingsByCategory: [{ category: 'Cricket', count: 3 }],
+            openReportsByAge: { last24Hours: 1, oneToSevenDays: 0, overSevenDays: 0 },
+          },
+        },
+      })
+    }
+
+    if (path === '/api/admin/listings' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { products: PRODUCTS } })
+    }
+
+    if (path === '/api/admin/users' && method === 'GET') {
+      return fulfillJson(200, { success: true, data: { users: [ADMIN_USER, SELLER_USER] } })
+    }
+
+    if (path === '/api/admin/reports' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: { reports: [], pagination: { page: 1, totalPages: 1, total: 0 } },
+      })
+    }
+
+    if (options.onUnhandledApi) {
+      return options.onUnhandledApi(route, path, method)
+    }
+
+    return fulfillJson(200, { success: true, data: {} })
+  })
+
+  return {
+    getChangePasswordCalls: () => changePasswordCalls,
+  }
+}
+
+test.describe('SportX E2E & Responsive Acceptance', () => {
+  test('guest discovery: hero search, category filtering, product modal, and image checks', async ({ page }) => {
+    const errors = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+    page.on('pageerror', (err) => errors.push(err.message))
+
+    await setupApiMocks(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/#/')
+
+    await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cricket/i }).first()).toBeVisible()
+    await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+
+    // Scroll through the page so lazy-loaded images load, then verify none are broken
+    const imageCount = await page.locator('img').count()
+    expect(imageCount).toBeGreaterThan(0)
+    for (let i = 0; i < imageCount; i += 1) {
+      const img = page.locator('img').nth(i)
+      await img.scrollIntoViewIfNeeded()
+      await expect
+        .poll(async () =>
+          img.evaluate((el) => el.complete && el.naturalWidth > 0),
+        )
+        .toBe(true)
+    }
+
+    // Filter by Cricket category card
+    await page.locator('.sx-category-card', { hasText: 'Cricket' }).click()
+    await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeHidden()
+
+    // Reset filters
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.getByRole('heading', { name: 'Discover Equipment' })).toBeVisible()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+
+    // Hero search
+    const heroSearch = page.locator('.sx-hero-search input[type="search"]')
+    await heroSearch.fill('Racket')
+    await page.locator('.sx-hero-search button[type="submit"]').click()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.getByText('English Willow Cricket Bat')).toBeHidden()
+
+    // Open and close product modal
+    await page.getByRole('button', { name: /View Details/i }).first().click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close product details' }).click()
+    await expect(dialog).toBeHidden()
+
+    // Browse page
+    await page.goto('/#/shop')
+    await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+
+    expect(errors).toEqual([])
+  })
+
+  test('responsive acceptance: zero horizontal overflow across 1440, 1024, 768, 390, and 360px', async ({ page }) => {
+    await setupApiMocks(page)
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 1024, height: 768 },
+      { width: 768, height: 1024 },
+      { width: 390, height: 844 },
+      { width: 360, height: 780 },
+    ]
+
+    for (const vp of viewports) {
+      await page.setViewportSize(vp)
+      await page.goto('/#/')
+      await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(overflow, `Horizontal overflow detected at ${vp.width}px`).toBe(false)
+    }
+
+    // Mobile nav drawer and filter drawer at 390px
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Open navigation menu' }).click()
+    await expect(page.locator('#sx-mobile-drawer')).toBeVisible()
+    await page.locator('#sx-mobile-drawer').getByRole('button', { name: 'Close navigation menu' }).click()
+    await expect(page.locator('#sx-mobile-drawer')).toBeHidden()
+
+    await page.getByRole('button', { name: /Filters/i }).click()
+    await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeVisible()
+    await page.getByRole('button', { name: 'Close filters' }).click()
+  })
+
+  test('authenticated buyer, seller, admin, and password-change workflows render cleanly', async ({ page }) => {
+    const errors = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+    page.on('pageerror', (err) => errors.push(err.message))
+
+    const mockTracker = await setupApiMocks(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/#/signin')
+
+    await page.locator('input[name="email"]').fill('amina@sportx.test')
+    await page.locator('input[name="password"]').fill('StrongPass123')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+
+    // Orders + Order Detail
+    await page.goto('/#/orders')
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible()
+    await expect(page.getByText('SX-20261215-100201')).toBeVisible()
+    await page.goto('/#/orders/ord-1')
+    await expect(page.getByRole('heading', { name: 'SX-20261215-100201' })).toBeVisible()
+    await expect(page.getByText('Handover details')).toBeVisible()
+
+    // Messages + send reply
+    await page.goto('/#/messages')
+    await expect(page.getByText('Yes, the racket is available in Gulberg.').last()).toBeVisible()
+    await page.getByRole('textbox', { name: 'Message' }).fill('Can we meet at 5 PM?')
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(page.getByText('Can we meet at 5 PM?').last()).toBeVisible()
+
+    // Seller Hub + Create Listing + Storefront
+    await page.goto('/#/seller')
+    await expect(page.getByRole('heading', { name: 'Your listings' })).toBeVisible()
+    await page.goto('/#/seller/new')
+    await expect(page.getByRole('heading', { name: 'Create a listing' })).toBeVisible()
+    await page.goto('/#/sellers/user-seller-1')
+    await expect(page.getByRole('heading', { name: 'Hamza Ali' }).first()).toBeVisible()
+
+    // Profile + Change Password
+    await page.goto('/#/profile')
+    await expect(page.getByRole('heading', { name: 'Account security' })).toBeVisible()
+    await page.getByLabel('Current password').fill('StrongPass123')
+    await page.getByLabel('New password', { exact: true }).fill('BetterPass456')
+    await page.getByLabel('Confirm new password').fill('BetterPass456')
+    await page.getByRole('button', { name: 'Update password' }).click()
+    await expect(page.getByText(/Password updated/i)).toBeVisible()
+    expect(mockTracker.getChangePasswordCalls()).toBe(1)
+
+    // Reviews, Trust & Safety, and Admin
+    await page.goto('/#/reviews')
+    await expect(page.getByRole('heading', { name: 'Ratings & reviews' })).toBeVisible()
+    await page.goto('/#/trust-safety')
+    await expect(page.getByRole('heading', { name: 'Trust & Safety' })).toBeVisible()
+    await page.goto('/#/admin')
+    await expect(page.getByRole('heading', { name: 'Marketplace moderation' })).toBeVisible()
+    await expect(page.getByText('Marketplace analytics')).toBeVisible()
+
+    expect(errors).toEqual([])
+  })
+})

@@ -1,0 +1,12 @@
+SportX marketplace photography
+
+These JPEGs are downloaded and optimized from Unsplash CDN image sources.
+Unsplash License: https://unsplash.com/license
+Downloaded for SportX on 2026-12-11.
+
+cricket.jpg      https://images.unsplash.com/photo-1531415074968-036ba1b575da
+football.jpg     https://images.unsplash.com/photo-1579952363873-27f3bade9f55
+badminton.jpg    https://images.unsplash.com/photo-1626224583764-f87db24ac4ea
+tennis.jpg       https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0
+fitness.jpg      https://images.unsplash.com/photo-1534438327276-14e5300c3a48
+basketball.jpg   https://images.unsplash.com/photo-1546519638-68e109498ffc

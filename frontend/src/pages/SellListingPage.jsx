@@ -1,0 +1,493 @@
+import { useEffect, useState } from 'react'
+import { productsApi } from '../api/index.js'
+import EmptyState from '../components/EmptyState'
+import PageFrame from '../components/PageFrame'
+import PageHeader from '../components/PageHeader'
+import { TableSkeleton } from '../components/Skeletons'
+import { resolveMediaUrl } from '../utils/formatters.js'
+
+const DEFAULT_CONDITIONS = [
+  { value: 'new', label: 'Brand New' },
+  { value: 'like_new', label: 'Like New' },
+  { value: 'good', label: 'Good' },
+  { value: 'fair', label: 'Fair' },
+]
+
+export default function SellListingPage({
+  user,
+  categories = [],
+  editProductId = '',
+  onRequireAuth,
+  onPublished,
+}) {
+  const isEditMode = Boolean(editProductId)
+
+  const [title, setTitle] = useState('')
+  const [categoryId, setCategoryId] = useState(categories[0]?._id || '')
+  const [condition, setCondition] = useState('like_new')
+  const [brand, setBrand] = useState('')
+  const [price, setPrice] = useState('')
+  const [quantity, setQuantity] = useState(1)
+  const [status, setStatus] = useState('active')
+  const [city, setCity] = useState(user?.location?.city || '')
+  const [area, setArea] = useState(user?.location?.area || '')
+  const [description, setDescription] = useState('')
+  const [existingImages, setExistingImages] = useState([])
+
+  const [selectedFiles, setSelectedFiles] = useState([])
+  const [previews, setPreviews] = useState([])
+  const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
+  const [loadingListing, setLoadingListing] = useState(isEditMode)
+  const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState({ type: '', text: '' })
+
+  useEffect(() => {
+    productsApi
+      .getConditions()
+      .then((res) => {
+        if (res?.data?.conditions?.length) {
+          setConditions(res.data.conditions)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!categoryId && categories[0]?._id && !isEditMode) {
+      setCategoryId(categories[0]._id)
+    }
+  }, [categories, categoryId, isEditMode])
+
+  useEffect(() => {
+    if (!isEditMode || !user) {
+      setLoadingListing(false)
+      return undefined
+    }
+    let cancelled = false
+    setLoadingListing(true)
+    productsApi
+      .getById(editProductId)
+      .then((res) => {
+        if (cancelled) return
+        const p = res?.data?.product
+        if (!p) return
+        setTitle(p.title || '')
+        setCategoryId(p.categoryId?._id || p.categoryId || '')
+        setCondition(p.condition || 'good')
+        setBrand(p.brand || '')
+        setPrice(String(p.price ?? ''))
+        setQuantity(p.quantity ?? 1)
+        setStatus(p.status === 'draft' ? 'draft' : 'active')
+        setCity(p.location?.city || '')
+        setArea(p.location?.area || '')
+        setDescription(p.description || '')
+        setExistingImages(p.images || [])
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setNotice({ type: 'error', text: err.message || 'Could not load listing for editing.' })
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingListing(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isEditMode, editProductId, user])
+
+  useEffect(() => {
+    return () => {
+      previews.forEach((p) => URL.revokeObjectURL(p.url))
+    }
+  }, [previews])
+
+  if (!user) {
+    return (
+      <PageFrame narrow>
+        <EmptyState
+          icon="plus"
+          title="Sign in to sell gear"
+          description="Create a seller account or sign in to publish sports equipment listings."
+          action={
+            <button
+              type="button"
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              onClick={onRequireAuth}
+            >
+              Sign in
+            </button>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  if (user.role !== 'seller' && user.role !== 'admin') {
+    return (
+      <PageFrame narrow>
+        <EmptyState
+          icon="plus"
+          title="Switch to a Seller account"
+          description="Your account is currently set to Buyer. Switch to Seller in your profile to publish listings."
+          action={
+            <a
+              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              href="#/profile"
+            >
+              Go to Profile
+            </a>
+          }
+        />
+      </PageFrame>
+    )
+  }
+
+  const maxNewFiles = Math.max(0, 6 - existingImages.length)
+
+  const selectPhotos = (event) => {
+    const files = Array.from(event.target.files || []).slice(0, maxNewFiles || 6)
+    previews.forEach((p) => URL.revokeObjectURL(p.url))
+    setSelectedFiles(files)
+    setPreviews(files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })))
+    setNotice({ type: '', text: '' })
+  }
+
+  const removeExistingImage = (idx) => {
+    setExistingImages((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  const submitListing = async (event) => {
+    event.preventDefault()
+
+    if (existingImages.length + selectedFiles.length === 0) {
+      setNotice({ type: 'error', text: 'Please keep or upload at least one product photo.' })
+      return
+    }
+
+    setSubmitting(true)
+    setNotice({ type: '', text: '' })
+
+    try {
+      let newlyUploaded = []
+      if (selectedFiles.length > 0) {
+        const uploadRes = await productsApi.uploadImages(selectedFiles)
+        newlyUploaded = uploadRes?.data?.images || []
+      }
+
+      const mergedImages = [...existingImages, ...newlyUploaded].slice(0, 6).map((img, index) => ({
+        url: img.url,
+        publicId: img.publicId || '',
+        isPrimary: index === 0,
+      }))
+
+      const payload = {
+        categoryId,
+        title: title.trim(),
+        description: description.trim(),
+        brand: brand.trim(),
+        price: Number(price),
+        condition,
+        quantity: Number(quantity),
+        location: {
+          city: city.trim(),
+          area: area.trim(),
+        },
+        images: mergedImages,
+      }
+
+      if (isEditMode) {
+        const updateRes = await productsApi.update(editProductId, payload)
+        setNotice({ type: 'success', text: 'Listing updated successfully!' })
+        onPublished?.(updateRes?.data?.product)
+      } else {
+        const createRes = await productsApi.create({ ...payload, status })
+        setNotice({ type: 'success', text: 'Listing published successfully!' })
+        onPublished?.(createRes?.data?.product)
+      }
+      window.location.hash = '#/seller'
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not save listing.' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const inputClass =
+    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+
+  return (
+    <PageFrame narrow>
+      <PageHeader
+        eyebrow="Sell on SportX"
+        title={isEditMode ? 'Edit listing' : 'Create a listing'}
+        description={
+          isEditMode
+            ? 'Update your product details, pricing, stock quantity, or photos.'
+            : 'Upload clear photos, select a sport category, and set a fair asking price in PKR.'
+        }
+        action={
+          <a
+            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            href="#/seller"
+          >
+            Back to Seller hub
+          </a>
+        }
+      />
+      <section className="border border-sx-border bg-white p-6 md:p-8">
+        {loadingListing ? (
+          <TableSkeleton rows={6} cols={2} label="Loading listing details" />
+        ) : (
+          <form className="flex flex-col gap-5" onSubmit={submitListing}>
+            <label className="block text-xs font-bold text-sx-ink">
+              Product title
+              <input
+                className={inputClass}
+                name="title"
+                required
+                minLength={3}
+                maxLength={140}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. CA Plus 15000 English Willow Cricket Bat"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
+                Sport category
+                <select
+                  className={inputClass}
+                  name="categoryId"
+                  required
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Select sport category
+                  </option>
+                  {categories.map((cat) => (
+                    <option key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-bold text-sx-ink">
+                Condition grade
+                <select
+                  className={inputClass}
+                  name="condition"
+                  required
+                  value={condition}
+                  onChange={(e) => setCondition(e.target.value)}
+                >
+                  {conditions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
+                Brand
+                <input
+                  className={inputClass}
+                  name="brand"
+                  maxLength={80}
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="e.g. Yonex, Nike, CA, Wilson"
+                />
+              </label>
+              <label className="block text-xs font-bold text-sx-ink">
+                Price (PKR)
+                <input
+                  className={inputClass}
+                  name="price"
+                  type="number"
+                  min="0"
+                  max="100000000"
+                  required
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="e.g. 12500"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
+                Quantity
+                <input
+                  className={inputClass}
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  required
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                />
+              </label>
+              {!isEditMode && (
+                <label className="block text-xs font-bold text-sx-ink">
+                  Listing visibility
+                  <select
+                    className={inputClass}
+                    name="status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="active">Publish immediately (Active)</option>
+                    <option value="draft">Save as Draft</option>
+                  </select>
+                </label>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-sx-ink">
+                City
+                <input
+                  className={inputClass}
+                  name="city"
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="e.g. Lahore, Karachi, Islamabad"
+                />
+              </label>
+              <label className="block text-xs font-bold text-sx-ink">
+                Area / Neighborhood <span className="font-medium text-sx-subtle">(optional)</span>
+                <input
+                  className={inputClass}
+                  name="area"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  placeholder="e.g. DHA Phase 5, Gulberg"
+                />
+              </label>
+            </div>
+
+            <label className="block text-xs font-bold text-sx-ink">
+              Description
+              <textarea
+                className={`${inputClass} resize-y`}
+                name="description"
+                required
+                rows={4}
+                maxLength={3000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Include size, weight, wear details, and any included accessories."
+              />
+            </label>
+
+            {existingImages.length > 0 && (
+              <div>
+                <span className="mb-2 block text-xs font-bold text-sx-ink">
+                  Current photos ({existingImages.length})
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  {existingImages.map((img, idx) => (
+                    <div key={`${img.url}-${idx}`} className="flex flex-col items-center gap-1.5">
+                      <div className="relative">
+                        <img
+                          src={resolveMediaUrl(img.url)}
+                          alt=""
+                          className={`h-[84px] w-[84px] object-cover ${
+                            idx === 0 ? 'border-2 border-sx-primary' : 'border border-sx-border'
+                          }`}
+                        />
+                        {idx === 0 && (
+                          <span className="absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                            Primary
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                        onClick={() => removeExistingImage(idx)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {maxNewFiles > 0 && (
+              <label className="block border border-dashed border-sx-border bg-sx-canvas p-4 text-xs font-bold text-sx-ink">
+                <span className="block">
+                  {isEditMode
+                    ? `Add new photos (up to ${maxNewFiles} more)`
+                    : 'Product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
+                </span>
+                <input
+                  className="mt-2.5 w-full border border-sx-border bg-white p-2 text-xs text-sx-muted"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  onChange={selectPhotos}
+                />
+              </label>
+            )}
+
+            {previews.length > 0 && (
+              <div className="flex flex-wrap gap-3">
+                {previews.map((img, index) => (
+                  <div key={img.url} className="text-center text-xs text-sx-muted">
+                    <img
+                      src={img.url}
+                      alt={img.name}
+                      className={`h-[84px] w-[84px] object-cover ${
+                        existingImages.length === 0 && index === 0
+                          ? 'border-2 border-sx-primary'
+                          : 'border border-sx-border'
+                      }`}
+                    />
+                    <div className="mt-1">New #{index + 1}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {notice.text && (
+              <p
+                className={`border-l-2 px-4 py-3 text-sm font-medium ${
+                  notice.type === 'success'
+                    ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                    : 'border-sx-danger bg-red-50 text-sx-danger'
+                }`}
+                role="status"
+              >
+                {notice.text}
+              </p>
+            )}
+
+            <button
+              className="mt-1 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting
+                ? isEditMode
+                  ? 'Saving changes...'
+                  : 'Uploading photos & publishing...'
+                : isEditMode
+                  ? 'Save changes'
+                  : 'Publish listing'}
+            </button>
+          </form>
+        )}
+      </section>
+    </PageFrame>
+  )
+}

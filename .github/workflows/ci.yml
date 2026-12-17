@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, test, and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Lint frontend (oxlint)
+        run: npm run lint --workspace frontend
+
+      - name: Test backend
+        run: npm test --workspace backend
+
+      - name: Test frontend
+        run: npm test --workspace frontend
+
+      - name: Build frontend for production
+        run: npm run build --workspace frontend
+
+      - name: Install Playwright Chromium browser
+        run: npm exec --workspace frontend -- playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & responsive suite
+        run: npm run test:e2e --workspace frontend
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7

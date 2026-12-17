@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 backend/uploads/
+.vscode/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

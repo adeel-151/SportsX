@@ -1,7 +1,7 @@
 # SportX Technical Documentation
 
 **Document status:** Current implementation reference  
-**Reviewed against source:** 15 December 2026
+**Reviewed against source:** 16 December 2026
 **Scope:** Responsive web marketplace (v1)
 
 This document describes the implementation in the repository. The historical scope and planning PDFs include Android and AI capabilities; the current v1 direction defers both. See [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md) for the proposed delivery sequence.
@@ -83,6 +83,7 @@ Useful repository commands:
 | `npm run dev:backend` | Start the Express API only |
 | `npm run build` | Build the frontend for production |
 | `npm run test:all` | Run backend and frontend unit/API tests |
+| `npm run test:e2e` | Build frontend preview and run Playwright browser E2E & responsive acceptance suite |
 | `npm run seed:categories --workspace backend` | Seed sports categories |
 
 ### Environment configuration
@@ -138,6 +139,7 @@ Authenticated routes use `Authorization: Bearer <token>`. Access tokens use HS25
 |---|---|---|---|
 | `POST` | `/auth/register` | Public; rate-limited | Register buyer or seller |
 | `POST` | `/auth/login` | Public; rate-limited | Authenticate and issue access token |
+| `PUT` | `/auth/change-password` | Signed-in user; rate-limited | Verify current password, update password, increment `tokenVersion`, and issue a fresh token |
 | `POST` | `/auth/logout-all` | Signed-in user | Increment token version and revoke existing sessions |
 | `GET` | `/users/me` | Signed-in user | Get own profile |
 | `PUT` | `/users/me` | Signed-in user | Update own profile |
@@ -190,11 +192,12 @@ Order states are `pending`, `confirmed`, `completed`, and `cancelled`. A seller/
 ### Web client behavior notes
 
 - The web client calls only the endpoints listed above through `frontend/src/api/index.js`; no mock or fabricated API responses are used.
-- Styling uses Tailwind CSS v4 alongside the SportX design system: `@tailwindcss/vite` is enabled, the SportX palette is declared as Tailwind theme tokens (`bg-sx-primary`, `border-sx-border`, and so on), and Preflight is intentionally skipped so the legacy stylesheet keeps owning element-level styling. New components are written Tailwind-first; `frontend/src/components/Skeletons.jsx` is the reference.
+- Styling uses Tailwind CSS v3 alongside the SportX design tokens declared in `frontend/tailwind.config.js` and `frontend/src/index.css` (`bg-sx-canvas`, `bg-sx-ink`, `bg-sx-primary`, `bg-sx-accent`, `border-sx-border`). All marketplace and secondary screens (`Orders`, `OrderDetail`, `Messages`, `SellerHub`, `SellListing`, `SellerStorefront`, `Profile`, `Reviews`, `TrustSafety`, `Admin`, `Auth`, `ProductDialog`, and `Skeletons`) share the unified `#F4F7F3` / `#101C2B` / `#16877F` / `#C6F36A` editorial aesthetic.
+- Account security in `Profile` includes authenticated password rotation (`PUT /api/auth/change-password`), which revokes older tokens via `tokenVersion` while keeping the active browser session updated. Self-service email-based password reset remains out of scope until an email delivery provider is configured.
 - Loading states are skeletons, not bare text: catalog grids, seller hub stats and tables, orders tables, order details, message inbox/threads, seller storefronts, review panels, admin moderation and analytics, profile report history, listing-edit forms, and product-dialog review blocks each render an accessible (`role="status"`, labeled) skeleton while their request is in flight.
 - Route-level lazy loading splits every page except the marketplace landing screen into separate chunks via `React.lazy` in `frontend/src/App.jsx`; the shared `Suspense` fallback and the JWT-session hydration state both use the `PageLoader` skeleton. `index.html` additionally renders an inline branded boot loader that paints before the bundle loads and is replaced by React on first render.
 - Messaging is REST-only: no WebSocket or SSE channel exists on the backend. The Messages screen keeps the inbox live by polling `GET /api/messages/conversations` every 15 seconds and re-reading the open thread when it reports unread messages; the app shell refreshes wishlist/unread badges every 20 seconds while signed in. Polling pauses while the browser tab is hidden.
-- The Profile screen lists the signed-in user's submitted reports from `GET /api/reports/me`, including moderation status and any resolution note.
+- The Profile screen lists the signed-in user's submitted reports from `GET /api/reports/me`, including moderation status and any resolution note, alongside profile editing, session revocation, and password updates.
 - Duplicate review submissions are handled explicitly: a `409` from `POST /api/reviews` marks that completed order as already reviewed in the UI instead of surfacing a generic error.
 
 ### Administration
@@ -227,7 +230,7 @@ All `/admin` routes require an authenticated admin role.
 
 ## 8. Continuous integration and delivery
 
-- `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend test suites, the production frontend build, and a build-artifact upload. It uses Node 22 and npm dependency caching.
+- `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend unit test suites, the production frontend build, Playwright Chromium browser E2E & responsive acceptance (`npm run test:e2e --workspace frontend`), and build-artifact upload (plus Playwright report upload on failure). It uses Node 22 and npm dependency caching.
 - Frontend delivery uses Vercel's Git integration; `.github/workflows/deploy.yml` was removed on 15 December 2026 to avoid a second deployment path that depended on GitHub Actions secrets. The Vercel project is configured with `frontend` as its production branch and `frontend` as its repository source path. On 15 December 2026 Vercel reported the production deployment Ready at commit `462bfdb` (`Use Vercel Git integration for frontend deploys`), and its production domain displayed the refreshed marketplace. The previous production deployment had used `main` at `c8bb2c8`, explaining why frontend updates had not appeared earlier.
 - `render.yaml` is the Render blueprint for the API service: build `npm ci`, start `node backend/src/server.js`, `/api/health` health check, free plan, and auto-deploy. `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` are supplied through the Render dashboard (`sync: false`).
 - Backend deployments also depend on durable MongoDB and media storage; the deployment environment must provide them before a production cutover.
@@ -240,9 +243,9 @@ All `/admin` routes require an authenticated admin role.
 - Existing product images stored on a local backend disk are not copied automatically; migrate those records/files before removing or replacing their original disk.
 - Production Cloudinary storage requires the four image-storage environment variables listed above. Without them, the provider remains local in environments that have not set `IMAGE_STORAGE_PROVIDER`; configure the Render secrets before switching production uploads to Cloudinary.
 - Order placement and status changes use MongoDB transactions to keep inventory and order state atomic. The MongoDB deployment must support transactions (Atlas or a configured replica set).
-- No browser end-to-end test runner is configured. Existing test reports describe backend and frontend test coverage; see [API-Test-Results.md](API-Test-Results.md) and [QA-Security-Test-Results.md](QA-Security-Test-Results.md).
+- Self-service forgot-password email recovery is not implemented because no email/SMTP provider is configured; authenticated users can change their password via `PUT /api/auth/change-password` on the Profile screen.
+- Playwright browser E2E tests (`frontend/e2e/marketplace.spec.js`) verify guest discovery, responsive zero-overflow acceptance across `360px`–`1440px`, mobile/filter drawers, and authenticated buyer/seller/admin/password-change UI workflows against deterministic `/api/**` mocks; database-backed write permutations still require an isolated live MongoDB instance (`AUTO-DB` coverage). See [API-Test-Results.md](API-Test-Results.md) and [QA-Security-Test-Results.md](QA-Security-Test-Results.md).
 - The historical branded three-month PDF includes Android and AI development. The current web v1 direction defers Android and AI inference; see the updated schedule in [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md).
-- The legacy SportX stylesheet remains the styling owner of existing screens. Tailwind v4 is installed and tokenized for all new UI, but existing screens have not been mechanically rewritten into utility classes; that migration should proceed screen-by-screen with visual regression checks rather than as a bulk rewrite.
 
 ## 10. Source references
 
