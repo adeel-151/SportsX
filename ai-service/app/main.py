@@ -6,9 +6,10 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.nlp_vision import classify_product_image, parse_natural_language_search
 from app.scoring import estimate_listing_price, rank_recommendations, rank_similar_products
 
-app = FastAPI(title="SportX AI Service", version="1.1.0")
+app = FastAPI(title="SportX AI Service", version="1.2.0")
 
 
 class CandidateProduct(BaseModel):
@@ -53,6 +54,28 @@ class PriceEstimateRequest(BaseModel):
     brand: str = ""
     title: str = ""
     comparables: list[CandidateProduct] = Field(default_factory=list)
+
+
+class CategoryRef(BaseModel):
+    id: str = ""
+    slug: str = ""
+    name: str = ""
+
+
+class ParseSearchRequest(BaseModel):
+    query: str = ""
+    categories: list[CategoryRef] = Field(default_factory=list)
+
+
+class ClassifyImageRequest(BaseModel):
+    filename: str = ""
+    mimeType: str = ""
+    width: int = 0
+    height: int = 0
+    dominantRgb: list[int] = Field(default_factory=list)
+    hintText: str = ""
+    categories: list[CategoryRef] = Field(default_factory=list)
+    imageBase64: str = ""
 
 
 def _verify_service_key(provided_key: str | None) -> None:
@@ -111,4 +134,34 @@ def estimate_price(
         brand=payload.brand,
         title=payload.title,
         comparables=_dump_list(payload.comparables),
+    )
+
+
+@app.post("/parse-search")
+def parse_search(
+    payload: ParseSearchRequest,
+    x_ai_service_key: str | None = Header(default=None),
+):
+    _verify_service_key(x_ai_service_key)
+    return parse_natural_language_search(
+        query=payload.query,
+        categories=_dump_list(payload.categories),
+    )
+
+
+@app.post("/classify-image")
+def classify_image(
+    payload: ClassifyImageRequest,
+    x_ai_service_key: str | None = Header(default=None),
+):
+    _verify_service_key(x_ai_service_key)
+    return classify_product_image(
+        filename=payload.filename,
+        mime_type=payload.mimeType,
+        width=payload.width,
+        height=payload.height,
+        dominant_rgb=payload.dominantRgb,
+        hint_text=payload.hintText,
+        categories=_dump_list(payload.categories),
+        image_base64=payload.imageBase64,
     )

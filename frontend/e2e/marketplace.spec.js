@@ -188,6 +188,53 @@ async function setupApiMocks(page, options = {}) {
       })
     }
 
+    if (path === '/api/products/parse-search' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      const raw = String(body.query || '').trim()
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          parsed: {
+            isNaturalLanguage: true,
+            originalQuery: raw,
+            filters: {
+              q: 'bat',
+              category: 'cricket',
+              condition: '',
+              city: 'Lahore',
+              minPrice: '',
+              maxPrice: '20000',
+              sort: 'newest',
+            },
+            summary: ['Sport: Cricket', 'City: Lahore', 'Max PKR 20,000'],
+            confidence: 0.9,
+            source: 'ai-service',
+          },
+        },
+      })
+    }
+
+    if (path === '/api/products/classify-image' && method === 'POST') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          classification: {
+            hasSuggestion: true,
+            suggestedCategoryId: 'cat-football',
+            suggestedCategoryName: 'Football',
+            suggestedCategorySlug: 'football',
+            confidence: 0.86,
+            reason: 'Matched visual footwear signals with Football equipment.',
+            alternatives: [
+              { name: 'Football', slug: 'football', categoryId: 'cat-football', confidence: 0.86 },
+              { name: 'Running & Footwear', slug: 'running-footwear', categoryId: 'cat-running', confidence: 0.42 },
+            ],
+            source: 'ai-service',
+          },
+        },
+      })
+    }
+
     if (path === '/api/products/estimate-price' && method === 'POST') {
       return fulfillJson(200, {
         success: true,
@@ -222,10 +269,14 @@ async function setupApiMocks(page, options = {}) {
       const category = (url.searchParams.get('category') || '').trim().toLowerCase()
       const condition = (url.searchParams.get('condition') || '').trim().toLowerCase()
       const city = (url.searchParams.get('city') || '').trim().toLowerCase()
+      const minPrice = Number(url.searchParams.get('minPrice') || 0)
+      const maxPrice = Number(url.searchParams.get('maxPrice') || 0)
       const filtered = PRODUCTS.filter((p) => {
         if (category && p.categorySlug !== category) return false
         if (condition && p.condition !== condition) return false
         if (city && !String(p.location?.city || '').toLowerCase().includes(city)) return false
+        if (minPrice > 0 && p.price < minPrice) return false
+        if (maxPrice > 0 && p.price > maxPrice) return false
         if (q && !`${p.title} ${p.brand} ${p.categorySlug}`.toLowerCase().includes(q)) return false
         return true
       })
@@ -458,12 +509,27 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByRole('heading', { name: 'Discover Equipment' })).toBeVisible()
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
-    // Hero search
+    // Hero search (plain 1-word query + Natural-Language Smart Search)
     const heroSearch = page.locator('.sx-hero-search input[type="search"]')
     await heroSearch.fill('Racket')
     await page.locator('.sx-hero-search button[type="submit"]').click()
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.getByText('English Willow Cricket Bat')).toBeHidden()
+
+    await heroSearch.fill('cricket bat under 20000 in Lahore')
+    await page.locator('.sx-hero-search button[type="submit"]').click()
+    await expect(page.getByText('Smart search applied:')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
+    await page.getByRole('button', { name: 'Use exact phrase' }).click()
+    await expect(page.getByText('Smart search applied:')).toBeHidden()
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+
+    // Re-filter to Racket before opening product modal
+    await heroSearch.fill('Racket')
+    await page.locator('.sx-hero-search button[type="submit"]').click()
+    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Open and close product modal + verify Similar Gear rail
     await page.locator('#catalog').getByRole('button', { name: /View Details/i }).first().click()
@@ -575,11 +641,20 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(page.getByText('Can we meet at 5 PM?').last()).toBeVisible()
 
-    // Seller Hub + Create Listing + AI Price Guide + Storefront
+    // Seller Hub + Create Listing + AI Photo Classification + AI Price Guide + Storefront
     await page.goto('/#/seller')
     await expect(page.getByRole('heading', { name: 'Your listings' })).toBeVisible()
     await page.goto('/#/seller/new')
     await expect(page.getByRole('heading', { name: 'Create a listing' })).toBeVisible()
+    const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2Z0AAAAASUVORK5CYII='
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'football-boots.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(pngBase64, 'base64'),
+    })
+    await expect(page.getByText(/Suggested sport:\s*Football/i)).toBeVisible()
+    await page.getByRole('button', { name: 'Apply Football' }).click()
+    await expect(page.locator('select[name="categoryId"]')).toHaveValue('cat-football')
     await page.getByRole('button', { name: 'Estimate price' }).click()
     await expect(page.getByText(/Suggested asking price: PKR 19,500/i)).toBeVisible()
     await page.getByRole('button', { name: 'Apply PKR 19,500' }).click()

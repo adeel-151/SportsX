@@ -36,3 +36,25 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_API_KEY
+        sync: false
+
+  - type: web
+    name: sportx-ai
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r ai-service/requirements.txt
+    startCommand: python -m uvicorn app.main:app --app-dir ai-service --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: AI_SERVICE_API_KEY
+        sync: false
+      - key: VISION_API_URL
+        sync: false
+      - key: VISION_API_KEY
+        sync: false

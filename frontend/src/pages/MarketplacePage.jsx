@@ -140,6 +140,7 @@ export default function MarketplacePage({
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [nlBanner, setNlBanner] = useState(null)
 
   useEffect(() => {
     productsApi
@@ -367,6 +368,7 @@ export default function MarketplacePage({
     setDebouncedMinPrice('')
     setDebouncedMaxPrice('')
     setSort('newest')
+    setNlBanner(null)
     setPage(1)
   }
 
@@ -374,11 +376,57 @@ export default function MarketplacePage({
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const runSmartSearch = async (rawQuery, shouldScroll = false) => {
+    const trimmed = rawQuery.trim()
+    setPage(1)
+    if (!trimmed || trimmed.split(/\s+/).length < 2) {
+      setNlBanner(null)
+      setDebouncedSearch(trimmed)
+      if (shouldScroll) scrollToCatalog()
+      return
+    }
+
+    try {
+      const res = await productsApi.parseSearch(trimmed)
+      const parsed = res?.data?.parsed
+      if (parsed?.isNaturalLanguage && parsed.filters) {
+        const f = parsed.filters
+        setSearchInput(f.q || '')
+        setDebouncedSearch(f.q || '')
+        if (f.category) setActiveCategory(f.category)
+        if (f.condition) setCondition(f.condition)
+        if (f.city) {
+          setCity(f.city)
+          setDebouncedCity(f.city)
+        }
+        if (f.minPrice !== '') {
+          setMinimumPrice(f.minPrice)
+          setDebouncedMinPrice(f.minPrice)
+        }
+        if (f.maxPrice !== '') {
+          setMaximumPrice(f.maxPrice)
+          setDebouncedMaxPrice(f.maxPrice)
+        }
+        if (f.sort) setSort(f.sort)
+        setNlBanner({
+          originalQuery: parsed.originalQuery || trimmed,
+          summary: parsed.summary || [],
+        })
+      } else {
+        setNlBanner(null)
+        setDebouncedSearch(trimmed)
+      }
+    } catch {
+      setNlBanner(null)
+      setDebouncedSearch(trimmed)
+    }
+
+    if (shouldScroll) scrollToCatalog()
+  }
+
   const handleHeroSearchSubmit = (event) => {
     event.preventDefault()
-    setDebouncedSearch(searchInput.trim())
-    setPage(1)
-    scrollToCatalog()
+    runSmartSearch(searchInput, true)
   }
 
   if (wishlistOnly && !user) {
@@ -651,8 +699,7 @@ export default function MarketplacePage({
               role="search"
               onSubmit={(event) => {
                 event.preventDefault()
-                setDebouncedSearch(searchInput.trim())
-                setPage(1)
+                runSmartSearch(searchInput, false)
               }}
             >
               <Icon name="search" size={18} />
@@ -808,6 +855,41 @@ export default function MarketplacePage({
                   </button>
                 )}
               </div>
+
+              {/* Smart NL Search Banner */}
+              {nlBanner && nlBanner.summary?.length > 0 && (
+                <div
+                  className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-sx-primary/30 bg-sx-primary-soft px-3.5 py-2.5 text-xs text-sx-ink"
+                  role="status"
+                >
+                  <div>
+                    <strong className="mr-2 font-bold text-sx-primary">Smart search applied:</strong>
+                    <span>{nlBanner.summary.join(' · ')}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="font-bold text-sx-primary hover:underline"
+                      onClick={() => {
+                        const raw = nlBanner.originalQuery
+                        clearFilters()
+                        setSearchInput(raw)
+                        setDebouncedSearch(raw)
+                      }}
+                    >
+                      Use exact phrase
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Dismiss smart search summary"
+                      className="inline-flex h-6 w-6 items-center justify-center text-sx-muted hover:text-sx-ink"
+                      onClick={() => setNlBanner(null)}
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Active Filters Strip */}
               {hasFilters && (

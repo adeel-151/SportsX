@@ -41,6 +41,9 @@ export default function SellListingPage({
   const [priceEstimate, setPriceEstimate] = useState(null)
   const [estimatingPrice, setEstimatingPrice] = useState(false)
   const [estimateError, setEstimateError] = useState('')
+  const [photoSuggestion, setPhotoSuggestion] = useState(null)
+  const [classifyingPhoto, setClassifyingPhoto] = useState(false)
+  const [classifyError, setClassifyError] = useState('')
   const [loadedEditId, setLoadedEditId] = useState('')
   const loadingListing = Boolean(isEditMode && user && loadedEditId !== editProductId)
   const effectiveCategoryId = categoryId || (!isEditMode ? categories[0]?._id || '' : '')
@@ -191,6 +194,20 @@ export default function SellListingPage({
 
   const maxNewFiles = Math.max(0, 6 - existingImages.length)
 
+  const classifyPhoto = async (file) => {
+    if (!file) return
+    setClassifyingPhoto(true)
+    setClassifyError('')
+    try {
+      const res = await productsApi.classifyImage(file, title.trim())
+      setPhotoSuggestion(res?.data?.classification || null)
+    } catch (err) {
+      setClassifyError(err.message || 'Could not classify uploaded photo.')
+    } finally {
+      setClassifyingPhoto(false)
+    }
+  }
+
   const addPhotoFiles = (incomingFiles) => {
     const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
     const valid = Array.from(incomingFiles || []).filter((file) => allowedTypes.has(file.type))
@@ -203,12 +220,16 @@ export default function SellListingPage({
       return
     }
 
+    const hadFiles = selectedFiles.length > 0
     setSelectedFiles((prev) => [...prev, ...toAppend])
     setPreviews((prev) => [
       ...prev,
       ...toAppend.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })),
     ])
     setNotice({ type: '', text: '' })
+    if (!hadFiles && toAppend[0]) {
+      classifyPhoto(toAppend[0])
+    }
   }
 
   const selectPhotos = (event) => {
@@ -401,6 +422,89 @@ export default function SellListingPage({
                 </select>
               </label>
             </div>
+
+            {(classifyingPhoto || photoSuggestion || classifyError || selectedFiles.length > 0) && (
+              <div
+                className="border border-sx-border bg-sx-canvas p-3.5"
+                aria-label="Photo sport classifier"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+                      SportX AI Photo Classification
+                    </p>
+                    {classifyingPhoto ? (
+                      <p className="mt-1 text-xs text-sx-muted">
+                        Inspecting uploaded photo to suggest sport category...
+                      </p>
+                    ) : photoSuggestion?.hasSuggestion ? (
+                      <p className="mt-1 text-xs font-semibold text-sx-ink">
+                        Suggested sport: <strong>{photoSuggestion.suggestedCategoryName}</strong> (
+                        {Math.round((photoSuggestion.confidence || 0) * 100)}% confidence)
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-sx-muted">
+                        {photoSuggestion?.reason ||
+                          'Upload a clear photo or run photo detection to get a category suggestion.'}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {photoSuggestion?.hasSuggestion &&
+                      photoSuggestion.suggestedCategoryId &&
+                      photoSuggestion.suggestedCategoryId !== effectiveCategoryId && (
+                        <button
+                          type="button"
+                          onClick={() => setCategoryId(photoSuggestion.suggestedCategoryId)}
+                          className="inline-flex h-8 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                        >
+                          Apply {photoSuggestion.suggestedCategoryName}
+                        </button>
+                      )}
+                    {selectedFiles.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={classifyingPhoto}
+                        onClick={() => classifyPhoto(selectedFiles[0])}
+                        className="inline-flex h-8 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+                      >
+                        {classifyingPhoto ? 'Detecting...' : 'Detect sport'}
+                      </button>
+                    )}
+                    {photoSuggestion && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoSuggestion(null)}
+                        className="text-xs font-semibold text-sx-muted hover:text-sx-ink"
+                      >
+                        Dismiss
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {photoSuggestion?.alternatives?.length > 1 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-sx-subtle">Top matches:</span>
+                    {photoSuggestion.alternatives.map((alt) => (
+                      <button
+                        key={alt.slug}
+                        type="button"
+                        disabled={!alt.categoryId}
+                        onClick={() => alt.categoryId && setCategoryId(alt.categoryId)}
+                        className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink disabled:opacity-60"
+                      >
+                        {alt.name} ({Math.round((alt.confidence || 0) * 100)}%)
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {classifyError && (
+                  <p className="mt-1.5 text-xs font-semibold text-sx-danger" role="alert">
+                    {classifyError}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="block text-xs font-bold text-sx-ink">

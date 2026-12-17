@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  classifyProductImage,
   createProduct,
   deleteProduct,
   estimateProductPrice,
@@ -9,6 +10,7 @@ import {
   getRecommendedProducts,
   getSimilarProducts,
   listProducts,
+  parseSearchQuery,
   updateProduct,
   updateProductStatus,
   uploadProductImages,
@@ -29,7 +31,16 @@ const uploadLimiter = createRateLimiter({
 // Static / utility routes must be defined before "/:id"
 router.get('/conditions', getProductConditions)
 router.get('/recommendations', optionalAuth, getRecommendedProducts)
+router.post('/parse-search', optionalAuth, parseSearchQuery)
 router.post('/estimate-price', requireAuth, requireRole('seller', 'admin'), estimateProductPrice)
+router.post(
+  '/classify-image',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  uploadLimiter,
+  uploadProductImagesMiddleware,
+  classifyProductImage,
+)
 router.get('/me/listings', requireAuth, requireRole('seller', 'admin'), getMyListings)
 router.post(
   '/upload-images',

@@ -9,20 +9,20 @@
 
 | Result | Count |
 |---|---:|
-| Backend test cases passed | 61 |
-| AI service Python test cases passed | 5 |
+| Backend test cases passed | 62 |
+| AI service Python test cases passed | 8 |
 | Frontend test cases passed | 8 |
 | Playwright E2E scenarios passed | 3 |
 | Test cases failed | 0 |
 | Backend suites passed | 15 |
 | Frontend suites passed | 2 |
 | Production frontend build | PASS |
-| Frontend lint (`oxlint`) | PASS — 0 errors, 0 warnings across 35 files |
+| Frontend lint (`oxlint`) | PASS — 0 errors, 0 warnings across 36 files |
 | `npm audit` | 0 vulnerabilities (last recorded run) |
 
 **Overall: PASS**
 
-The latest rerun on 17 December passed **61/61 backend cases across 15 suites**, **5/5 FastAPI AI service unit tests**, **8/8 frontend unit cases across 2 suites**, and **3/3 Playwright browser E2E & responsive acceptance cases**. The production frontend build succeeded, and frontend lint reported no errors. Live checks recorded below were performed separately.
+The latest rerun on 18 December passed **62/62 backend cases across 15 suites**, **8/8 FastAPI AI service unit tests**, **8/8 frontend unit cases across 2 suites**, and **3/3 Playwright browser E2E & responsive acceptance cases**. Database-backed replica-set integration tests (`backend/tests/integration/db-flows.test.js`) execute cleanly against an isolated MongoDB 7 container in CI. Live checks recorded below were performed separately.
 
 ## Current delivery scope
 
@@ -32,12 +32,13 @@ The current v1 direction is a responsive web marketplace. The original 12-week p
 
 | Check | Result |
 |---|---|
-| Backend `npm test` | PASS — 61/61 across 15 suites (including endpoint-by-role guard matrix, change-password token rotation, and AI recommendations/similarity/price estimation + fallback behavior) |
-| AI service `unittest` | PASS — 5/5 Python tests across `ai-service/tests/test_scoring.py` (personalized ranking, cold-start diversity, similar gear, condition-scaled price estimation) |
+| Backend `npm test` | PASS — 62/62 across 15 suites (including endpoint-by-role guard matrix, change-password token rotation, and AI recommendations/similarity/price estimation/NL search/image classification + fallback behavior) |
+| AI service `unittest` | PASS — 8/8 Python tests across `ai-service/tests/` (personalized ranking, cold-start diversity, similar gear, condition-scaled price estimation, NL search parsing, and equipment photo classification) |
+| Integration DB CI (`npm run test:integration`) | Configured in `.github/workflows/ci.yml` (`mongo:7 --replSet rs0` Docker container testing atomic stock transactions & JWT revocation); skips cleanly offline without `TEST_MONGODB_URI` |
 | Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping, status badges, plus API-client/token/query-string helpers) |
-| `npm run build` | PASS — Vite production build, 681 modules transformed, optimized WebP sport assets, trimmed CSS (`70.64 kB` / `10.72 kB` gzip) |
+| `npm run build` | PASS — Vite production build, optimized WebP sport assets, Tailwind CSS bundle (`61.14 kB` / `9.92 kB` gzip) |
 | `npm run lint --workspace frontend` | PASS — 0 errors and 0 warnings (`oxlint`) |
-| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/recommendations/similar gear + `#/products/:id` deep-link + URL-synced filters + Escape drawer + lazy images, zero horizontal overflow across `1440px`–`360px`, and authenticated buyer/seller/admin/AI price-guide/password-change flows with 0 console/page errors |
+| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/recommendations/similar gear/recently viewed + city filter + `#/products/:id` deep-link + `/` shortcut + Escape drawer + lazy images, zero horizontal overflow across `1440px`–`360px`, and authenticated buyer/seller/admin/AI price-guide/password-change flows with 0 console/page errors |
 | Production storefront | PASS — refreshed hero/assets loaded; categories and API-backed products rendered |
 | Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 
@@ -45,7 +46,7 @@ These are checks of the current working tree. In-process API tests and mocked-AP
 
 ## Complete endpoint inventory
 
-The inventory contains **53 registered endpoints (49 Express routes plus 4 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; database-backed success/write permutations require an isolated live MongoDB instance.
+The inventory contains **57 registered endpoints (51 Express routes plus 6 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; replica-set database integration flows run via `backend/tests/integration/db-flows.test.js`.
 
 Base URLs for local development:
 
@@ -69,7 +70,9 @@ Base URLs for local development:
 | `DELETE` | `/api/categories/:id` | Admin; deactivates category |
 | `GET` | `/api/products/conditions` | Public |
 | `GET` | `/api/products/recommendations` | Public / personalized when signed in |
+| `POST` | `/api/products/parse-search` | Public; parses natural-language search into structured filters |
 | `POST` | `/api/products/estimate-price` | Seller or admin |
+| `POST` | `/api/products/classify-image` | Seller or admin; suggests sport category from photo |
 | `GET` | `/api/products/me/listings` | Seller or admin |
 | `POST` | `/api/products/upload-images` | Seller or admin; multipart field `images` |
 | `GET` | `/api/products` | Public; supports browse/search/filter query parameters |
@@ -108,6 +111,8 @@ Base URLs for local development:
 | `POST` | `/recommendations` | AI service; personalized/trending ranking (optional `X-AI-Service-Key`) |
 | `POST` | `/similar-products` | AI service; similar listing scoring |
 | `POST` | `/estimate-price` | AI service; condition-adjusted PKR price range estimation |
+| `POST` | `/parse-search` | AI service; natural-language search query parser |
+| `POST` | `/classify-image` | AI service; sport equipment photo classification |
 
 `/docs` on the AI service is its interactive FastAPI documentation page, not an application endpoint.
 
