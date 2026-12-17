@@ -38,6 +38,19 @@ jobs:
       - name: Build frontend for production
         run: npm run build --workspace frontend
 
+      - name: Install Playwright Chromium browser
+        run: npm exec --workspace frontend -- playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & responsive suite
+        run: npm run test:e2e --workspace frontend
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+
       - name: Upload frontend build artifact
         uses: actions/upload-artifact@v4
         with:

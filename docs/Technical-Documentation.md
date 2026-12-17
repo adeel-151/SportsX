@@ -83,6 +83,7 @@ Useful repository commands:
 | `npm run dev:backend` | Start the Express API only |
 | `npm run build` | Build the frontend for production |
 | `npm run test:all` | Run backend and frontend unit/API tests |
+| `npm run test:e2e` | Build frontend preview and run Playwright browser E2E & responsive acceptance suite |
 | `npm run seed:categories --workspace backend` | Seed sports categories |
 
 ### Environment configuration
@@ -229,7 +230,7 @@ All `/admin` routes require an authenticated admin role.
 
 ## 8. Continuous integration and delivery
 
-- `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend test suites, the production frontend build, and a build-artifact upload. It uses Node 22 and npm dependency caching.
+- `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend unit test suites, the production frontend build, Playwright Chromium browser E2E & responsive acceptance (`npm run test:e2e --workspace frontend`), and build-artifact upload (plus Playwright report upload on failure). It uses Node 22 and npm dependency caching.
 - Frontend delivery uses Vercel's Git integration; `.github/workflows/deploy.yml` was removed on 15 December 2026 to avoid a second deployment path that depended on GitHub Actions secrets. The Vercel project is configured with `frontend` as its production branch and `frontend` as its repository source path. On 15 December 2026 Vercel reported the production deployment Ready at commit `462bfdb` (`Use Vercel Git integration for frontend deploys`), and its production domain displayed the refreshed marketplace. The previous production deployment had used `main` at `c8bb2c8`, explaining why frontend updates had not appeared earlier.
 - `render.yaml` is the Render blueprint for the API service: build `npm ci`, start `node backend/src/server.js`, `/api/health` health check, free plan, and auto-deploy. `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` are supplied through the Render dashboard (`sync: false`).
 - Backend deployments also depend on durable MongoDB and media storage; the deployment environment must provide them before a production cutover.
@@ -243,7 +244,7 @@ All `/admin` routes require an authenticated admin role.
 - Production Cloudinary storage requires the four image-storage environment variables listed above. Without them, the provider remains local in environments that have not set `IMAGE_STORAGE_PROVIDER`; configure the Render secrets before switching production uploads to Cloudinary.
 - Order placement and status changes use MongoDB transactions to keep inventory and order state atomic. The MongoDB deployment must support transactions (Atlas or a configured replica set).
 - Self-service forgot-password email recovery is not implemented because no email/SMTP provider is configured; authenticated users can change their password via `PUT /api/auth/change-password` on the Profile screen.
-- No browser end-to-end test runner is configured. Existing test reports describe backend and frontend test coverage; see [API-Test-Results.md](API-Test-Results.md) and [QA-Security-Test-Results.md](QA-Security-Test-Results.md).
+- Playwright browser E2E tests (`frontend/e2e/marketplace.spec.js`) verify guest discovery, responsive zero-overflow acceptance across `360px`–`1440px`, mobile/filter drawers, and authenticated buyer/seller/admin/password-change UI workflows against deterministic `/api/**` mocks; database-backed write permutations still require an isolated live MongoDB instance (`AUTO-DB` coverage). See [API-Test-Results.md](API-Test-Results.md) and [QA-Security-Test-Results.md](QA-Security-Test-Results.md).
 - The historical branded three-month PDF includes Android and AI development. The current web v1 direction defers Android and AI inference; see the updated schedule in [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md).
 
 ## 10. Source references

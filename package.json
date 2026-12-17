@@ -13,7 +13,8 @@
     "dev:backend": "npm run dev --workspace backend",
     "start": "node backend/src/server.js",
     "build": "npm run build --workspace frontend",
-    "test:all": "npm test --workspace backend && npm test --workspace frontend"
+    "test:all": "npm test --workspace backend && npm test --workspace frontend",
+    "test:e2e": "npm run test:e2e --workspace frontend"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.70.1"

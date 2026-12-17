@@ -1,9 +1,9 @@
 # SportX API Test Results
 
-**Last verified:** 16 December 2026
+**Last verified:** 17 December 2026
 
-**Automated command:** `npm run test:all`
-**Automated test mode:** In-process tests; no live server or MongoDB was used by the automated suites. Separate live API/database checks are recorded below.
+**Automated commands:** `npm run test:all`, `npm run test:e2e`
+**Automated test mode:** Unit/API suites run in-process; Playwright E2E tests run in a real Chromium/Chrome headless browser against the built Vite preview bundle using deterministic `/api/**` route mocks (no live MongoDB required). Separate live API/database checks are recorded below.
 
 ## Summary
 
@@ -20,13 +20,13 @@
 
 **Overall: PASS**
 
-The latest rerun on 16 December passed **56/56 backend cases across 14 suites** and **8/8 frontend cases across 2 suites**. The production frontend build succeeded, and frontend lint reported no errors. No separate browser E2E test command or Playwright/Cypress configuration is present; the automated HTTP-pipeline tests run in-process and are not E2E tests. Live checks recorded below were performed separately; no live database or server was used for this rerun.
+The latest rerun on 17 December passed **56/56 backend cases across 14 suites**, **8/8 frontend unit cases across 2 suites**, and **3/3 Playwright browser E2E & responsive acceptance cases**. The production frontend build succeeded, and frontend lint reported no errors. Live checks recorded below were performed separately.
 
 ## Current delivery scope
 
 The current v1 direction is a responsive web marketplace. The original 12-week plan also lists a React Native Android app, and the original technical specification lists AI inference; the user has deferred Android and AI inference until after web v1. The AI service currently exposes health only. The premium frontend refresh is deployed to the public Vercel storefront; production browser verification confirmed six category cards, two API-backed products, and no horizontal document overflow at CSS widths 320, 360, 390, 768, 1024, and 1440px. This is responsive/deployment acceptance, not buyer/seller/admin E2E coverage.
 
-## Latest verification run — 16 December 2026
+## Latest verification run — 17 December 2026
 
 | Check | Result |
 |---|---|
@@ -34,12 +34,11 @@ The current v1 direction is a responsive web marketplace. The original 12-week p
 | Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping, status badges, plus API-client/token/query-string helpers) |
 | `npm run build` | PASS — Vite production build, 680 modules transformed, lazy admin-analytics chunk emitted |
 | `npm run lint --workspace frontend` | PASS with 15 `react(set-state-in-effect)` warnings and 0 errors |
-| Responsive acceptance | PASS — production storefront verified at 320, 360, 390, 768, 1024, and 1440 CSS pixels; no horizontal document overflow |
-| Production storefront | PASS — refreshed hero/assets loaded; six categories and two API-backed products rendered |
-| Browser E2E | NOT CONFIGURED — no E2E script or Playwright/Cypress config found |
+| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/search/filters/modal + lazy image verification, zero horizontal overflow across `1440px`, `1024px`, `768px`, `390px`, `360px` plus mobile/filter drawers, and authenticated buyer/seller/admin/password-change flows with 0 console/page errors |
+| Production storefront | PASS — refreshed hero/assets loaded; categories and API-backed products rendered |
 | Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 
-These are checks of the current working tree. In-process HTTP tests do not substitute for browser E2E or database-backed integration coverage.
+These are checks of the current working tree. In-process API tests and mocked-API Playwright flows do not replace database-backed integration testing against a disposable MongoDB instance.
 
 ## Complete endpoint inventory
 
