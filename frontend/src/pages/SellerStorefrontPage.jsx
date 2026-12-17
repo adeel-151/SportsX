@@ -61,7 +61,13 @@ export default function SellerStorefrontPage({
   }, [page, sellerId])
 
   useEffect(() => {
-    loadStorefront()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadStorefront()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadStorefront, attempt])
 
   if (profileError && !seller) {

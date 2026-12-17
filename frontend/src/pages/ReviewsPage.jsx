@@ -43,7 +43,13 @@ export default function ReviewsPage({ user, onRequireAuth }) {
   }, [user])
 
   useEffect(() => {
-    loadData()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadData()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadData])
 
   if (!user) {

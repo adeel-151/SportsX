@@ -54,7 +54,13 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
   }, [user, initialConversationId, onUnreadChange])
 
   useEffect(() => {
-    loadConversations()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadConversations()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadConversations])
 
   const loadMessages = useCallback(async (conversationId) => {
@@ -81,8 +87,13 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
   const chatScrollRef = useRef(null)
 
   useEffect(() => {
-    if (activeId) {
-      loadMessages(activeId)
+    if (!activeId) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadMessages(activeId)
+    })
+    return () => {
+      cancelled = true
     }
   }, [activeId, loadMessages])
 

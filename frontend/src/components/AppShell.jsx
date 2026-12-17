@@ -123,46 +123,70 @@ export default function AppShell({
     onSignIn()
   }
 
+  const iconBtnBase =
+    'relative hidden h-10 w-10 items-center justify-center border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
+  const sellCtaClass =
+    'inline-flex h-10 items-center justify-center gap-2 border border-sx-ink bg-sx-ink px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary'
+  const signInBtnClass =
+    'inline-flex h-10 items-center justify-center gap-2 border border-sx-ink bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+
   return (
-    <div className="app-shell">
-      <header className={`sx-navbar ${isScrolled ? 'is-scrolled' : ''}`}>
-        <div className="sx-navbar-inner">
-          <a className="sx-brand" href="#/" aria-label="SportX home" onClick={closeMenus}>
-            <img className="sx-brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
+    <div className="min-h-screen bg-sx-canvas">
+      <header
+        className={`sticky top-0 z-40 border-b border-sx-border bg-white transition-shadow ${
+          isScrolled ? 'shadow-sm' : ''
+        }`}
+      >
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 md:h-[74px] md:px-6">
+          <a
+            className="inline-flex shrink-0 items-center"
+            href="#/"
+            aria-label="SportX home"
+            onClick={closeMenus}
+          >
+            <img className="block h-8 w-auto md:h-9" src="/sportx-logo-primary.svg" alt="SportX" />
           </a>
 
-          <nav className="sx-nav-center" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary navigation">
             <a
               href="#/shop"
-              className={page === '/shop' ? 'active' : ''}
+              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/shop' ? 'text-sx-primary' : 'text-sx-muted'
+              }`}
               onClick={closeMenus}
             >
               Browse Equipment
             </a>
             <a
               href="#categories"
+              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
               onClick={(event) => handleSectionLink(event, 'categories')}
             >
               Sports Categories
             </a>
             <a
               href="#how-it-works"
+              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
               onClick={(event) => handleSectionLink(event, 'how-it-works')}
             >
               How It Works
             </a>
             <a
               href="#/seller"
-              className={page === '/seller' ? 'active' : ''}
+              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
+              }`}
               onClick={closeMenus}
             >
               Sell Equipment
             </a>
           </nav>
 
-          <div className="sx-nav-actions">
+          <div className="flex items-center gap-2">
             <a
-              className={`sx-icon-btn ${page === '/wishlist' ? 'active' : ''}`}
+              className={`${iconBtnBase} ${
+                page === '/wishlist' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
+              }`}
               href="#/wishlist"
               aria-label={wishlistCount > 0 ? `Saved equipment (${wishlistCount})` : 'Saved equipment'}
               title="Saved equipment"
@@ -170,14 +194,19 @@ export default function AppShell({
             >
               <Icon name="heart" size={19} />
               {wishlistCount > 0 && (
-                <span className="sx-icon-badge" aria-hidden="true">
+                <span
+                  className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white"
+                  aria-hidden="true"
+                >
                   {wishlistCount > 99 ? '99+' : wishlistCount}
                 </span>
               )}
             </a>
 
             <a
-              className={`sx-icon-btn ${page === '/messages' ? 'active' : ''}`}
+              className={`${iconBtnBase} ${
+                page === '/messages' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
+              }`}
               href="#/messages"
               aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
               title="Messages"
@@ -185,55 +214,75 @@ export default function AppShell({
             >
               <Icon name="message" size={19} />
               {unreadCount > 0 && (
-                <span className="sx-icon-badge sx-icon-badge-accent" aria-hidden="true">
+                <span
+                  className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-accent px-1 text-[10px] font-bold text-sx-ink"
+                  aria-hidden="true"
+                >
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </a>
 
             {isSignedIn ? (
-              <div className="sx-account-menu" ref={profileMenuRef}>
+              <div className="relative hidden md:block" ref={profileMenuRef}>
                 <button
                   type="button"
-                  className="sx-account-trigger"
+                  className="inline-flex h-10 items-center gap-2 border border-sx-border bg-white px-2 text-sm font-semibold text-sx-ink transition-colors hover:border-sx-primary"
                   aria-haspopup="menu"
                   aria-expanded={profileMenuOpen}
                   aria-label="Account menu"
                   onClick={() => setProfileMenuOpen((open) => !open)}
                 >
-                  <span className="sx-account-avatar">{initials}</span>
-                  <span className="sx-account-name">{profileName}</span>
+                  <span className="inline-flex h-7 w-7 items-center justify-center bg-sx-primary text-xs font-bold text-white">
+                    {initials}
+                  </span>
+                  <span className="hidden max-w-28 truncate sm:inline">{profileName}</span>
                   <Icon name="chevronDown" size={14} />
                 </button>
                 {profileMenuOpen && (
-                  <div className="sx-account-dropdown" role="menu">
-                    <div className="sx-account-header">
-                      <span className="sx-account-role">{user.role || 'Member'}</span>
-                      <strong>{profileName}</strong>
-                      <small>{profileEmail}</small>
+                  <div
+                    className="absolute right-0 top-12 z-50 w-64 border border-sx-border bg-white shadow-xl"
+                    role="menu"
+                  >
+                    <div className="border-b border-sx-border px-4 py-4">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-sx-primary">
+                        {user.role || 'Member'}
+                      </span>
+                      <strong className="mt-1 block truncate text-sx-ink">{profileName}</strong>
+                      <small className="mt-1 block truncate text-xs text-sx-muted">
+                        {profileEmail}
+                      </small>
                     </div>
-                    <div className="sx-account-links">
+                    <div className="p-2">
                       {accountLinks.map(([href, label]) => (
                         <a
                           key={href}
                           role="menuitem"
-                          className={page === href ? 'active' : ''}
+                          className={`relative flex items-center justify-between px-3 py-2 text-sm transition-colors hover:bg-sx-canvas hover:text-sx-ink ${
+                            page === href
+                              ? 'bg-sx-primary-soft font-semibold text-sx-primary'
+                              : 'text-sx-muted'
+                          }`}
                           href={`#${href}`}
                           onClick={() => setProfileMenuOpen(false)}
                         >
                           <span>{label}</span>
                           {href === '/wishlist' && wishlistCount > 0 && (
-                            <span className="sx-menu-count">{wishlistCount}</span>
+                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                              {wishlistCount}
+                            </span>
                           )}
                           {href === '/messages' && unreadCount > 0 && (
-                            <span className="sx-menu-count">{unreadCount}</span>
+                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                              {unreadCount}
+                            </span>
                           )}
                         </a>
                       ))}
                     </div>
                     <button
                       type="button"
-                      className="sx-signout-btn"
+                      className="w-full border-t border-sx-border px-4 py-3 text-left text-sm font-semibold text-sx-danger transition-colors hover:bg-red-50"
                       role="menuitem"
                       onClick={() => {
                         setProfileMenuOpen(false)
@@ -248,7 +297,7 @@ export default function AppShell({
             ) : (
               <button
                 type="button"
-                className="sx-signin-btn"
+                className={`${signInBtnClass} hidden md:inline-flex`}
                 onClick={() => {
                   closeMenus()
                   onSignIn()
@@ -260,7 +309,7 @@ export default function AppShell({
 
             {isSignedIn ? (
               <a
-                className="sx-sell-cta"
+                className={`${sellCtaClass} hidden md:inline-flex`}
                 href={canSell ? '#/seller/new' : '#/profile'}
                 onClick={closeMenus}
               >
@@ -270,7 +319,7 @@ export default function AppShell({
             ) : (
               <button
                 type="button"
-                className="sx-sell-cta"
+                className={`${sellCtaClass} hidden md:inline-flex`}
                 onClick={handleSellClick}
               >
                 <Icon name="plus" size={16} />
@@ -281,7 +330,7 @@ export default function AppShell({
             <button
               ref={mobileToggleRef}
               type="button"
-              className="sx-mobile-toggle"
+              className="relative inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary lg:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="sx-mobile-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -295,21 +344,21 @@ export default function AppShell({
 
       {mobileMenuOpen && (
         <div
-          className="sx-mobile-backdrop"
+          className="fixed inset-0 z-50 bg-sx-ink/50 lg:hidden"
           role="presentation"
           onClick={() => setMobileMenuOpen(false)}
         >
           <nav
             id="sx-mobile-drawer"
-            className="sx-mobile-drawer"
+            className="ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto bg-white p-5 shadow-2xl"
             aria-label="Mobile navigation"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="sx-mobile-drawer-head">
-              <img className="sx-brand-logo" src="/sportx-logo-primary.svg" alt="SportX" />
+            <div className="mb-6 flex items-center justify-between border-b border-sx-border pb-4">
+              <img className="block h-8 w-auto" src="/sportx-logo-primary.svg" alt="SportX" />
               <button
                 type="button"
-                className="sx-mobile-close"
+                className="inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 aria-label="Close navigation menu"
                 onClick={() => {
                   setMobileMenuOpen(false)
@@ -320,50 +369,86 @@ export default function AppShell({
               </button>
             </div>
 
-            <div className="sx-mobile-section">
-              <p className="sx-mobile-label">Marketplace</p>
-              <a href="#/" className={page === '/' ? 'active' : ''} onClick={closeMenus}>
+            <div className="border-b border-sx-border py-4">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-sx-subtle">
+                Marketplace
+              </p>
+              <a
+                href="#/"
+                className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                  page === '/' ? 'text-sx-primary' : 'text-sx-muted'
+                }`}
+                onClick={closeMenus}
+              >
                 Home
               </a>
-              <a href="#/shop" className={page === '/shop' ? 'active' : ''} onClick={closeMenus}>
+              <a
+                href="#/shop"
+                className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                  page === '/shop' ? 'text-sx-primary' : 'text-sx-muted'
+                }`}
+                onClick={closeMenus}
+              >
                 Browse Equipment
               </a>
-              <a href="#categories" onClick={(event) => handleSectionLink(event, 'categories')}>
+              <a
+                href="#categories"
+                className="flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink"
+                onClick={(event) => handleSectionLink(event, 'categories')}
+              >
                 Sports Categories
               </a>
-              <a href="#how-it-works" onClick={(event) => handleSectionLink(event, 'how-it-works')}>
+              <a
+                href="#how-it-works"
+                className="flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink"
+                onClick={(event) => handleSectionLink(event, 'how-it-works')}
+              >
                 How It Works
               </a>
-              <a href="#/seller" className={page === '/seller' ? 'active' : ''} onClick={closeMenus}>
+              <a
+                href="#/seller"
+                className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                  page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
+                }`}
+                onClick={closeMenus}
+              >
                 Sell Equipment
               </a>
             </div>
 
-            <div className="sx-mobile-section">
-              <p className="sx-mobile-label">{isSignedIn ? `Account · ${profileName}` : 'Account'}</p>
+            <div className="border-b border-sx-border py-4">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-sx-subtle">
+                {isSignedIn ? `Account · ${profileName}` : 'Account'}
+              </p>
               {accountLinks.map(([href, label]) => (
                 <a
                   key={href}
                   href={`#${href}`}
-                  className={page === href ? 'active' : ''}
+                  className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                    page === href ? 'text-sx-primary' : 'text-sx-muted'
+                  }`}
                   onClick={closeMenus}
                 >
                   <span>{label}</span>
                   {href === '/wishlist' && wishlistCount > 0 && (
-                    <span className="sx-menu-count">{wishlistCount}</span>
+                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                      {wishlistCount}
+                    </span>
                   )}
                   {href === '/messages' && unreadCount > 0 && (
-                    <span className="sx-menu-count">{unreadCount}</span>
+                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
                   )}
                 </a>
               ))}
             </div>
 
-            <div className="sx-mobile-drawer-actions">
+            <div className="mt-auto grid gap-2 pt-5">
               {isSignedIn ? (
                 <>
                   <a
-                    className="sx-sell-cta sx-sell-cta-full"
+                    className={`${sellCtaClass} w-full`}
                     href={canSell ? '#/seller/new' : '#/profile'}
                     onClick={closeMenus}
                   >
@@ -372,7 +457,7 @@ export default function AppShell({
                   </a>
                   <button
                     type="button"
-                    className="sx-signin-btn sx-signin-btn-full"
+                    className={`${signInBtnClass} w-full`}
                     onClick={() => {
                       closeMenus()
                       onSignOut()
@@ -385,7 +470,7 @@ export default function AppShell({
                 <>
                   <button
                     type="button"
-                    className="sx-sell-cta sx-sell-cta-full"
+                    className={`${sellCtaClass} w-full`}
                     onClick={handleSellClick}
                   >
                     <Icon name="plus" size={16} />
@@ -393,7 +478,7 @@ export default function AppShell({
                   </button>
                   <button
                     type="button"
-                    className="sx-signin-btn sx-signin-btn-full"
+                    className={`${signInBtnClass} w-full`}
                     onClick={() => {
                       closeMenus()
                       onSignIn()
@@ -410,58 +495,124 @@ export default function AppShell({
 
       {children}
 
-      <footer className="sx-footer">
-        <div className="sx-footer-inner">
-          <div className="sx-footer-grid">
-            <div className="sx-footer-brand">
-              <a className="sx-brand" href="#/" aria-label="SportX home">
+      <footer className="bg-sx-ink text-white">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid gap-9 border-b border-white/15 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+            <div>
+              <a className="inline-flex shrink-0 items-center" href="#/" aria-label="SportX home">
                 <img
-                  className="sx-brand-logo sx-footer-logo"
+                  className="block h-8 w-auto"
                   src="/sportx-logo-monochrome-white.svg"
                   alt="SportX"
                 />
               </a>
-              <p>
+              <p className="mt-4 max-w-sm text-sm leading-6 text-white/60">
                 SportX connects players across Pakistan to discover, compare, and pass on quality sports equipment.
               </p>
-              <span className="sx-footer-badge">
-                <span className="sx-footer-dot" aria-hidden="true" />
+              <span className="mt-4 inline-flex items-center gap-2 text-xs text-white/65">
+                <span className="h-1.5 w-1.5 bg-sx-accent" aria-hidden="true" />
                 Pakistan Sports Marketplace
               </span>
             </div>
 
-            <div className="sx-footer-col">
-              <h3>Explore</h3>
-              <a href="#/">Marketplace</a>
-              <a href="#/shop">Browse by Sport</a>
-              <a href="#/wishlist">Saved Equipment</a>
-              <a href="#categories" onClick={(event) => handleSectionLink(event, 'categories')}>
+            <div className="flex flex-col items-start gap-3">
+              <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
+                Explore
+              </h3>
+              <a className="text-sm text-white/60 transition-colors hover:text-sx-accent" href="#/">
+                Marketplace
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/shop"
+              >
+                Browse by Sport
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/wishlist"
+              >
+                Saved Equipment
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#categories"
+                onClick={(event) => handleSectionLink(event, 'categories')}
+              >
                 Available Categories
               </a>
             </div>
 
-            <div className="sx-footer-col">
-              <h3>Buy &amp; Sell</h3>
-              <a href="#/orders">Your Orders</a>
-              <a href="#/messages">Contact Sellers</a>
-              <a href="#/seller/new">Create a Listing</a>
-              <a href="#/seller">Seller Hub</a>
+            <div className="flex flex-col items-start gap-3">
+              <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
+                Buy &amp; Sell
+              </h3>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/orders"
+              >
+                Your Orders
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/messages"
+              >
+                Contact Sellers
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/seller/new"
+              >
+                Create a Listing
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/seller"
+              >
+                Seller Hub
+              </a>
             </div>
 
-            <div className="sx-footer-col">
-              <h3>Community</h3>
-              <a href="#/profile">Profile</a>
-              <a href="#/reviews">Reviews</a>
-              <a href="#/trust-safety">Trust &amp; Safety</a>
-              <a href="#/messages">Messages</a>
+            <div className="flex flex-col items-start gap-3">
+              <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
+                Community
+              </h3>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/profile"
+              >
+                Profile
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/reviews"
+              >
+                Reviews
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/trust-safety"
+              >
+                Trust &amp; Safety
+              </a>
+              <a
+                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                href="#/messages"
+              >
+                Messages
+              </a>
             </div>
           </div>
 
-          <div className="sx-footer-bottom">
+          <div className="flex flex-col gap-3 py-5 text-xs text-white/50 md:flex-row md:items-center md:justify-between">
             <span>&copy; {COPYRIGHT_YEAR} SportX Marketplace. All rights reserved.</span>
-            <div className="sx-footer-bottom-meta">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
               <span>Player-to-Player Sports Equipment Marketplace</span>
-              {isAdmin && <a href="#/admin">Admin Dashboard</a>}
+              {isAdmin && (
+                <a className="transition-colors hover:text-sx-accent" href="#/admin">
+                  Admin Dashboard
+                </a>
+              )}
             </div>
           </div>
         </div>

@@ -36,11 +36,14 @@ export default function SellListingPage({
 
   const [selectedFiles, setSelectedFiles] = useState([])
   const [previews, setPreviews] = useState([])
+  const [isDraggingPhotos, setIsDraggingPhotos] = useState(false)
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
   const [priceEstimate, setPriceEstimate] = useState(null)
   const [estimatingPrice, setEstimatingPrice] = useState(false)
   const [estimateError, setEstimateError] = useState('')
-  const [loadingListing, setLoadingListing] = useState(isEditMode)
+  const [loadedEditId, setLoadedEditId] = useState('')
+  const loadingListing = Boolean(isEditMode && user && loadedEditId !== editProductId)
+  const effectiveCategoryId = categoryId || (!isEditMode ? categories[0]?._id || '' : '')
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState({ type: '', text: '' })
 
@@ -56,18 +59,8 @@ export default function SellListingPage({
   }, [])
 
   useEffect(() => {
-    if (!categoryId && categories[0]?._id && !isEditMode) {
-      setCategoryId(categories[0]._id)
-    }
-  }, [categories, categoryId, isEditMode])
-
-  useEffect(() => {
-    if (!isEditMode || !user) {
-      setLoadingListing(false)
-      return undefined
-    }
+    if (!isEditMode || !user) return undefined
     let cancelled = false
-    setLoadingListing(true)
     productsApi
       .getById(editProductId)
       .then((res) => {
@@ -92,7 +85,7 @@ export default function SellListingPage({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingListing(false)
+        if (!cancelled) setLoadedEditId(editProductId)
       })
     return () => {
       cancelled = true
@@ -107,12 +100,12 @@ export default function SellListingPage({
 
   useEffect(() => {
     if (!user || (user.role !== 'seller' && user.role !== 'admin')) return undefined
-    if (!categoryId || !condition) return undefined
+    if (!effectiveCategoryId || !condition) return undefined
     let cancelled = false
     const timer = setTimeout(() => {
       productsApi
         .estimatePrice({
-          categoryId,
+          categoryId: effectiveCategoryId,
           condition,
           brand: brand.trim(),
           title: title.trim(),
@@ -131,10 +124,10 @@ export default function SellListingPage({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [user, categoryId, condition, brand, title])
+  }, [user, effectiveCategoryId, condition, brand, title])
 
   const requestPriceEstimate = async () => {
-    if (!categoryId || !condition) {
+    if (!effectiveCategoryId || !condition) {
       setEstimateError('Select a sport category and condition grade first.')
       return
     }
@@ -142,7 +135,7 @@ export default function SellListingPage({
     setEstimateError('')
     try {
       const res = await productsApi.estimatePrice({
-        categoryId,
+        categoryId: effectiveCategoryId,
         condition,
         brand: brand.trim(),
         title: title.trim(),
@@ -198,12 +191,67 @@ export default function SellListingPage({
 
   const maxNewFiles = Math.max(0, 6 - existingImages.length)
 
-  const selectPhotos = (event) => {
-    const files = Array.from(event.target.files || []).slice(0, maxNewFiles || 6)
-    previews.forEach((p) => URL.revokeObjectURL(p.url))
-    setSelectedFiles(files)
-    setPreviews(files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })))
+  const addPhotoFiles = (incomingFiles) => {
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    const valid = Array.from(incomingFiles || []).filter((file) => allowedTypes.has(file.type))
+    if (valid.length === 0) return
+
+    const remainingSlots = Math.max(0, maxNewFiles - selectedFiles.length)
+    const toAppend = valid.slice(0, remainingSlots)
+    if (toAppend.length === 0) {
+      setNotice({ type: 'error', text: 'You can attach up to 6 photos per listing.' })
+      return
+    }
+
+    setSelectedFiles((prev) => [...prev, ...toAppend])
+    setPreviews((prev) => [
+      ...prev,
+      ...toAppend.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })),
+    ])
     setNotice({ type: '', text: '' })
+  }
+
+  const selectPhotos = (event) => {
+    addPhotoFiles(event.target.files)
+    event.target.value = ''
+  }
+
+  const handlePhotoDrop = (event) => {
+    event.preventDefault()
+    setIsDraggingPhotos(false)
+    addPhotoFiles(event.dataTransfer?.files)
+  }
+
+  const makeExistingPrimary = (idx) => {
+    if (idx <= 0) return
+    setExistingImages((prev) => {
+      const next = [...prev]
+      const [chosen] = next.splice(idx, 1)
+      return chosen ? [chosen, ...next] : prev
+    })
+  }
+
+  const makePreviewPrimary = (idx) => {
+    if (idx <= 0) return
+    setSelectedFiles((prev) => {
+      const next = [...prev]
+      const [chosen] = next.splice(idx, 1)
+      return chosen ? [chosen, ...next] : prev
+    })
+    setPreviews((prev) => {
+      const next = [...prev]
+      const [chosen] = next.splice(idx, 1)
+      return chosen ? [chosen, ...next] : prev
+    })
+  }
+
+  const removePreview = (idx) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== idx))
+    setPreviews((prev) => {
+      const target = prev[idx]
+      if (target?.url) URL.revokeObjectURL(target.url)
+      return prev.filter((_, i) => i !== idx)
+    })
   }
 
   const removeExistingImage = (idx) => {
@@ -235,7 +283,7 @@ export default function SellListingPage({
       }))
 
       const payload = {
-        categoryId,
+        categoryId: effectiveCategoryId,
         title: title.trim(),
         description: description.trim(),
         brand: brand.trim(),
@@ -323,7 +371,7 @@ export default function SellListingPage({
                   className={inputClass}
                   name="categoryId"
                   required
-                  value={categoryId}
+                  value={effectiveCategoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
                   <option value="" disabled>
@@ -528,13 +576,24 @@ export default function SellListingPage({
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
-                        onClick={() => removeExistingImage(idx)}
-                      >
-                        Remove
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                            onClick={() => makeExistingPrimary(idx)}
+                          >
+                            Set cover
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                          onClick={() => removeExistingImage(idx)}
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -542,11 +601,23 @@ export default function SellListingPage({
             )}
 
             {maxNewFiles > 0 && (
-              <label className="block border border-dashed border-sx-border bg-sx-canvas p-4 text-xs font-bold text-sx-ink">
+              <label
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  setIsDraggingPhotos(true)
+                }}
+                onDragLeave={() => setIsDraggingPhotos(false)}
+                onDrop={handlePhotoDrop}
+                className={`block cursor-pointer border border-dashed p-4 text-xs font-bold text-sx-ink transition-colors ${
+                  isDraggingPhotos
+                    ? 'border-sx-primary bg-sx-primary-soft/50'
+                    : 'border-sx-border bg-sx-canvas hover:border-sx-primary'
+                }`}
+              >
                 <span className="block">
                   {isEditMode
-                    ? `Add new photos (up to ${maxNewFiles} more)`
-                    : 'Product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
+                    ? `Drag & drop or browse to add photos (${maxNewFiles - selectedFiles.length} slots left)`
+                    : 'Drag & drop or browse product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
                 </span>
                 <input
                   className="mt-2.5 w-full border border-sx-border bg-white p-2 text-xs text-sx-muted"
@@ -560,20 +631,45 @@ export default function SellListingPage({
 
             {previews.length > 0 && (
               <div className="flex flex-wrap gap-3">
-                {previews.map((img, index) => (
-                  <div key={img.url} className="text-center text-xs text-sx-muted">
-                    <img
-                      src={img.url}
-                      alt={img.name}
-                      className={`h-[84px] w-[84px] object-cover ${
-                        existingImages.length === 0 && index === 0
-                          ? 'border-2 border-sx-primary'
-                          : 'border border-sx-border'
-                      }`}
-                    />
-                    <div className="mt-1">New #{index + 1}</div>
-                  </div>
-                ))}
+                {previews.map((img, index) => {
+                  const isPrimary = existingImages.length === 0 && index === 0
+                  return (
+                    <div key={img.url} className="flex flex-col items-center gap-1.5 text-center text-xs text-sx-muted">
+                      <div className="relative">
+                        <img
+                          src={img.url}
+                          alt={img.name}
+                          className={`h-[84px] w-[84px] object-cover ${
+                            isPrimary ? 'border-2 border-sx-primary' : 'border border-sx-border'
+                          }`}
+                        />
+                        {isPrimary && (
+                          <span className="absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                            Primary
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {existingImages.length === 0 && index > 0 && (
+                          <button
+                            type="button"
+                            className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                            onClick={() => makePreviewPrimary(index)}
+                          >
+                            Set cover
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                          onClick={() => removePreview(index)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             )}
 

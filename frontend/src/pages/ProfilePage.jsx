@@ -56,7 +56,13 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
   }, [user])
 
   useEffect(() => {
-    loadReports()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadReports()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadReports])
 
   if (!user) {

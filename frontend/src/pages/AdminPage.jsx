@@ -77,7 +77,13 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
   }, [isAdmin])
 
   useEffect(() => {
-    loadAll()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadAll()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadAll])
 
   const loadReports = useCallback(async () => {
@@ -116,7 +122,13 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
   ])
 
   useEffect(() => {
-    loadReports()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadReports()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadReports])
 
   if (!user) {

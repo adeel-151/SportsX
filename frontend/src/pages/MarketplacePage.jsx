@@ -1,34 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { productsApi, wishlistApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
+import {
+  CATEGORY_IMAGES,
+  cricketImage,
+  footballImage,
+  otherSportsImage,
+} from '../utils/categoryMedia'
 import { getSportIconName, mapProductForUi } from '../utils/formatters'
-import badmintonImage from '../assets/sports/badminton.jpg'
-import basketballImage from '../assets/sports/basketball.jpg'
-import cricketImage from '../assets/sports/cricket.jpg'
-import cyclingImage from '../assets/sports/cycling.jpg'
-import fitnessImage from '../assets/sports/fitness.jpg'
-import footballImage from '../assets/sports/football.jpg'
-import otherSportsImage from '../assets/sports/other-sports.jpg'
-import runningImage from '../assets/sports/running-footwear.jpg'
-import swimmingImage from '../assets/sports/swimming.jpg'
-import tennisImage from '../assets/sports/tennis.jpg'
-
-const CATEGORY_IMAGES = {
-  badminton: badmintonImage,
-  basketball: basketballImage,
-  cricket: cricketImage,
-  cycling: cyclingImage,
-  'gym-fitness': fitnessImage,
-  football: footballImage,
-  'other-sports': otherSportsImage,
-  'running-footwear': runningImage,
-  swimming: swimmingImage,
-  tennis: tennisImage,
-}
 
 const DEFAULT_CONDITIONS = [
   { value: 'new', label: 'Brand New' },
@@ -97,29 +80,51 @@ const TRUST_GUIDANCE = [
   },
 ]
 
+function parseUrlFilters(search = '') {
+  const params = new URLSearchParams(search || '')
+  const rawPage = Number.parseInt(params.get('page') || '1', 10)
+  return {
+    q: (params.get('q') || '').trim(),
+    category: (params.get('category') || '').trim().toLowerCase(),
+    condition: (params.get('condition') || '').trim().toLowerCase(),
+    city: (params.get('city') || '').trim(),
+    minPrice: (params.get('minPrice') || '').trim(),
+    maxPrice: (params.get('maxPrice') || '').trim(),
+    sort: (params.get('sort') || 'newest').trim() || 'newest',
+    page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+  }
+}
+
 export default function MarketplacePage({
   categories = [],
   categoryError = '',
   onRetryCategories,
   wishlistIds = [],
+  recentProducts = [],
   user,
   refreshKey = 0,
+  routeBase = '/',
+  routeSearch = '',
   onToggleSave,
   onSelect,
   onRequireAuth,
   wishlistOnly = false,
   browseOnly = false,
 }) {
-  const [searchInput, setSearchInput] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('')
-  const [sort, setSort] = useState('newest')
-  const [condition, setCondition] = useState('')
-  const [minimumPrice, setMinimumPrice] = useState('')
-  const [maximumPrice, setMaximumPrice] = useState('')
-  const [debouncedMinPrice, setDebouncedMinPrice] = useState('')
-  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('')
-  const [page, setPage] = useState(1)
+  const initialFilters = parseUrlFilters(wishlistOnly ? '' : routeSearch)
+  const searchInputRef = useRef(null)
+  const [searchInput, setSearchInput] = useState(initialFilters.q)
+  const [debouncedSearch, setDebouncedSearch] = useState(initialFilters.q)
+  const [activeCategory, setActiveCategory] = useState(initialFilters.category)
+  const [sort, setSort] = useState(initialFilters.sort)
+  const [condition, setCondition] = useState(initialFilters.condition)
+  const [city, setCity] = useState(initialFilters.city)
+  const [debouncedCity, setDebouncedCity] = useState(initialFilters.city)
+  const [minimumPrice, setMinimumPrice] = useState(initialFilters.minPrice)
+  const [maximumPrice, setMaximumPrice] = useState(initialFilters.maxPrice)
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState(initialFilters.minPrice)
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(initialFilters.maxPrice)
+  const [page, setPage] = useState(initialFilters.page)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
@@ -172,14 +177,84 @@ export default function MarketplacePage({
   }, [wishlistOnly, browseOnly, user?._id, refreshKey])
 
   useEffect(() => {
+    const nextQ = searchInput.trim()
+    const nextCity = city.trim()
+    const nextMin = minimumPrice.trim()
+    const nextMax = maximumPrice.trim()
+    if (
+      nextQ === debouncedSearch &&
+      nextCity === debouncedCity &&
+      nextMin === debouncedMinPrice &&
+      nextMax === debouncedMaxPrice
+    ) {
+      return undefined
+    }
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim())
-      setDebouncedMinPrice(minimumPrice.trim())
-      setDebouncedMaxPrice(maximumPrice.trim())
+      setDebouncedSearch(nextQ)
+      setDebouncedCity(nextCity)
+      setDebouncedMinPrice(nextMin)
+      setDebouncedMaxPrice(nextMax)
       setPage(1)
     }, 350)
     return () => clearTimeout(timer)
-  }, [searchInput, minimumPrice, maximumPrice])
+  }, [
+    searchInput,
+    city,
+    minimumPrice,
+    maximumPrice,
+    debouncedSearch,
+    debouncedCity,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+  ])
+
+  useEffect(() => {
+    if (wishlistOnly) return undefined
+    const handleSlashShortcut = (event) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+      const tag = event.target?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable) {
+        return
+      }
+      if (searchInputRef.current) {
+        event.preventDefault()
+        searchInputRef.current.focus()
+      }
+    }
+    document.addEventListener('keydown', handleSlashShortcut)
+    return () => document.removeEventListener('keydown', handleSlashShortcut)
+  }, [wishlistOnly])
+
+  useEffect(() => {
+    if (wishlistOnly) return
+    const currentHash = window.location.hash
+    if (currentHash && !currentHash.startsWith('#/')) return
+    const params = new URLSearchParams()
+    if (debouncedSearch) params.set('q', debouncedSearch)
+    if (activeCategory) params.set('category', activeCategory)
+    if (condition) params.set('condition', condition)
+    if (debouncedCity) params.set('city', debouncedCity)
+    if (debouncedMinPrice) params.set('minPrice', debouncedMinPrice)
+    if (debouncedMaxPrice) params.set('maxPrice', debouncedMaxPrice)
+    if (sort && sort !== 'newest') params.set('sort', sort)
+    if (page > 1) params.set('page', String(page))
+    const query = params.toString()
+    const nextHash = `#${routeBase}${query ? `?${query}` : ''}`
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash)
+    }
+  }, [
+    wishlistOnly,
+    routeBase,
+    debouncedSearch,
+    activeCategory,
+    condition,
+    debouncedCity,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    sort,
+    page,
+  ])
 
   useEffect(() => {
     if (!mobileFiltersOpen) return undefined
@@ -228,6 +303,7 @@ export default function MarketplacePage({
           q: debouncedSearch || undefined,
           category: activeCategory || undefined,
           condition: condition || undefined,
+          city: debouncedCity || undefined,
           minPrice: debouncedMinPrice || undefined,
           maxPrice: debouncedMaxPrice || undefined,
           sort,
@@ -250,6 +326,7 @@ export default function MarketplacePage({
     debouncedSearch,
     activeCategory,
     condition,
+    debouncedCity,
     debouncedMinPrice,
     debouncedMaxPrice,
     invalidPriceRange,
@@ -258,7 +335,13 @@ export default function MarketplacePage({
   ])
 
   useEffect(() => {
-    loadCatalog()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadCatalog()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadCatalog, refreshKey])
 
   const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
@@ -266,6 +349,7 @@ export default function MarketplacePage({
   const activeFilterCount = [
     Boolean(activeCategory),
     Boolean(condition),
+    Boolean(city.trim()),
     Boolean(minimumPrice.trim()),
     Boolean(maximumPrice.trim()),
   ].filter(Boolean).length
@@ -276,6 +360,8 @@ export default function MarketplacePage({
     setDebouncedSearch('')
     setActiveCategory('')
     setCondition('')
+    setCity('')
+    setDebouncedCity('')
     setMinimumPrice('')
     setMaximumPrice('')
     setDebouncedMinPrice('')
@@ -305,7 +391,11 @@ export default function MarketplacePage({
               title="Sign in to view your wishlist"
               description="Sign in to access the sports equipment you have saved."
               action={
-                <button type="button" className="primary-action page-action" onClick={onRequireAuth}>
+                <button
+                  type="button"
+                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  onClick={onRequireAuth}
+                >
                   Sign in
                 </button>
               }
@@ -320,9 +410,16 @@ export default function MarketplacePage({
     <main className={wishlistOnly ? 'sx-wishlist-page' : browseOnly ? 'sx-shop-page' : 'sx-home-page'}>
       {!wishlistOnly && categoryError && (
         <div className="sx-container sx-error-wrap">
-          <div className="category-load-error" role="alert">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            role="alert"
+          >
             <span>Unable to load sports categories: {categoryError}</span>
-            <button type="button" className="quiet-button" onClick={onRetryCategories}>
+            <button
+              type="button"
+              className="border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+              onClick={onRetryCategories}
+            >
               Retry categories
             </button>
           </div>
@@ -353,10 +450,11 @@ export default function MarketplacePage({
                 <form className="sx-hero-search" role="search" onSubmit={handleHeroSearchSubmit}>
                   <Icon name="search" size={19} />
                   <input
+                    ref={searchInputRef}
                     type="search"
                     value={searchInput}
                     onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Search cricket bats, rackets, footballs, brands..."
+                    placeholder="Search cricket bats, rackets, footballs, brands... (Press /)"
                     aria-label="Search sports equipment"
                   />
                   <button type="submit" className="sx-hero-search-btn">
@@ -559,10 +657,11 @@ export default function MarketplacePage({
             >
               <Icon name="search" size={18} />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search equipment, brands, or sports..."
+                placeholder="Search equipment, brands, or sports... (Press /)"
                 aria-label="Search sports equipment"
               />
               <button type="submit">Search</button>
@@ -624,6 +723,20 @@ export default function MarketplacePage({
                         </option>
                       ))}
                     </select>
+                  </label>
+
+                  <label className="sx-filter-field">
+                    <span>City</span>
+                    <input
+                      aria-label="Filter by city"
+                      list="sx-city-options"
+                      value={city}
+                      onChange={(event) => {
+                        setCity(event.target.value)
+                        setPage(1)
+                      }}
+                      placeholder="Any city (e.g. Lahore)"
+                    />
                   </label>
 
                   <label className="sx-filter-field">
@@ -739,6 +852,20 @@ export default function MarketplacePage({
                       <Icon name="close" size={13} />
                     </button>
                   )}
+                  {debouncedCity && (
+                    <button
+                      type="button"
+                      className="sx-active-chip"
+                      onClick={() => {
+                        setCity('')
+                        setDebouncedCity('')
+                        setPage(1)
+                      }}
+                    >
+                      <span>City: {debouncedCity}</span>
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
                   {minimumPrice.trim() && (
                     <button
                       type="button"
@@ -773,17 +900,28 @@ export default function MarketplacePage({
           )}
 
           {error && (
-            <div className="info-banner sx-catalog-error" role="alert">
-              <strong>{invalidPriceRange ? 'Check your price range' : 'Could not load listings'}</strong>
-              <span>{error}</span>
+            <div
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-red-200 bg-red-50 px-4 py-4 text-sm text-sx-danger"
+              role="alert"
+            >
+              <div>
+                <strong className="mr-2 font-bold">
+                  {invalidPriceRange ? 'Check your price range' : 'Could not load listings'}
+                </strong>
+                <span>{error}</span>
+              </div>
               {invalidPriceRange ? (
-                <button type="button" className="quiet-button" onClick={clearFilters}>
+                <button
+                  type="button"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                  onClick={clearFilters}
+                >
                   Reset filters
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="quiet-button"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
                   onClick={loadCatalog}
                   disabled={loading}
                 >
@@ -816,7 +954,6 @@ export default function MarketplacePage({
                 <div className="sx-pagination">
                   <button
                     type="button"
-                    className="secondary-action"
                     disabled={!pagination.hasPrevPage}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
@@ -827,7 +964,6 @@ export default function MarketplacePage({
                   </span>
                   <button
                     type="button"
-                    className="secondary-action"
                     disabled={!pagination.hasNextPage}
                     onClick={() => setPage((p) => p + 1)}
                   >
@@ -847,11 +983,18 @@ export default function MarketplacePage({
               }
               action={
                 wishlistOnly ? (
-                  <a className="primary-action page-action" href="#/">
+                  <a
+                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    href="#/"
+                  >
                     Browse equipment
                   </a>
                 ) : (
-                  <button type="button" onClick={clearFilters}>
+                  <button
+                    type="button"
+                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    onClick={clearFilters}
+                  >
                     Clear filters
                   </button>
                 )
@@ -924,6 +1067,19 @@ export default function MarketplacePage({
                 </select>
               </label>
 
+              <label className="sx-filter-field">
+                <span>City</span>
+                <input
+                  list="sx-city-options"
+                  value={city}
+                  onChange={(event) => {
+                    setCity(event.target.value)
+                    setPage(1)
+                  }}
+                  placeholder="Any city (e.g. Lahore)"
+                />
+              </label>
+
               <div className="sx-drawer-price-row">
                 <label className="sx-filter-field">
                   <span>Min Price (PKR)</span>
@@ -975,7 +1131,7 @@ export default function MarketplacePage({
             <div className="sx-filter-drawer-footer">
               <button
                 type="button"
-                className="secondary-action"
+                className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 onClick={() => {
                   clearFilters()
                   setMobileFiltersOpen(false)
@@ -985,7 +1141,7 @@ export default function MarketplacePage({
               </button>
               <button
                 type="button"
-                className="primary-action"
+                className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                 onClick={() => setMobileFiltersOpen(false)}
               >
                 Show {pagination.total} {pagination.total === 1 ? 'Listing' : 'Listings'}
@@ -1027,7 +1183,7 @@ export default function MarketplacePage({
                       : 'Most viewed and saved sports gear across the SportX community.'}
                   </p>
                 </div>
-                <a className="sx-section-link" href="#/shop">
+                <a className="sx-text-link" href="#/shop">
                   <span>View Full Catalog</span>
                   <Icon name="arrowRight" size={16} />
                 </a>
@@ -1054,6 +1210,59 @@ export default function MarketplacePage({
           </section>
         )
       })()}
+
+      {!wishlistOnly && !browseOnly && recentProducts.length > 0 && (
+        <section
+          id="recently-viewed"
+          className="border-t border-sx-border bg-white py-10"
+          aria-label="Recently viewed equipment"
+        >
+          <div className="sx-container">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="sx-eyebrow">Your Browsing History</p>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-sx-ink">
+                  Recently Viewed
+                </h2>
+              </div>
+              <a className="sx-text-link" href="#/shop">
+                <span>Explore Catalog</span>
+                <Icon name="arrowRight" size={15} />
+              </a>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {recentProducts.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelect(item)}
+                  className="flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-3 text-left transition-colors hover:border-sx-primary hover:bg-white"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-sx-ink">{item.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-sx-muted">
+                      {item.category} · {item.condition}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-display text-xs font-extrabold text-sx-primary">
+                    PKR {Number(item.price || 0).toLocaleString()}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <datalist id="sx-city-options">
+        <option value="Lahore" />
+        <option value="Karachi" />
+        <option value="Islamabad" />
+        <option value="Rawalpindi" />
+        <option value="Faisalabad" />
+        <option value="Peshawar" />
+        <option value="Multan" />
+      </datalist>
 
       {!wishlistOnly && !browseOnly && (
         <>

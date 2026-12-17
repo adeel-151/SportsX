@@ -6,6 +6,7 @@ import ProductDialog from './components/ProductDialog'
 import { PageLoader } from './components/Skeletons'
 import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
+import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
 
 // Secondary routes are code-split so the initial bundle stays focused on the
 // marketplace, shared shell, and core purchase flow.
@@ -20,9 +21,11 @@ const SellerHubPage = lazy(() => import('./pages/SellerHubPage'))
 const SellerStorefrontPage = lazy(() => import('./pages/SellerStorefrontPage'))
 const TrustSafetyPage = lazy(() => import('./pages/TrustSafetyPage'))
 
-function readRoute() {
-  const hash = window.location.hash.replace(/^#/, '')
-  return hash.startsWith('/') ? hash : '/'
+function readHashLocation() {
+  const raw = window.location.hash.replace(/^#/, '')
+  const [rawPath = '', rawSearch = ''] = raw.split('?')
+  const path = rawPath.startsWith('/') ? rawPath : '/'
+  return { path, search: rawSearch ? `?${rawSearch}` : '' }
 }
 
 function NotFoundPage() {
@@ -60,7 +63,8 @@ function NotFoundPage() {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(readRoute)
+  const [hashLoc, setHashLoc] = useState(readHashLocation)
+  const route = hashLoc.path
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
 
@@ -70,14 +74,20 @@ export default function App() {
   const [wishlistTotal, setWishlistTotal] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState(null)
+  const [recentProducts, setRecentProducts] = useState(readRecentProducts)
   const [activeConversationId, setActiveConversationId] = useState('')
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0)
   const [toast, setToast] = useState('')
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(readRoute())
-      window.scrollTo({ top: 0, behavior: 'instant' })
+      const nextLoc = readHashLocation()
+      setHashLoc((prev) => {
+        if (prev.path !== nextLoc.path && window.location.hash.startsWith('#/')) {
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }
+        return nextLoc
+      })
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -150,7 +160,7 @@ export default function App() {
 
   const requireSignIn = useCallback(() => {
     setSelectedProduct(null)
-    if (readRoute() !== '/signin') window.location.hash = '#/signin'
+    if (readHashLocation().path !== '/signin') window.location.hash = '#/signin'
   }, [])
 
   // Register global 401 handler to clear stale tokens
@@ -177,26 +187,35 @@ export default function App() {
 
   // Hydrate categories + existing JWT session on startup
   useEffect(() => {
-    loadCategories()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadCategories()
 
-    const token = getAuthToken()
-    if (!token) {
-      setAuthReady(true)
-      return
+      const token = getAuthToken()
+      if (!token) {
+        setAuthReady(true)
+        return
+      }
+
+      usersApi
+        .getMe()
+        .then((res) => {
+          if (!cancelled && res?.data?.user) {
+            setUser(res.data.user)
+            loadUserBadges()
+          }
+        })
+        .catch(() => {
+          setAuthToken('')
+        })
+        .finally(() => {
+          if (!cancelled) setAuthReady(true)
+        })
+    })
+    return () => {
+      cancelled = true
     }
-
-    usersApi
-      .getMe()
-      .then((res) => {
-        if (res?.data?.user) {
-          setUser(res.data.user)
-          loadUserBadges()
-        }
-      })
-      .catch(() => {
-        setAuthToken('')
-      })
-      .finally(() => setAuthReady(true))
   }, [loadCategories, loadUserBadges])
 
   const handleAuthenticated = (authenticatedUser) => {
@@ -206,7 +225,19 @@ export default function App() {
     loadUserBadges()
   }
 
-  const handleCloseProduct = useCallback(() => setSelectedProduct(null), [])
+  const handleCloseProduct = useCallback(() => {
+    setSelectedProduct(null)
+    if (window.location.hash.startsWith('#/products/')) {
+      window.location.hash = '#/shop'
+    }
+  }, [])
+
+  const handleSelectProduct = useCallback((product) => {
+    setSelectedProduct(product)
+    if (product?.id) {
+      setRecentProducts(recordRecentProduct(product))
+    }
+  }, [])
 
   const handleToggleWishlist = async (productId) => {
     if (!user) {
@@ -263,9 +294,14 @@ export default function App() {
     }
   }
 
+  const productRouteId = route.startsWith('/products/')
+    ? route.slice('/products/'.length).trim()
+    : ''
   const navRoute =
     route === '/marketplace'
       ? '/'
+      : productRouteId
+        ? '/shop'
       : route === '/seller' || route.startsWith('/seller/')
       ? '/seller'
       : route.startsWith('/orders/')
@@ -287,28 +323,36 @@ export default function App() {
   } else if (route === '/' || route === '/marketplace') {
     page = (
       <MarketplacePage
+        key={`home:${hashLoc.search}`}
         categories={categories}
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
+        routeBase="/"
+        routeSearch={hashLoc.search}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
       />
     )
-  } else if (route === '/shop') {
+  } else if (route === '/shop' || productRouteId) {
     page = (
       <MarketplacePage
+        key={`shop:${productRouteId ? '' : hashLoc.search}`}
         categories={categories}
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
+        routeBase="/shop"
+        routeSearch={productRouteId ? '' : hashLoc.search}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
         browseOnly
       />
@@ -320,10 +364,11 @@ export default function App() {
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
         wishlistOnly
       />
@@ -425,12 +470,21 @@ export default function App() {
       </Suspense>
 
       <ProductDialog
-        key={selectedProduct?.id || 'product-dialog'}
-        product={selectedProduct}
+        key={selectedProduct?.id || productRouteId || 'product-dialog'}
+        product={
+          selectedProduct ||
+          (productRouteId
+            ? { id: productRouteId, name: 'Loading listing...', price: 0, condition: '', category: '' }
+            : null)
+        }
         user={user}
-        saved={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
+        saved={
+          (selectedProduct?.id || productRouteId)
+            ? wishlistIds.includes(selectedProduct?.id || productRouteId)
+            : false
+        }
         onClose={handleCloseProduct}
-        onSelectProduct={setSelectedProduct}
+        onSelectProduct={handleSelectProduct}
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
         onRequireAuth={requireSignIn}

@@ -29,7 +29,13 @@ export default function OrdersPage({ user, onRequireAuth }) {
   }, [user, roleTab])
 
   useEffect(() => {
-    loadOrders()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOrders()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadOrders])
 
   if (!user) {
