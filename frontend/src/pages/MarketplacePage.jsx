@@ -11,7 +11,7 @@ import {
   footballImage,
   otherSportsImage,
 } from '../utils/categoryMedia'
-import { getSportIconName, mapProductForUi } from '../utils/formatters'
+import { formatPrice, getSportIconName, mapProductForUi } from '../utils/formatters'
 
 const DEFAULT_CONDITIONS = [
   { value: 'new', label: 'Brand New' },
@@ -80,6 +80,20 @@ const TRUST_GUIDANCE = [
   },
 ]
 
+const SMART_SEARCH_PROMPTS = [
+  'Used cricket bat under 20k in Lahore',
+  'Like new badminton racket',
+  'Football boots Karachi',
+  'Gym dumbbells under 10k',
+]
+
+const BUDGET_PRESETS = [
+  { id: 'under-5k', label: 'Under 5k', min: '', max: '5000' },
+  { id: '5k-15k', label: 'PKR 5k–15k', min: '5000', max: '15000' },
+  { id: '15k-30k', label: 'PKR 15k–30k', min: '15000', max: '30000' },
+  { id: 'over-30k', label: 'PKR 30k+', min: '30000', max: '' },
+]
+
 function parseUrlFilters(search = '') {
   const params = new URLSearchParams(search || '')
   const rawPage = Number.parseInt(params.get('page') || '1', 10)
@@ -141,6 +155,24 @@ export default function MarketplacePage({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [nlBanner, setNlBanner] = useState(null)
+  const [parsingSearch, setParsingSearch] = useState(false)
+  const [compareItems, setCompareItems] = useState([])
+  const [compareModalOpen, setCompareModalOpen] = useState(false)
+
+  const toggleCompare = useCallback((item) => {
+    if (!item?.id) return
+    setCompareItems((prev) => {
+      if (prev.some((entry) => entry.id === item.id)) {
+        const next = prev.filter((entry) => entry.id !== item.id)
+        if (next.length < 2) setCompareModalOpen(false)
+        return next
+      }
+      if (prev.length >= 2) {
+        return [prev[1], item]
+      }
+      return [...prev, item]
+    })
+  }, [])
 
   useEffect(() => {
     productsApi
@@ -376,8 +408,25 @@ export default function MarketplacePage({
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const applyBudgetPreset = (preset) => {
+    const isActive = minimumPrice === preset.min && maximumPrice === preset.max
+    if (isActive) {
+      setMinimumPrice('')
+      setMaximumPrice('')
+      setDebouncedMinPrice('')
+      setDebouncedMaxPrice('')
+    } else {
+      setMinimumPrice(preset.min)
+      setMaximumPrice(preset.max)
+      setDebouncedMinPrice(preset.min)
+      setDebouncedMaxPrice(preset.max)
+    }
+    setPage(1)
+  }
+
   const runSmartSearch = async (rawQuery, shouldScroll = false) => {
     const trimmed = rawQuery.trim()
+    setSearchInput(trimmed)
     setPage(1)
     if (!trimmed || trimmed.split(/\s+/).length < 2) {
       setNlBanner(null)
@@ -386,6 +435,7 @@ export default function MarketplacePage({
       return
     }
 
+    setParsingSearch(true)
     try {
       const res = await productsApi.parseSearch(trimmed)
       const parsed = res?.data?.parsed
@@ -419,6 +469,8 @@ export default function MarketplacePage({
     } catch {
       setNlBanner(null)
       setDebouncedSearch(trimmed)
+    } finally {
+      setParsingSearch(false)
     }
 
     if (shouldScroll) scrollToCatalog()
@@ -450,7 +502,133 @@ export default function MarketplacePage({
             />
           </div>
         </section>
-      </main>
+        {compareItems.length > 0 && (
+        <div
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
+          role="region"
+          aria-label="Equipment comparison tray"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-lime">
+              Compare ({compareItems.length}/2)
+            </span>
+            {compareItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => toggleCompare(item)}
+                className="inline-flex max-w-[200px] items-center gap-1.5 border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:border-white/50"
+              >
+                <span className="truncate">{item.name}</span>
+                <Icon name="close" size={11} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCompareItems([])
+                setCompareModalOpen(false)
+              }}
+              className="text-xs font-semibold text-white/75 hover:text-white"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={compareItems.length < 2}
+              onClick={() => setCompareModalOpen(true)}
+              className="inline-flex h-9 items-center justify-center bg-sx-lime px-3.5 text-xs font-extrabold text-sx-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {compareItems.length < 2 ? 'Select 1 more' : 'Compare now'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {compareModalOpen && compareItems.length === 2 && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setCompareModalOpen(false)}
+        >
+          <section
+            className="w-full max-w-2xl border border-sx-border bg-white p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Compare selected equipment"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-sx-border pb-3">
+              <div>
+                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                  Side-by-Side Comparison
+                </p>
+                <h2 className="m-0 font-display text-xl font-extrabold text-sx-ink">
+                  Compare Selected Gear
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close comparison dialog"
+                onClick={() => setCompareModalOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink hover:border-sx-ink hover:bg-sx-ink hover:text-white"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {compareItems.map((item) => (
+                <div key={item.id} className="flex flex-col gap-2 border border-sx-border bg-sx-canvas p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-sx-primary">
+                    {item.category}
+                  </p>
+                  <h3 className="line-clamp-2 font-display text-base font-bold text-sx-ink">
+                    {item.name}
+                  </h3>
+                  <p className="font-display text-lg font-extrabold text-sx-ink">
+                    {formatPrice(item.price)}
+                  </p>
+                  <dl className="mt-1 space-y-1.5 border-t border-sx-border pt-2 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Condition</dt>
+                      <dd className="font-bold text-sx-ink">{item.condition}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Brand</dt>
+                      <dd className="font-bold text-sx-ink">{item.brand || 'Unbranded'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">City</dt>
+                      <dd className="font-bold text-sx-ink">{item.location || 'Pakistan'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Seller</dt>
+                      <dd className="truncate font-bold text-sx-ink">
+                        {item.seller}
+                        {item.sellerRatingCount > 0 ? ` (${item.sellerRatingAvg}★)` : ''}
+                      </dd>
+                    </div>
+                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareModalOpen(false)
+                      onSelect(item)
+                    }}
+                    className="mt-2 inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                  >
+                    View Details
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
     )
   }
 
@@ -502,13 +680,32 @@ export default function MarketplacePage({
                     type="search"
                     value={searchInput}
                     onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Search cricket bats, rackets, footballs, brands... (Press /)"
+                    placeholder="Try: used cricket bat under 20k in Lahore (Press /)"
                     aria-label="Search sports equipment"
                   />
-                  <button type="submit" className="sx-hero-search-btn">
-                    Search
+                  <button type="submit" className="sx-hero-search-btn" disabled={parsingSearch}>
+                    {parsingSearch ? 'Matching...' : 'Search'}
                   </button>
                 </form>
+
+                <div
+                  className="mt-2.5 flex flex-wrap items-center gap-1.5"
+                  aria-label="Quick smart search examples"
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-white/60">
+                    Try:
+                  </span>
+                  {SMART_SEARCH_PROMPTS.map((promptText) => (
+                    <button
+                      key={promptText}
+                      type="button"
+                      onClick={() => runSmartSearch(promptText, true)}
+                      className="border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition-colors hover:border-sx-lime hover:bg-white/10 hover:text-sx-lime"
+                    >
+                      {promptText}
+                    </button>
+                  ))}
+                </div>
 
                 <div className="sx-hero-actions">
                   <button type="button" className="sx-btn-lime" onClick={scrollToCatalog}>
@@ -694,25 +891,47 @@ export default function MarketplacePage({
           </div>
 
           {browseOnly && (
-            <form
-              className="sx-shop-search"
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault()
-                runSmartSearch(searchInput, false)
-              }}
-            >
-              <Icon name="search" size={18} />
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search equipment, brands, or sports... (Press /)"
-                aria-label="Search sports equipment"
-              />
-              <button type="submit">Search</button>
-            </form>
+            <div className="mb-4">
+              <form
+                className="sx-shop-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  runSmartSearch(searchInput, false)
+                }}
+              >
+                <Icon name="search" size={18} />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Try natural search: used cricket bat under 20k in Lahore... (Press /)"
+                  aria-label="Search sports equipment"
+                />
+                <button type="submit" disabled={parsingSearch}>
+                  {parsingSearch ? 'Matching...' : 'Search'}
+                </button>
+              </form>
+              <div
+                className="mt-2 flex flex-wrap items-center gap-1.5"
+                aria-label="Quick smart search examples"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
+                  Try smart search:
+                </span>
+                {SMART_SEARCH_PROMPTS.map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    onClick={() => runSmartSearch(promptText, false)}
+                    className="border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
           {!wishlistOnly && (
@@ -827,6 +1046,35 @@ export default function MarketplacePage({
                     </button>
                   )}
                 </div>
+              </div>
+
+              {/* Quick Budget Presets */}
+              <div
+                className="mb-3 flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Quick budget presets"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
+                  Budget:
+                </span>
+                {BUDGET_PRESETS.map((preset) => {
+                  const isActive = minimumPrice === preset.min && maximumPrice === preset.max
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => applyBudgetPreset(preset)}
+                      className={`h-8 border px-3 text-xs font-bold transition-colors ${
+                        isActive
+                          ? 'border-sx-primary bg-sx-primary text-white'
+                          : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  )
+                })}
               </div>
 
               {/* Mobile Filter Trigger Bar */}
@@ -1026,7 +1274,9 @@ export default function MarketplacePage({
                     key={product.id}
                     product={product}
                     saved={wishlistIds.includes(product.id)}
+                    compared={compareItems.some((item) => item.id === product.id)}
                     onToggleSave={onToggleSave}
+                    onToggleCompare={toggleCompare}
                     onSelect={onSelect}
                   />
                 ))}
@@ -1192,6 +1442,32 @@ export default function MarketplacePage({
                 </label>
               </div>
 
+              <div>
+                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
+                  Quick Budget
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {BUDGET_PRESETS.map((preset) => {
+                    const isActive = minimumPrice === preset.min && maximumPrice === preset.max
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => applyBudgetPreset(preset)}
+                        className={`h-8 border px-2.5 text-xs font-bold transition-colors ${
+                          isActive
+                            ? 'border-sx-primary bg-sx-primary text-white'
+                            : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
               <label className="sx-filter-field">
                 <span>Sort By</span>
                 <select
@@ -1282,7 +1558,9 @@ export default function MarketplacePage({
                     <ProductCard
                       product={item}
                       saved={wishlistIds.includes(item.id)}
+                      compared={compareItems.some((entry) => entry.id === item.id)}
                       onToggleSave={onToggleSave}
+                      onToggleCompare={toggleCompare}
                       onSelect={onSelect}
                     />
                   </div>
@@ -1515,6 +1793,132 @@ export default function MarketplacePage({
             </div>
           </section>
         </>
+      )}
+      {compareItems.length > 0 && (
+        <div
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
+          role="region"
+          aria-label="Equipment comparison tray"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-lime">
+              Compare ({compareItems.length}/2)
+            </span>
+            {compareItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => toggleCompare(item)}
+                className="inline-flex max-w-[200px] items-center gap-1.5 border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:border-white/50"
+              >
+                <span className="truncate">{item.name}</span>
+                <Icon name="close" size={11} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCompareItems([])
+                setCompareModalOpen(false)
+              }}
+              className="text-xs font-semibold text-white/75 hover:text-white"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={compareItems.length < 2}
+              onClick={() => setCompareModalOpen(true)}
+              className="inline-flex h-9 items-center justify-center bg-sx-lime px-3.5 text-xs font-extrabold text-sx-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {compareItems.length < 2 ? 'Select 1 more' : 'Compare now'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {compareModalOpen && compareItems.length === 2 && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setCompareModalOpen(false)}
+        >
+          <section
+            className="w-full max-w-2xl border border-sx-border bg-white p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Compare selected equipment"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-sx-border pb-3">
+              <div>
+                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                  Side-by-Side Comparison
+                </p>
+                <h2 className="m-0 font-display text-xl font-extrabold text-sx-ink">
+                  Compare Selected Gear
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close comparison dialog"
+                onClick={() => setCompareModalOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink hover:border-sx-ink hover:bg-sx-ink hover:text-white"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {compareItems.map((item) => (
+                <div key={item.id} className="flex flex-col gap-2 border border-sx-border bg-sx-canvas p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-sx-primary">
+                    {item.category}
+                  </p>
+                  <h3 className="line-clamp-2 font-display text-base font-bold text-sx-ink">
+                    {item.name}
+                  </h3>
+                  <p className="font-display text-lg font-extrabold text-sx-ink">
+                    {formatPrice(item.price)}
+                  </p>
+                  <dl className="mt-1 space-y-1.5 border-t border-sx-border pt-2 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Condition</dt>
+                      <dd className="font-bold text-sx-ink">{item.condition}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Brand</dt>
+                      <dd className="font-bold text-sx-ink">{item.brand || 'Unbranded'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">City</dt>
+                      <dd className="font-bold text-sx-ink">{item.location || 'Pakistan'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-sx-muted">Seller</dt>
+                      <dd className="truncate font-bold text-sx-ink">
+                        {item.seller}
+                        {item.sellerRatingCount > 0 ? ` (${item.sellerRatingAvg}★)` : ''}
+                      </dd>
+                    </div>
+                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareModalOpen(false)
+                      onSelect(item)
+                    }}
+                    className="mt-2 inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                  >
+                    View Details
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
     </main>
   )

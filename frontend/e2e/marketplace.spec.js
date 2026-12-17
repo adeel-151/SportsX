@@ -558,6 +558,19 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
     await page.getByRole('button', { name: /City: Lahore/i }).click()
 
+    // Quick Budget Preset + Side-by-Side Gear Compare
+    await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeHidden()
+    await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
+
+    await page.locator('#catalog').getByRole('button', { name: 'Compare English Willow Cricket Bat' }).click()
+    await page.locator('#catalog').getByRole('button', { name: 'Compare Carbon Badminton Racket' }).click()
+    await page.getByRole('button', { name: 'Compare now' }).click()
+    await expect(page.getByRole('dialog', { name: 'Compare selected equipment' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close comparison dialog' }).click()
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+
     await heroSearch.blur()
     await page.keyboard.press('/')
     await expect(heroSearch).toBeFocused()
@@ -634,18 +647,21 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByRole('heading', { name: 'SX-20261215-100201' })).toBeVisible()
     await expect(page.getByText('Handover details')).toBeVisible()
 
-    // Messages + send reply
+    // Messages + quick reply suggestion + send reply
     await page.goto('/#/messages')
     await expect(page.getByText('Yes, the racket is available in Gulberg.').last()).toBeVisible()
+    await page.getByRole('button', { name: 'Is this still available?' }).click()
+    await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue('Is this still available?')
     await page.getByRole('textbox', { name: 'Message' }).fill('Can we meet at 5 PM?')
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(page.getByText('Can we meet at 5 PM?').last()).toBeVisible()
 
-    // Seller Hub + Create Listing + AI Photo Classification + AI Price Guide + Storefront
+    // Seller Hub + Create Listing + Readiness Meter + AI Photo Classification + AI Price Guide + Storefront
     await page.goto('/#/seller')
     await expect(page.getByRole('heading', { name: 'Your listings' })).toBeVisible()
     await page.goto('/#/seller/new')
     await expect(page.getByRole('heading', { name: 'Create a listing' })).toBeVisible()
+    await expect(page.getByText(/Listing readiness:/i)).toBeVisible()
     const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2Z0AAAAASUVORK5CYII='
     await page.locator('input[type="file"]').setInputFiles({
       name: 'football-boots.png',

@@ -13,6 +13,13 @@ const DEFAULT_CONDITIONS = [
   { value: 'fair', label: 'Fair' },
 ]
 
+const CONDITION_HINTS = {
+  new: 'Unused equipment in original packaging or with tags.',
+  like_new: 'Used only a few times with virtually no cosmetic wear.',
+  good: 'Normal match or training wear; 100% functional.',
+  fair: 'Visible scuffs or grip wear, priced accordingly for value.',
+}
+
 export default function SellListingPage({
   user,
   categories = [],
@@ -371,6 +378,50 @@ export default function SellListingPage({
           <TableSkeleton rows={6} cols={2} label="Loading listing details" />
         ) : (
           <form className="flex flex-col gap-5" onSubmit={submitListing}>
+            {(() => {
+              const checks = [
+                { label: 'Title', done: title.trim().length >= 5 },
+                { label: 'Photo', done: existingImages.length + selectedFiles.length > 0 },
+                { label: 'Price', done: Number(price) > 0 },
+                { label: 'City', done: city.trim().length >= 2 },
+                { label: 'Details', done: description.trim().length >= 15 },
+              ]
+              const doneCount = checks.filter((c) => c.done).length
+              const percent = Math.round((doneCount / checks.length) * 100)
+              return (
+                <div
+                  className="border border-sx-border bg-sx-canvas p-3.5"
+                  aria-label="Listing completeness meter"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-sx-ink">
+                      Listing readiness: {doneCount}/{checks.length} ({percent}%)
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {checks.map((item) => (
+                        <span
+                          key={item.label}
+                          className={`border px-2 py-0.5 text-[11px] font-semibold ${
+                            item.done
+                              ? 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-hover'
+                              : 'border-sx-border bg-white text-sx-muted'
+                          }`}
+                        >
+                          {item.done ? '✓ ' : ''}
+                          {item.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden bg-sx-border">
+                    <div
+                      className="h-full bg-sx-primary transition-all duration-300"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })()}
             <label className="block text-xs font-bold text-sx-ink">
               Product title
               <input
@@ -420,6 +471,11 @@ export default function SellListingPage({
                     </option>
                   ))}
                 </select>
+                {CONDITION_HINTS[condition] && (
+                  <span className="mt-1.5 block text-[11px] font-medium text-sx-muted">
+                    {CONDITION_HINTS[condition]}
+                  </span>
+                )}
               </label>
             </div>
 

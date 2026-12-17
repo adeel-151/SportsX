@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ordersApi, productsApi, reportsApi, reviewsApi } from '../api/index.js'
-import { formatDate, formatPrice, mapProductForUi } from '../utils/formatters.js'
+import { formatDate, formatPrice, getInitials, mapProductForUi } from '../utils/formatters.js'
 import Icon from './Icon'
 import { SkeletonBlock } from './Skeletons'
 import SportIcon from './SportIcon'
@@ -34,6 +34,7 @@ export default function ProductDialog({
   const closeButtonRef = useRef(null)
   const redirectTimerRef = useRef(null)
   const zoomOpenRef = useRef(false)
+  const galleryNavRef = useRef({ length: 0, index: 0 })
 
   useEffect(() => {
     zoomOpenRef.current = zoomOpen
@@ -54,6 +55,17 @@ export default function ProductDialog({
           return
         }
         onClose()
+        return
+      }
+      if (
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+        galleryNavRef.current.length > 1 &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault()
+        const { length, index } = galleryNavRef.current
+        const delta = event.key === 'ArrowRight' ? 1 : -1
+        setSelectedImageIndex((index + delta + length) % length)
         return
       }
       if (event.key !== 'Tab') return
@@ -130,16 +142,26 @@ export default function ProductDialog({
     }
   }, [productId, detailAttempt])
 
-  if (!product) return null
-
-  const current = fetchedDetail && fetchedDetail.id === product.id ? fetchedDetail : product
-  const galleryImages = current.images?.filter((image) => image.url) || []
-  const primaryImageIndex = galleryImages.findIndex((image) => image.url === current.image)
+  const current = product
+    ? fetchedDetail && fetchedDetail.id === product.id
+      ? fetchedDetail
+      : product
+    : null
+  const galleryImages = current?.images?.filter((image) => image.url) || []
+  const primaryImageIndex = current
+    ? galleryImages.findIndex((image) => image.url === current.image)
+    : -1
   const activeImageIndex =
     selectedImageIndex >= 0 && selectedImageIndex < galleryImages.length
       ? selectedImageIndex
       : Math.max(primaryImageIndex, 0)
-  const activeImage = galleryImages[activeImageIndex]?.url || current.image || ''
+  const activeImage = galleryImages[activeImageIndex]?.url || current?.image || ''
+
+  useEffect(() => {
+    galleryNavRef.current = { length: galleryImages.length, index: Math.max(activeImageIndex, 0) }
+  }, [galleryImages.length, activeImageIndex])
+
+  if (!product) return null
   const isOwner = Boolean(user && current.sellerId && String(current.sellerId) === String(user._id))
   const canOrder = current.statusRaw === 'active' && current.quantity > 0 && !isOwner
   const clampedQty = Math.min(Math.max(1, Number(orderQty) || 1), Math.max(1, current.quantity))
@@ -389,26 +411,56 @@ export default function ProductDialog({
                   `Quality ${current.condition.toLowerCase()} gear from ${current.brand}.`}
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 border border-sx-border bg-sx-canvas px-3 py-2.5 text-xs text-sx-muted">
-                <Icon name="pin" size={14} className="text-sx-primary" />
-                <span>{current.location}</span>
-                <span>·</span>
-                <span>Listed by</span>
-                {current.sellerId ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-extrabold text-sx-lime"
+                    aria-hidden="true"
+                  >
+                    {getInitials(current.seller)}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                      {current.sellerId ? (
+                        <a
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary hover:underline"
+                          href={`#/sellers/${current.sellerId}`}
+                          onClick={onClose}
+                        >
+                          {current.seller}
+                        </a>
+                      ) : (
+                        <strong className="truncate text-sx-ink">{current.seller}</strong>
+                      )}
+                      {current.sellerRatingCount > 0 && (
+                        <span className="border border-sx-border bg-white px-1.5 py-0.5 text-[11px] font-bold text-sx-ink">
+                          {current.sellerRatingAvg}★ ({current.sellerRatingCount})
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-sx-muted">
+                      <Icon name="pin" size={12} className="text-sx-primary" />
+                      <span>{current.location}</span>
+                      <span>·</span>
+                      <a
+                        href="#/trust-safety"
+                        onClick={onClose}
+                        className="font-semibold text-sx-primary hover:underline"
+                      >
+                        Safety tips
+                      </a>
+                    </p>
+                  </div>
+                </div>
+                {current.sellerId && (
                   <a
-                    className="font-bold text-sx-primary hover:underline"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                     href={`#/sellers/${current.sellerId}`}
                     onClick={onClose}
                   >
-                    {current.seller}
+                    <span>Storefront</span>
+                    <Icon name="arrowUpRight" size={12} />
                   </a>
-                ) : (
-                  <strong className="text-sx-ink">{current.seller}</strong>
-                )}
-                {current.sellerRatingCount > 0 && (
-                  <span className="font-semibold text-sx-ink">
-                    ({current.sellerRatingAvg}★ · {current.sellerRatingCount})
-                  </span>
                 )}
               </div>
 
