@@ -9,7 +9,14 @@ const CONDITION_BADGE_CLASSES = {
   fair: 'text-sx-muted',
 }
 
-export default function ProductCard({ product, saved, onToggleSave, onSelect }) {
+export default function ProductCard({
+  product,
+  saved,
+  compared = false,
+  onToggleSave,
+  onToggleCompare,
+  onSelect,
+}) {
   const availabilityLabel =
     product.quantity === 1 ? '1 available' : `${product.quantity} available`
   const fallbackImage = getCategoryImage(product.categorySlug || product.category)
@@ -119,14 +126,31 @@ export default function ProductCard({ product, saved, onToggleSave, onSelect }) 
           <strong className="text-lg font-extrabold text-sx-ink">
             {formatPrice(product.price)}
           </strong>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 text-xs font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
-            onClick={() => onSelect(product)}
-          >
-            <span>View Details</span>
-            <Icon name="arrowUpRight" size={14} />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onToggleCompare && (
+              <button
+                type="button"
+                aria-pressed={compared}
+                aria-label={compared ? `Remove ${product.name} from compare` : `Compare ${product.name}`}
+                onClick={() => onToggleCompare(product)}
+                className={`inline-flex items-center border px-2 py-1 text-[11px] font-bold transition-colors ${
+                  compared
+                    ? 'border-sx-primary bg-sx-primary text-white'
+                    : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:text-sx-primary'
+                }`}
+              >
+                {compared ? '✓ Comparing' : '+ Compare'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-xs font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
+              onClick={() => onSelect(product)}
+            >
+              <span>View Details</span>
+              <Icon name="arrowUpRight" size={14} />
+            </button>
+          </div>
         </div>
       </div>
     </article>

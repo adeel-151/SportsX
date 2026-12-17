@@ -4,7 +4,14 @@ import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { ChatSkeleton, ConversationSkeleton } from '../components/Skeletons'
-import { formatTime, getInitials } from '../utils/formatters'
+import { formatPrice, formatTime, getInitials, resolveMediaUrl } from '../utils/formatters'
+
+const QUICK_REPLIES = [
+  'Is this still available?',
+  'Could you confirm the final price?',
+  'Where can we meet to inspect it?',
+  'Any wear or defects I should know about?',
+]
 
 // The backend exposes REST-only messaging (no WebSocket/SSE channel), so the
 // inbox stays live by polling the documented conversation endpoints.
@@ -305,27 +312,59 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
         >
           {active ? (
             <>
-              <header className="flex items-center gap-3 border-b border-sx-border bg-white px-4 py-3.5 md:px-5">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 border-r border-sx-border bg-transparent py-1 pr-3 text-xs font-bold text-sx-primary md:hidden"
-                  onClick={() => setMobileThreadOpen(false)}
-                  aria-label="Back to conversations"
-                >
-                  <span aria-hidden="true" className="text-lg leading-none">‹</span>
-                  Inbox
-                </button>
-                <span className="grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
-                  {getInitials(active.otherParticipant?.fullName || 'Member')}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <strong className="truncate text-sm font-bold text-sx-ink">
-                    {active.otherParticipant?.fullName || 'SportX Member'}
-                  </strong>
-                  <small className="truncate text-xs text-sx-muted">
-                    Regarding: {active.productId?.title || 'Listing'}
-                  </small>
-                </span>
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border bg-white px-4 py-3.5 md:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 border-r border-sx-border bg-transparent py-1 pr-3 text-xs font-bold text-sx-primary md:hidden"
+                    onClick={() => setMobileThreadOpen(false)}
+                    aria-label="Back to conversations"
+                  >
+                    <span aria-hidden="true" className="text-lg leading-none">‹</span>
+                    Inbox
+                  </button>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
+                    {getInitials(active.otherParticipant?.fullName || 'Member')}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <strong className="truncate text-sm font-bold text-sx-ink">
+                      {active.otherParticipant?.fullName || 'SportX Member'}
+                    </strong>
+                    <small className="truncate text-xs text-sx-muted">
+                      Regarding: {active.productId?.title || 'Listing'}
+                    </small>
+                  </span>
+                </div>
+
+                {active.productId && (
+                  <div className="flex items-center gap-2.5 border border-sx-border bg-sx-canvas px-2.5 py-1.5">
+                    {resolveMediaUrl(active.productId.images?.[0]?.url) && (
+                      <img
+                        src={resolveMediaUrl(active.productId.images[0].url)}
+                        alt={active.productId.title || 'Listing thumbnail'}
+                        className="h-8 w-8 shrink-0 object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 max-w-[180px]">
+                      <p className="truncate text-xs font-bold text-sx-ink">
+                        {active.productId.title || 'Product'}
+                      </p>
+                      {active.productId.price > 0 && (
+                        <p className="text-[11px] font-extrabold text-sx-primary">
+                          {formatPrice(active.productId.price)}
+                        </p>
+                      )}
+                    </div>
+                    {active.productId._id && (
+                      <a
+                        href={`#/products/${active.productId._id}`}
+                        className="shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      >
+                        View item
+                      </a>
+                    )}
+                  </div>
+                )}
               </header>
 
               <div
@@ -367,25 +406,39 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
                 ) : null}
               </div>
 
-              <form
-                className="flex gap-2 border-t border-sx-border bg-white p-3"
-                onSubmit={handleSend}
-              >
-                <input
-                  className="min-w-0 flex-1 border border-sx-border bg-sx-canvas px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:bg-white focus:ring-1 focus:ring-sx-primary"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Write a message..."
-                  aria-label="Message"
-                />
-                <button
-                  className="inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  type="submit"
-                  disabled={!draft.trim() || sending}
+              <div className="border-t border-sx-border bg-white">
+                <div
+                  className="flex gap-1.5 overflow-x-auto border-b border-sx-border/60 bg-sx-canvas/70 px-3 py-2"
+                  aria-label="Quick message suggestions"
                 >
-                  {sending ? 'Sending...' : 'Send'}
-                </button>
-              </form>
+                  {QUICK_REPLIES.map((snippet) => (
+                    <button
+                      key={snippet}
+                      type="button"
+                      onClick={() => setDraft(snippet)}
+                      className="shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    >
+                      {snippet}
+                    </button>
+                  ))}
+                </div>
+                <form className="flex gap-2 p-3" onSubmit={handleSend}>
+                  <input
+                    className="min-w-0 flex-1 border border-sx-border bg-sx-canvas px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:bg-white focus:ring-1 focus:ring-sx-primary"
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    placeholder="Write a message..."
+                    aria-label="Message"
+                  />
+                  <button
+                    className="inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    type="submit"
+                    disabled={!draft.trim() || sending}
+                  >
+                    {sending ? 'Sending...' : 'Send'}
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
             <div className="flex flex-1 items-center justify-center p-6">
