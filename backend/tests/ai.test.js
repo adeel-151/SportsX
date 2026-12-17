@@ -10,13 +10,19 @@ process.env.NODE_ENV = 'test'
 const { default: app } = await import('../src/app.js')
 const { User } = await import('../src/models/index.js')
 const { signAccessToken } = await import('../src/utils/jwt.js')
+const { default: sharp } = await import('sharp')
 const {
+  classifyImageWithAi,
   estimatePriceFromAi,
+  fallbackClassifyImage,
   fallbackEstimatePrice,
+  fallbackParseSearch,
   fallbackRankRecommendations,
   fallbackRankSimilarProducts,
   getRecommendationsFromAi,
+  parseSearchWithAi,
 } = await import('../src/services/ai.service.js')
+const { extractImageVisualSummary } = await import('../src/services/storage.service.js')
 
 function invokeApp(expressApp, { method = 'GET', url = '/', headers = {}, body = null }) {
   return new Promise((resolve, reject) => {
@@ -250,5 +256,68 @@ describe('AI Recommendations, Similar Gear & Price Estimator', () => {
       body: { condition: 'good' },
     })
     assert.equal(missingCategory.status, 400)
+
+    const emptyParseQuery = await invokeApp(app, {
+      method: 'POST',
+      url: '/api/products/parse-search',
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      body: { query: '   ' },
+    })
+    assert.equal(emptyParseQuery.status, 400)
+  })
+
+  it('parses natural-language search queries and classifies valid sports equipment images', async () => {
+    const categories = [
+      { id: 'c1', slug: 'cricket', name: 'Cricket' },
+      { id: 'c2', slug: 'badminton', name: 'Badminton' },
+      { id: 'c3', slug: 'swimming', name: 'Swimming' },
+    ]
+
+    const nl = fallbackParseSearch({
+      query: 'used cricket bat under 15k in Lahore',
+      categories,
+    })
+    assert.equal(nl.isNaturalLanguage, true)
+    assert.equal(nl.filters.category, 'cricket')
+    assert.equal(nl.filters.condition, 'good')
+    assert.equal(nl.filters.maxPrice, '15000')
+    assert.equal(nl.filters.city, 'Lahore')
+
+    const pngBuffer = await sharp({
+      create: {
+        width: 120,
+        height: 200,
+        channels: 3,
+        background: { r: 30, g: 130, b: 60 },
+      },
+    })
+      .png()
+      .toBuffer()
+
+    const summary = await extractImageVisualSummary({
+      originalname: 'english-willow-cricket-bat.png',
+      mimetype: 'image/png',
+      buffer: pngBuffer,
+    })
+    assert.equal(summary.width, 120)
+    assert.equal(summary.height, 200)
+    assert.ok(summary.imageBase64.length > 20)
+
+    const cls = fallbackClassifyImage({ ...summary, categories })
+    assert.equal(cls.hasSuggestion, true)
+    assert.equal(cls.suggestedCategorySlug, 'cricket')
+
+    const spoofed = classifyImageWithAi(
+      await parseSearchWithAi({ query: 'cricket', categories }).then(() => ({
+        filename: 'generic.png',
+        width: 100,
+        height: 100,
+        dominantRgb: [128, 128, 128],
+        categories,
+      })),
+    )
+    const awaitedSpoof = await spoofed
+    assert.equal(awaitedSpoof.source, 'catalog-fallback')
+    assert.equal(awaitedSpoof.hasSuggestion, false)
   })
 })

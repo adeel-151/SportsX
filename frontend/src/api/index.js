@@ -27,8 +27,16 @@ export const productsApi = {
     apiFetch(`/api/products/recommendations${buildQueryString(params)}`),
   getSimilar: (id, params = {}) =>
     apiFetch(`/api/products/${id}/similar${buildQueryString(params)}`),
+  parseSearch: (query) =>
+    apiFetch('/api/products/parse-search', { method: 'POST', body: { query } }),
   estimatePrice: (payload) =>
     apiFetch('/api/products/estimate-price', { method: 'POST', body: payload }),
+  classifyImage: (file, hintText = '') => {
+    const formData = new FormData()
+    formData.append('images', file)
+    if (hintText) formData.append('hintText', hintText)
+    return apiFetch('/api/products/classify-image', { method: 'POST', body: formData })
+  },
   list: (params = {}) => apiFetch(`/api/products${buildQueryString(params)}`),
   getById: (id) => apiFetch(`/api/products/${id}`),
   getMyListings: (params = {}) => apiFetch(`/api/products/me/listings${buildQueryString(params)}`),

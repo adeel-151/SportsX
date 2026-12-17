@@ -10,7 +10,7 @@ This document describes the implementation in the repository. The historical sco
 
 SportX is a sports-equipment marketplace. Buyers can browse and search active listings, save items, message sellers, place orders, and review completed transactions. Sellers can create and manage listings and respond to buyer conversations. Administrators manage categories, users, reports, and listing moderation.
 
-The current implementation includes a React web client, an Express REST API, MongoDB persistence, and a Python FastAPI AI service. The FastAPI service (`ai-service/app/scoring.py`) provides weighted personalized equipment recommendations (from `UserInteraction` logs and wishlists), similar-gear scoring, and condition-adjusted PKR price estimation, while Express (`backend/src/services/ai.service.js`) delegates to `AI_SERVICE_URL` when configured and falls back gracefully to deterministic in-process catalog scoring when the AI service is offline or unset. Image classification, natural-language query parsing, and online card or wallet payments remain deferred.
+The current implementation includes a React web client, an Express REST API, MongoDB persistence, and a Python FastAPI AI microservice. The FastAPI service (`ai-service/app/scoring.py` and `ai-service/app/nlp_vision.py`) provides weighted personalized equipment recommendations (from `UserInteraction` logs and wishlists), similar-gear scoring, natural-language query parsing (`POST /parse-search`), condition-adjusted PKR price estimation (`POST /estimate-price`), and equipment photo category classification (`POST /classify-image`), while Express (`backend/src/services/ai.service.js`) delegates to `AI_SERVICE_URL` when configured and falls back gracefully to deterministic in-process algorithms when offline or unset. Online card or wallet payments remain excluded from v1 (`meetup_cash` and `cod`).
 
 ## 2. Architecture
 
@@ -124,6 +124,49 @@ All application records use MongoDB ObjectIds and Mongoose timestamps unless not
 
 Mongo indexes support product browse/filter/sort, seller inventory, text search, user/category lookups, conversation access, unique wishlist entries, orders, reviews, reports, and 180-day interaction-event expiry. Review the model files before changing constraints or indexes.
 
+### Zero-Level Context DFD & Level-1 Data Flow Architecture
+
+```mermaid
+flowchart LR
+  Buyer[Buyer Actor] -->|Auth, Search, Messages, Orders, Reviews| System((0. SportX Marketplace))
+  Seller[Seller Actor] -->|Listings, Photos, AI Pricing/Classification, Order Updates| System
+  Admin[Administrator Actor] -->|User Status, Category Taxonomy, Moderation| System
+  System -->|Listings, AI Picks, Thread Replies, Order Status| Buyer
+  System -->|Buyer Inquiries, AI Suggestions, Sales Feedback| Seller
+  System -->|Flagged Reports, Analytics, Overview Metrics| Admin
+```
+
+```mermaid
+flowchart TB
+  P1["1.0 User Management"] --> D1[(D1: Users)]
+  P2["2.0 Product & AI Listing"] --> D2[(D2: Products & Categories)]
+  P3["3.0 Smart Search & Recommendations"] --> D2
+  P3 --> D3[(D3: Wishlists & Interactions)]
+  P3 <--> AI["FastAPI AI Service (NL Search / Recs / Vision / Pricing)"]
+  P2 <--> AI
+  P4["4.0 Messaging & Orders"] --> D4[(D4: Conversations & Messages)]
+  P4 --> D5[(D5: Orders - Atomic Stock Tx)]
+  P5["5.0 Reviews & Ratings"] --> D6[(D6: Reviews)]
+  P6["6.0 Admin & Moderation"] --> D1
+  P6 --> D2
+```
+
+### Entity-Relationship Schema (ER Model)
+
+```mermaid
+erDiagram
+  USER ||--o{ PRODUCT : "lists as seller"
+  CATEGORY ||--o{ PRODUCT : "classifies"
+  USER ||--o{ WISHLIST : "saves"
+  PRODUCT ||--o{ WISHLIST : "saved in"
+  PRODUCT ||--o{ CONVERSATION : "topic of"
+  CONVERSATION ||--o{ MESSAGE : "contains"
+  USER ||--o{ ORDER : "buys or sells"
+  PRODUCT ||--o{ ORDER : "reserved by"
+  ORDER ||--o{ REVIEW : "eligible for"
+  USER ||--o{ REPORT : "submits"
+```
+
 ## 6. REST API
 
 Base path: `/api`. Successful controller responses use JSON with `success: true` and data fields under `data`. Errors use `success: false` and `message`, with optional `details`; development 500 responses may include a stack trace. The health route returns service/database status directly.
@@ -157,6 +200,11 @@ Authenticated routes use `Authorization: Bearer <token>`. Access tokens use HS25
 | `PUT` | `/categories/:id` | Admin | Update category |
 | `DELETE` | `/categories/:id` | Admin | Deactivate category |
 | `GET` | `/products/conditions` | Public | List supported condition values |
+| `GET` | `/products/recommendations` | Public; optional auth | Personalized or trending equipment picks |
+| `POST` | `/products/parse-search` | Public | Parse natural-language search into structured SportX filters |
+| `POST` | `/products/estimate-price` | Seller/admin | Condition-adjusted PKR asking price estimate |
+| `POST` | `/products/classify-image` | Seller/admin; rate-limited | Suggest sport category from uploaded listing photo |
+| `GET` | `/products/:id/similar` | Public | Similar equipment recommendations |
 | `GET` | `/products` | Public; optional auth | Browse/search/filter active listings |
 | `GET` | `/products/:id` | Public; optional auth | Read listing details |
 | `GET` | `/products/me/listings` | Seller/admin | List own/manageable listings |
@@ -234,12 +282,14 @@ All `/admin` routes require an authenticated admin role.
 
 - `.github/workflows/ci.yml` runs on every push and pull request: workspace install, frontend oxlint, backend and frontend unit test suites, the production frontend build, Playwright Chromium browser E2E & responsive acceptance (`npm run test:e2e --workspace frontend`), and build-artifact upload (plus Playwright report upload on failure). It uses Node 22 and npm dependency caching.
 - Frontend delivery uses Vercel's Git integration; `.github/workflows/deploy.yml` was removed on 15 December 2026 to avoid a second deployment path that depended on GitHub Actions secrets. The Vercel project is configured with `frontend` as its production branch and `frontend` as its repository source path. On 15 December 2026 Vercel reported the production deployment Ready at commit `462bfdb` (`Use Vercel Git integration for frontend deploys`), and its production domain displayed the refreshed marketplace. The previous production deployment had used `main` at `c8bb2c8`, explaining why frontend updates had not appeared earlier.
-- `render.yaml` is the Render blueprint for the API service: build `npm ci`, start `node backend/src/server.js`, `/api/health` health check, free plan, and auto-deploy. `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` are supplied through the Render dashboard (`sync: false`).
+- `render.yaml` defines both `sportx-api` (Node/Express API: build `npm ci`, start `node backend/src/server.js`, `/api/health`) and `sportx-ai` (Python FastAPI service: build `pip install -r ai-service/requirements.txt`, start `uvicorn app.main:app`, `/health`) for auto-deploy on Render. Production secrets (`MONGODB_URI`, `JWT_SECRET`, `FRONTEND_ORIGIN`, Cloudinary credentials, and `AI_SERVICE_URL` / `AI_SERVICE_API_KEY`) are supplied through the Render dashboard (`sync: false`).
+- `.github/workflows/ci.yml` includes both the unit/lint/Playwright E2E `verify` job and the `integration-db` job (running `npm run test:integration` against an isolated Docker MongoDB 7 replica set container to exercise atomic order transactions and `tokenVersion` revocation).
+- A complete Postman v2.1 API collection is exported at `docs/SportX.postman_collection.json`.
 - Backend deployments also depend on durable MongoDB and media storage; the deployment environment must provide them before a production cutover.
 
 ## 9. Current limitations and follow-up work
 
-- The FastAPI service implements personalized recommendations (`/recommendations`), similar gear (`/similar-products`), and PKR price estimation (`/estimate-price`); image classification and natural-language query parsing remain deferred.
+- The FastAPI service implements personalized recommendations (`/recommendations`), similar gear (`/similar-products`), PKR price estimation (`/estimate-price`), natural-language search parsing (`/parse-search`), and equipment photo category classification (`/classify-image`, with optional external CLIP `VISION_API_URL` support and manual seller override).
 - There is no online payment gateway. Orders record a cash arrangement and buyer-provided handover/delivery details.
 - Messaging has no WebSocket/SSE transport; the web client uses the documented REST polling intervals described above. A push channel would require a new backend capability.
 - Existing product images stored on a local backend disk are not copied automatically; migrate those records/files before removing or replacing their original disk.

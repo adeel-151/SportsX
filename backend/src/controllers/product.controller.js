@@ -1,12 +1,19 @@
 import mongoose from 'mongoose'
 import { Category, Order, Product, UserInteraction, Wishlist } from '../models/index.js'
 import {
+  classifyImageWithAi,
   estimatePriceFromAi,
   getRecommendationsFromAi,
   getSimilarProductsFromAi,
+  parseSearchWithAi,
   toAiCandidate,
 } from '../services/ai.service.js'
-import { deleteStoredImage, sanitizeProductImages, saveProductImages } from '../services/storage.service.js'
+import {
+  deleteStoredImage,
+  extractImageVisualSummary,
+  sanitizeProductImages,
+  saveProductImages,
+} from '../services/storage.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import {
@@ -751,5 +758,59 @@ export const estimateProductPrice = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: { estimate },
+  })
+})
+
+export const parseSearchQuery = asyncHandler(async (req, res) => {
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : ''
+  if (!query || query.length > 200) {
+    throw new ApiError(400, 'query must be a non-empty string up to 200 characters.')
+  }
+
+  const categories = await Category.find({ isActive: true })
+    .sort({ sortOrder: 1, name: 1 })
+    .select('name slug')
+    .lean()
+
+  const parsed = await parseSearchWithAi({
+    query,
+    categories: categories.map((c) => ({
+      id: String(c._id),
+      slug: String(c.slug || ''),
+      name: String(c.name || ''),
+    })),
+  })
+
+  res.status(200).json({
+    success: true,
+    data: { parsed },
+  })
+})
+
+export const classifyProductImage = asyncHandler(async (req, res) => {
+  const files = req.files || []
+  if (files.length === 0) {
+    throw new ApiError(400, 'Please attach an equipment photo under field "images".')
+  }
+
+  const [visual, categories] = await Promise.all([
+    extractImageVisualSummary(files[0]),
+    Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).select('name slug').lean(),
+  ])
+
+  const hintText = optionalString(req.body?.hintText || '', { max: 160 })
+  const classification = await classifyImageWithAi({
+    ...visual,
+    hintText,
+    categories: categories.map((c) => ({
+      id: String(c._id),
+      slug: String(c.slug || ''),
+      name: String(c.name || ''),
+    })),
+  })
+
+  res.status(200).json({
+    success: true,
+    data: { classification },
   })
 })

@@ -154,41 +154,47 @@ export function getExtensionForMime(mimeType) {
   return MIME_TO_EXTENSION[mimeType] || null
 }
 
+async function validateAndInspectImageFile(file) {
+  const expectedFormat = {
+    'image/jpeg': 'jpeg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }[file?.mimetype]
+
+  if (!expectedFormat || !Buffer.isBuffer(file?.buffer) || file.buffer.length === 0) {
+    throw new ApiError(400, 'Only non-empty valid JPEG, PNG, and WebP images are allowed.')
+  }
+
+  let image
+  let metadata
+  try {
+    image = sharp(file.buffer, {
+      failOn: 'error',
+      limitInputPixels: MAX_IMAGE_PIXELS,
+    })
+    metadata = await image.metadata()
+  } catch {
+    throw new ApiError(400, 'Image content is invalid or could not be decoded.')
+  }
+
+  if (
+    metadata.format !== expectedFormat ||
+    !metadata.width ||
+    !metadata.height ||
+    metadata.width * metadata.height > MAX_IMAGE_PIXELS ||
+    (metadata.pages || 1) > 1
+  ) {
+    throw new ApiError(400, 'Image content must match its file type and stay within the image limits.')
+  }
+
+  return { expectedFormat, image, metadata }
+}
+
 export async function sanitizeProductImages(files = []) {
   const sanitizedFiles = []
 
   for (const file of files) {
-    const expectedFormat = {
-      'image/jpeg': 'jpeg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-    }[file.mimetype]
-
-    if (!expectedFormat || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
-      throw new ApiError(400, 'Only non-empty valid JPEG, PNG, and WebP images are allowed.')
-    }
-
-    let image
-    let metadata
-    try {
-      image = sharp(file.buffer, {
-        failOn: 'error',
-        limitInputPixels: MAX_IMAGE_PIXELS,
-      })
-      metadata = await image.metadata()
-    } catch {
-      throw new ApiError(400, 'Image content is invalid or could not be decoded.')
-    }
-
-    if (
-      metadata.format !== expectedFormat ||
-      !metadata.width ||
-      !metadata.height ||
-      metadata.width * metadata.height > MAX_IMAGE_PIXELS ||
-      (metadata.pages || 1) > 1
-    ) {
-      throw new ApiError(400, 'Image content must match its file type and stay within the image limits.')
-    }
+    const { expectedFormat, image } = await validateAndInspectImageFile(file)
 
     const pipeline = image.rotate()
     let buffer
@@ -420,5 +426,22 @@ export async function deleteStoredImage(publicId) {
       return false
     }
     throw error
+  }
+}
+
+export async function extractImageVisualSummary(file) {
+  const { image, metadata } = await validateAndInspectImageFile(file)
+  const [stats, thumbBuffer] = await Promise.all([
+    image.clone().stats(),
+    image.clone().rotate().resize({ width: 224, height: 224, fit: 'inside' }).jpeg({ quality: 75 }).toBuffer(),
+  ])
+  const dom = stats?.dominant || { r: 128, g: 128, b: 128 }
+  return {
+    filename: String(file.originalname || ''),
+    mimeType: String(file.mimetype || ''),
+    width: metadata.width,
+    height: metadata.height,
+    dominantRgb: [Math.round(dom.r || 0), Math.round(dom.g || 0), Math.round(dom.b || 0)],
+    imageBase64: thumbBuffer.toString('base64'),
   }
 }

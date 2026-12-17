@@ -428,6 +428,303 @@ async function invokeAiEndpoint(endpointPath, payload, fallbackFn, fetchImpl = g
   }
 }
 
+const PAKISTAN_CITIES = [
+  'lahore',
+  'karachi',
+  'islamabad',
+  'rawalpindi',
+  'faisalabad',
+  'peshawar',
+  'multan',
+  'quetta',
+  'sialkot',
+  'gujranwala',
+  'hyderabad',
+  'abbottabad',
+  'bahawalpur',
+]
+
+const CATEGORY_KEYWORDS = {
+  cricket: ['cricket', 'bat', 'bats', 'willow', 'wicket', 'stumps', 'pads', 'gloves', 'helmet', 'ca', 'gray-nicolls', 'kookaburra'],
+  football: ['football', 'soccer', 'futsal', 'cleats', 'studs', 'shin', 'goalkeeper', 'predator'],
+  badminton: ['badminton', 'shuttle', 'shuttlecock', 'yonex', 'astrox', 'nanoray', 'racquet', 'racket'],
+  tennis: ['tennis', 'wilson', 'babolat', 'squash', 'overgrip'],
+  'gym-fitness': ['gym', 'fitness', 'dumbbell', 'dumbbells', 'barbell', 'kettlebell', 'weights', 'weight', 'bench', 'treadmill', 'yoga', 'resistance'],
+  basketball: ['basketball', 'hoop', 'spalding', 'nba', 'backboard'],
+  cycling: ['cycling', 'bicycle', 'bike', 'mtb', 'cycle'],
+  'running-footwear': ['running', 'jogging', 'sneakers', 'trainers', 'footwear', 'shoes', 'shoe', 'marathon', 'pegasus', 'track'],
+  swimming: ['swimming', 'swim', 'goggles', 'swimsuit', 'fins', 'kickboard', 'pool', 'speedo'],
+  'other-sports': ['hockey', 'volleyball', 'table tennis', 'ping pong', 'boxing', 'archery', 'skate'],
+}
+
+const NL_FILLER_TOKENS = new Set([
+  'a', 'an', 'the', 'in', 'at', 'near', 'around', 'for', 'with',
+  'under', 'below', 'max', 'upto', 'above', 'over', 'min', 'between',
+  'and', 'to', 'rs', 'pkr', 'rupees', 'price', 'less', 'than', 'more', 'from',
+  'used', 'second', 'hand', 'secondhand', 'preowned', 'pre', 'owned',
+  'new', 'brand', 'like', 'good', 'fair', 'condition', 'mint',
+  'cheap', 'budget', 'affordable', 'best', 'find', 'looking', 'want', 'buy', 'show', 'me',
+])
+
+function parseNaturalAmount(numStr, suffix) {
+  const clean = String(numStr || '').replace(/,/g, '').trim()
+  let value = Number(clean)
+  if (!Number.isFinite(value)) return 0
+  if (suffix && suffix.toLowerCase() === 'k') value *= 1000
+  return Math.max(0, Math.round(value))
+}
+
+function escapeRegexLiteral(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function fallbackParseSearch({ query = '', categories = [] }) {
+  const original = String(query || '').trim()
+  if (!original) {
+    return {
+      originalQuery: '',
+      filters: { q: '', category: '', condition: '', city: '', minPrice: '', maxPrice: '', sort: 'newest' },
+      summary: [],
+      isNaturalLanguage: false,
+    }
+  }
+
+  const text = original.toLowerCase()
+  const summary = []
+  const consumed = []
+  let minPrice = ''
+  let maxPrice = ''
+  let condition = ''
+  let city = ''
+  let category = ''
+  let sort = 'relevance'
+
+  const betweenRe = /\b(?:between|from)?\s*(?:pkr|rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:and|to|-)\s*(?:pkr|rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i
+  const betweenMatch = text.match(betweenRe)
+  if (
+    betweenMatch &&
+    (/\b(?:between|from)\b/.test(betweenMatch[0]) ||
+      betweenMatch[2] ||
+      betweenMatch[4] ||
+      betweenMatch[0].includes('-') ||
+      betweenMatch[0].includes(' to '))
+  ) {
+    const v1 = parseNaturalAmount(betweenMatch[1], betweenMatch[2])
+    const v2 = parseNaturalAmount(betweenMatch[3], betweenMatch[4])
+    const lo = Math.min(v1, v2)
+    const hi = Math.max(v1, v2)
+    if (hi > 0) {
+      minPrice = String(lo)
+      maxPrice = String(hi)
+      summary.push(`PKR ${lo.toLocaleString()}–${hi.toLocaleString()}`)
+      consumed.push([betweenMatch.index, betweenMatch.index + betweenMatch[0].length])
+    }
+  } else {
+    const maxMatch = text.match(/\b(?:under|below|less than|up to|upto|max|within|<=?)\s*(?:pkr|rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i)
+    if (maxMatch) {
+      const val = parseNaturalAmount(maxMatch[1], maxMatch[2])
+      if (val > 0) {
+        maxPrice = String(val)
+        summary.push(`Under PKR ${val.toLocaleString()}`)
+        consumed.push([maxMatch.index, maxMatch.index + maxMatch[0].length])
+      }
+    }
+    const minMatch = text.match(/\b(?:above|over|more than|min|at least|>=?)\s*(?:pkr|rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i)
+    if (minMatch) {
+      const val = parseNaturalAmount(minMatch[1], minMatch[2])
+      if (val > 0) {
+        minPrice = String(val)
+        summary.push(`Above PKR ${val.toLocaleString()}`)
+        consumed.push([minMatch.index, minMatch.index + minMatch[0].length])
+      }
+    }
+  }
+
+  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+    ;[minPrice, maxPrice] = [maxPrice, minPrice]
+  }
+
+  const condRules = [
+    [/\b(?:like\s+new|almost\s+new|barely\s+used|mint)\b/, 'like_new', 'Like New'],
+    [/\b(?:brand\s+new|unused|sealed|box\s+packed)\b/, 'new', 'Brand New'],
+    [/\b(?:heavy\s+wear|fair\s+condition|worn)\b/, 'fair', 'Fair'],
+    [/\b(?:used|second\s*-?\s*hand|pre\s*-?\s*owned|good\s+condition)\b/, 'good', 'Good'],
+  ]
+  for (const [pattern, value, label] of condRules) {
+    const m = text.match(pattern)
+    if (m) {
+      condition = value
+      summary.push(label)
+      consumed.push([m.index, m.index + m[0].length])
+      break
+    }
+  }
+
+  if (/\b(?:cheap|cheapest|budget|affordable|lowest\s+price)\b/.test(text)) {
+    sort = 'price_asc'
+    summary.push('Lowest price first')
+  } else if (/\b(?:popular|trending|top\s+viewed)\b/.test(text)) {
+    sort = 'popular'
+    summary.push('Most popular')
+  }
+
+  for (const knownCity of PAKISTAN_CITIES) {
+    const m = text.match(new RegExp(`\\b(?:in|near|from|at)?\\s*(${escapeRegexLiteral(knownCity)})\\b`))
+    if (m) {
+      city = knownCity.charAt(0).toUpperCase() + knownCity.slice(1)
+      summary.push(city)
+      consumed.push([m.index, m.index + m[0].length])
+      break
+    }
+  }
+
+  const activeMap = {}
+  for (const cat of categories || []) {
+    if (cat?.slug) {
+      activeMap[String(cat.slug).toLowerCase()] = String(cat.name || cat.slug)
+    }
+  }
+  const hasDynamic = Object.keys(activeMap).length > 0
+  const keywordPool = {}
+  const slugs = hasDynamic ? Object.keys(activeMap) : Object.keys(CATEGORY_KEYWORDS)
+  for (const slug of slugs) {
+    const terms = new Set(CATEGORY_KEYWORDS[slug] || [slug.replace(/-/g, ' ')])
+    if (activeMap[slug]) terms.add(activeMap[slug].toLowerCase())
+    keywordPool[slug] = Array.from(terms)
+  }
+
+  let bestSlug = ''
+  let bestHits = 0
+  for (const [slug, terms] of Object.entries(keywordPool)) {
+    let hits = 0
+    for (const term of terms) {
+      if (new RegExp(`\\b${escapeRegexLiteral(term)}\\b`).test(text)) {
+        hits += term.includes(' ') || term === slug.replace(/-/g, ' ') ? 2 : 1
+      }
+    }
+    if (hits > bestHits) {
+      bestHits = hits
+      bestSlug = slug
+    }
+  }
+  if (bestSlug) {
+    category = bestSlug
+    summary.push(activeMap[bestSlug] || bestSlug.replace(/-/g, ' '))
+  }
+
+  const chars = text.split('')
+  for (const [start, end] of consumed) {
+    for (let i = start; i < end && i < chars.length; i += 1) chars[i] = ' '
+  }
+  let kept = (chars.join('').match(/[a-z0-9-]+/g) || []).filter(
+    (tok) => tok.length >= 2 && !NL_FILLER_TOKENS.has(tok),
+  )
+  if (category && kept.length > 0) {
+    const catWords = new Set(category.split('-'))
+    const remaining = kept.filter((tok) => !catWords.has(tok))
+    if (remaining.length > 0) kept = remaining
+  }
+
+  const isNaturalLanguage = Boolean(
+    minPrice || maxPrice || condition || city || category || sort !== 'relevance',
+  )
+  return {
+    originalQuery: original,
+    filters: {
+      q: isNaturalLanguage ? kept.join(' ').trim() : original,
+      category,
+      condition,
+      city,
+      minPrice,
+      maxPrice,
+      sort,
+    },
+    summary,
+    isNaturalLanguage,
+  }
+}
+
+export function fallbackClassifyImage({
+  filename = '',
+  width = 0,
+  height = 0,
+  dominantRgb = [128, 128, 128],
+  hintText = '',
+  categories = [],
+}) {
+  const cats =
+    categories && categories.length > 0
+      ? categories.map((c) => ({
+          _id: String(c._id || c.id || ''),
+          slug: String(c.slug || '').toLowerCase(),
+          name: String(c.name || c.slug || ''),
+        }))
+      : Object.keys(CATEGORY_KEYWORDS).map((slug) => ({
+          _id: '',
+          slug,
+          name: slug.replace(/-/g, ' '),
+        }))
+
+  const combinedText = `${filename} ${hintText}`.toLowerCase().replace(/[_-]+/g, ' ')
+  const [r, g, b] = dominantRgb
+  const aspect = width > 0 && height > 0 ? width / height : 1
+
+  const scored = cats.map((cat) => {
+    const terms = Array.from(
+      new Set([...(CATEGORY_KEYWORDS[cat.slug] || []), cat.name.toLowerCase(), cat.slug.replace(/-/g, ' ')]),
+    )
+    let score = 0.08
+    const reasons = []
+    const hits = terms.filter((t) => new RegExp(`\\b${escapeRegexLiteral(t)}\\b`).test(combinedText)).length
+    if (hits > 0) {
+      score += Math.min(0.68, 0.42 + (hits - 1) * 0.14)
+      reasons.push('photo filename and listing details')
+    }
+    if (cat.slug === 'swimming' && b > r + 20 && b >= g) {
+      score += 0.22
+      reasons.push('pool-blue color profile')
+    } else if ((cat.slug === 'football' || cat.slug === 'cricket') && g > r + 12 && g > b + 12) {
+      score += 0.18
+      reasons.push('pitch/turf green tones')
+    } else if (['badminton', 'tennis', 'cricket'].includes(cat.slug) && (aspect < 0.78 || aspect > 1.45)) {
+      score += 0.12
+      reasons.push('elongated equipment aspect ratio')
+    } else if (cat.slug === 'gym-fitness' && Math.abs(r - g) < 18 && Math.abs(g - b) < 18 && r < 110) {
+      score += 0.15
+      reasons.push('metallic/dark gym equipment palette')
+    }
+    return {
+      score: Math.min(0.95, score),
+      cat,
+      reason: reasons.join(', ') || 'general visual similarity',
+    }
+  })
+
+  scored.sort((a, b2) => b2.score - a.score || a.cat.slug.localeCompare(b2.cat.slug))
+  const top = scored[0]
+  const totalTop3 = scored.slice(0, 3).reduce((acc, s) => acc + s.score, 0) || 1
+  const confidence = Number(Math.min(0.94, top.score / Math.max(totalTop3 * 0.65, 1)).toFixed(2))
+  const hasSuggestion = top.score >= 0.25
+
+  return {
+    hasSuggestion,
+    suggestedCategoryId: hasSuggestion ? top.cat._id : '',
+    suggestedCategorySlug: hasSuggestion ? top.cat.slug : '',
+    suggestedCategoryName: hasSuggestion ? top.cat.name : '',
+    confidence: hasSuggestion ? confidence : Math.min(confidence, 0.34),
+    alternatives: scored.slice(0, 3).map((item) => ({
+      categoryId: item.cat._id,
+      slug: item.cat.slug,
+      name: item.cat.name,
+      confidence: Number(Math.min(0.95, item.score / Math.max(totalTop3 * 0.65, 1)).toFixed(2)),
+    })),
+    reason: hasSuggestion
+      ? `Suggested from ${top.reason}. Review and override manually if needed.`
+      : 'Low visual certainty from photo metadata alone — please verify or choose the sport category manually.',
+    provider: 'heuristic-vision',
+  }
+}
+
 export function getRecommendationsFromAi(payload, fetchImpl) {
   return invokeAiEndpoint('/recommendations', payload, fallbackRankRecommendations, fetchImpl)
 }
@@ -438,4 +735,12 @@ export function getSimilarProductsFromAi(payload, fetchImpl) {
 
 export function estimatePriceFromAi(payload, fetchImpl) {
   return invokeAiEndpoint('/estimate-price', payload, fallbackEstimatePrice, fetchImpl)
+}
+
+export function parseSearchWithAi(payload, fetchImpl) {
+  return invokeAiEndpoint('/parse-search', payload, fallbackParseSearch, fetchImpl)
+}
+
+export function classifyImageWithAi(payload, fetchImpl) {
+  return invokeAiEndpoint('/classify-image', payload, fallbackClassifyImage, fetchImpl)
 }
