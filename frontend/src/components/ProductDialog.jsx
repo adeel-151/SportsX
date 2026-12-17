@@ -20,6 +20,7 @@ export default function ProductDialog({
   const [reviews, setReviews] = useState([])
   const [similarProducts, setSimilarProducts] = useState([])
   const [copiedLink, setCopiedLink] = useState(false)
+  const [zoomOpen, setZoomOpen] = useState(false)
   const [selectedImageIndex, setSelectedImageIndex] = useState(-1)
   const [activePanel, setActivePanel] = useState('details') // 'details' | 'order' | 'report'
   const [orderQty, setOrderQty] = useState(1)
@@ -32,6 +33,11 @@ export default function ProductDialog({
   const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
   const redirectTimerRef = useRef(null)
+  const zoomOpenRef = useRef(false)
+
+  useEffect(() => {
+    zoomOpenRef.current = zoomOpen
+  }, [zoomOpen])
 
   const productId = product?.id || ''
 
@@ -43,6 +49,10 @@ export default function ProductDialog({
     closeButtonRef.current?.focus()
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
+        if (zoomOpenRef.current) {
+          setZoomOpen(false)
+          return
+        }
         onClose()
         return
       }
@@ -249,11 +259,23 @@ export default function ProductDialog({
             </div>
           )}
           {activeImage && (
-            <img
-              className="absolute inset-0 h-full w-full object-cover"
-              src={activeImage}
-              alt={current.name}
-            />
+            <>
+              <img
+                className="absolute inset-0 h-full w-full cursor-zoom-in object-cover"
+                src={activeImage}
+                alt={current.name}
+                onClick={() => setZoomOpen(true)}
+              />
+              <button
+                type="button"
+                aria-label="Zoom product photo"
+                onClick={() => setZoomOpen(true)}
+                className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 border border-white/50 bg-sx-ink/75 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-sx-ink"
+              >
+                <Icon name="search" size={13} />
+                <span>Zoom</span>
+              </button>
+            </>
           )}
           {galleryImages.length > 1 && (
             <>
@@ -705,6 +727,34 @@ export default function ProductDialog({
           )}
         </div>
       </section>
+
+      {zoomOpen && activeImage && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zoomed product photo"
+          onClick={(event) => {
+            event.stopPropagation()
+            setZoomOpen(false)
+          }}
+        >
+          <button
+            type="button"
+            className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-white transition-colors hover:bg-sx-primary"
+            aria-label="Close photo zoom"
+            onClick={() => setZoomOpen(false)}
+          >
+            <Icon name="close" size={18} />
+          </button>
+          <img
+            src={activeImage}
+            alt={current.name}
+            className="max-h-[90vh] max-w-[92vw] object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   )
 }

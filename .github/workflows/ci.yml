@@ -67,3 +67,39 @@ jobs:
           name: frontend-dist
           path: frontend/dist
           retention-days: 7
+
+  integration-db:
+    name: MongoDB Replica-Set Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Start isolated MongoDB 7 replica set
+        run: |
+          docker run -d --name sportx-mongo -p 27017:27017 mongo:7 --replSet rs0
+          for i in $(seq 1 30); do
+            docker exec sportx-mongo mongosh --quiet --eval "db.runCommand({ ping: 1 })" && break
+            sleep 1
+          done
+          docker exec sportx-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 30); do
+            docker exec sportx-mongo mongosh --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)" && break
+            sleep 1
+          done
+
+      - name: Run database-backed integration suite
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/sportx_ci_test?replicaSet=rs0
+          JWT_SECRET: sportx-ci-integration-secret-at-least-32-chars
+          NODE_ENV: test
+        run: npm run test:integration --workspace backend

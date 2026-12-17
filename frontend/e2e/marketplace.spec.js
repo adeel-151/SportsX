@@ -221,9 +221,11 @@ async function setupApiMocks(page, options = {}) {
       const q = (url.searchParams.get('q') || '').trim().toLowerCase()
       const category = (url.searchParams.get('category') || '').trim().toLowerCase()
       const condition = (url.searchParams.get('condition') || '').trim().toLowerCase()
+      const city = (url.searchParams.get('city') || '').trim().toLowerCase()
       const filtered = PRODUCTS.filter((p) => {
         if (category && p.categorySlug !== category) return false
         if (condition && p.condition !== condition) return false
+        if (city && !String(p.location?.city || '').toLowerCase().includes(city)) return false
         if (q && !`${p.title} ${p.brand} ${p.categorySlug}`.toLowerCase().includes(q)) return false
         return true
       })
@@ -475,11 +477,24 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await dialog.getByRole('button', { name: 'Close product details' }).click()
     await expect(dialog).toBeHidden()
 
-    // Personalized AI Recommendations shelf
+    // Personalized AI Recommendations & Recently Viewed shelf
     await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.locator('#recently-viewed')).toBeVisible()
+    await expect(page.locator('#recently-viewed').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.locator('#recommended-equipment')).toBeVisible()
     await expect(page.locator('#recommended-equipment').getByText('Adidas Predator Football Boots')).toBeVisible()
     await expect(page.locator('#recommended-equipment').getByText('Matches your interest in Football')).toBeVisible()
+
+    // City filter + `/` keyboard focus shortcut
+    await page.getByLabel('Filter by city').fill('Lahore')
+    await expect(page.getByRole('button', { name: /City: Lahore/i })).toBeVisible()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
+    await page.getByRole('button', { name: /City: Lahore/i }).click()
+
+    await heroSearch.blur()
+    await page.keyboard.press('/')
+    await expect(heroSearch).toBeFocused()
 
     // Deep-link shareable listing route (#/products/:id) + URL-synced filters (#/shop?category=cricket)
     await page.goto('/#/products/prod-2')

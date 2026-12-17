@@ -6,6 +6,7 @@ import ProductDialog from './components/ProductDialog'
 import { PageLoader } from './components/Skeletons'
 import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
+import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
 
 // Secondary routes are code-split so the initial bundle stays focused on the
 // marketplace, shared shell, and core purchase flow.
@@ -73,6 +74,7 @@ export default function App() {
   const [wishlistTotal, setWishlistTotal] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState(null)
+  const [recentProducts, setRecentProducts] = useState(readRecentProducts)
   const [activeConversationId, setActiveConversationId] = useState('')
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0)
   const [toast, setToast] = useState('')
@@ -230,6 +232,13 @@ export default function App() {
     }
   }, [])
 
+  const handleSelectProduct = useCallback((product) => {
+    setSelectedProduct(product)
+    if (product?.id) {
+      setRecentProducts(recordRecentProduct(product))
+    }
+  }, [])
+
   const handleToggleWishlist = async (productId) => {
     if (!user) {
       requireSignIn()
@@ -319,12 +328,13 @@ export default function App() {
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
         routeBase="/"
         routeSearch={hashLoc.search}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
       />
     )
@@ -336,12 +346,13 @@ export default function App() {
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
         routeBase="/shop"
         routeSearch={productRouteId ? '' : hashLoc.search}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
         browseOnly
       />
@@ -353,10 +364,11 @@ export default function App() {
         categoryError={categoryError}
         onRetryCategories={loadCategories}
         wishlistIds={wishlistIds}
+        recentProducts={recentProducts}
         user={user}
         refreshKey={catalogRefreshKey}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
         wishlistOnly
       />
@@ -472,7 +484,7 @@ export default function App() {
             : false
         }
         onClose={handleCloseProduct}
-        onSelectProduct={setSelectedProduct}
+        onSelectProduct={handleSelectProduct}
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
         onRequireAuth={requireSignIn}

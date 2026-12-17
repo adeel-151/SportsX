@@ -67,45 +67,6 @@
   .sx-section-head { @apply mb-8 flex items-end justify-between gap-6; }
   .sx-text-link { @apply inline-flex items-center gap-2 text-sm font-bold text-sx-primary transition-colors hover:text-sx-primary-hover; }
 
-  .sx-navbar { @apply sticky top-0 z-40 border-b border-sx-border bg-white; }
-  .sx-navbar.is-scrolled { @apply shadow-sm; }
-  .sx-navbar-inner { @apply mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-8 px-6; }
-  .sx-brand { @apply inline-flex shrink-0 items-center; }
-  .sx-brand-logo { @apply block h-9 w-auto; }
-  .sx-nav-center { @apply hidden items-center gap-8 lg:flex; }
-  .sx-nav-center a { @apply py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink; }
-  .sx-nav-center a.active { @apply text-sx-primary; }
-  .sx-nav-actions { @apply flex items-center gap-2; }
-  .sx-icon-btn, .sx-mobile-toggle, .sx-mobile-close { @apply relative inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary; }
-  .sx-icon-badge, .sx-menu-count { @apply absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-none bg-sx-primary px-1 text-[10px] font-bold text-white; }
-  .sx-icon-badge-accent { @apply bg-sx-accent text-sx-ink; }
-  .sx-sell-cta, .sx-signin-btn { @apply inline-flex h-10 items-center justify-center gap-2 border border-sx-ink px-4 text-sm font-bold transition-colors; }
-  .sx-sell-cta { @apply bg-sx-ink text-white hover:border-sx-primary hover:bg-sx-primary; }
-  .sx-signin-btn { @apply bg-white text-sx-ink hover:border-sx-primary hover:text-sx-primary; }
-  .sx-account-menu { @apply relative; }
-  .sx-account-trigger { @apply inline-flex h-10 items-center gap-2 border border-sx-border bg-white px-2 text-sm font-semibold text-sx-ink; }
-  .sx-account-avatar { @apply inline-flex h-7 w-7 items-center justify-center bg-sx-primary text-xs font-bold text-white; }
-  .sx-account-name { @apply hidden max-w-28 truncate sm:inline; }
-  .sx-account-dropdown { @apply absolute right-0 top-12 z-50 w-64 border border-sx-border bg-white shadow-xl; }
-  .sx-account-header { @apply border-b border-sx-border px-4 py-4; }
-  .sx-account-role { @apply block text-[10px] font-bold uppercase tracking-wider text-sx-primary; }
-  .sx-account-header strong, .sx-account-header small { @apply mt-1 block truncate; }
-  .sx-account-header small { @apply text-xs text-sx-muted; }
-  .sx-account-links { @apply p-2; }
-  .sx-account-links a { @apply relative flex items-center justify-between px-3 py-2 text-sm text-sx-muted hover:bg-sx-canvas hover:text-sx-ink; }
-  .sx-account-links a.active { @apply bg-sx-primary-soft font-semibold text-sx-primary; }
-  .sx-signout-btn { @apply w-full border-t border-sx-border px-4 py-3 text-left text-sm font-semibold text-sx-danger hover:bg-red-50; }
-  .sx-mobile-toggle { @apply lg:hidden; }
-  .sx-mobile-backdrop { @apply fixed inset-0 z-50 bg-sx-ink/50 lg:hidden; }
-  .sx-mobile-drawer { @apply ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto bg-white p-5 shadow-2xl; }
-  .sx-mobile-drawer-head { @apply mb-6 flex items-center justify-between border-b border-sx-border pb-4; }
-  .sx-mobile-section { @apply border-b border-sx-border py-4; }
-  .sx-mobile-label { @apply mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-sx-subtle; }
-  .sx-mobile-section a { @apply flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink; }
-  .sx-mobile-section a.active { @apply text-sx-primary; }
-  .sx-mobile-drawer-actions { @apply mt-auto grid gap-2 pt-5; }
-  .sx-sell-cta-full, .sx-signin-btn-full { @apply w-full; }
-
   .sx-hero { @apply overflow-hidden bg-sx-ink py-14 text-white md:py-20; }
   .sx-hero-grid { @apply grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-14; }
   .sx-hero-content { @apply relative z-10; }
@@ -159,7 +120,7 @@
   .sx-sport-pills button { @apply shrink-0 border border-sx-border bg-white px-4 py-2 text-xs font-semibold text-sx-muted hover:border-sx-primary hover:text-sx-primary; }
   .sx-sport-pills button.is-active { @apply border-sx-primary bg-sx-primary text-white; }
   .sx-filter-panel { @apply mb-4 border border-sx-border bg-white p-4; }
-  .sx-filter-fields { @apply grid gap-4 md:grid-cols-3; }
+  .sx-filter-fields { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4; }
   .sx-filter-field { @apply block text-xs font-semibold text-sx-muted; }
   .sx-filter-summary { @apply mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sx-border pt-3; }
   .sx-result-count { @apply text-sm text-sx-muted; }
@@ -222,24 +183,8 @@
   .sx-cta-copy { @apply max-w-2xl; }
   .sx-cta-actions { @apply flex shrink-0 flex-wrap gap-3; }
 
-  .sx-footer { @apply bg-sx-ink text-white; }
-  .sx-footer-inner { @apply mx-auto max-w-7xl px-6; }
-  .sx-footer-grid { @apply grid gap-9 border-b border-white/15 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]; }
-  .sx-footer-brand p { @apply mt-4 max-w-sm text-sm leading-6 text-white/60; }
-  .sx-footer-logo { @apply h-8; }
-  .sx-footer-badge { @apply mt-4 inline-flex items-center gap-2 text-xs text-white/65; }
-  .sx-footer-dot { @apply h-1.5 w-1.5 bg-sx-accent; }
-  .sx-footer-col { @apply flex flex-col items-start gap-3; }
-  .sx-footer-col h3 { @apply mb-1 text-xs font-bold uppercase tracking-[.14em] text-white; }
-  .sx-footer-col a, .sx-footer-bottom-meta a { @apply text-sm text-white/60 transition-colors hover:text-sx-accent; }
-  .sx-footer-bottom { @apply flex flex-col gap-3 py-5 text-xs text-white/50 md:flex-row md:items-center md:justify-between; }
-  .sx-footer-bottom-meta { @apply flex flex-wrap gap-x-5 gap-y-2; }
-
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
-    .sx-navbar-inner { @apply h-16 px-4; }
-    .sx-navbar-inner > .sx-brand .sx-brand-logo { @apply h-8; }
-    .sx-nav-actions > .sx-icon-btn, .sx-nav-actions > .sx-account-menu, .sx-nav-actions > .sx-signin-btn, .sx-nav-actions > .sx-sell-cta { @apply hidden; }
     .sx-hero { @apply py-12; }
     .sx-hero-grid { @apply gap-8; }
     .sx-hero-title { @apply text-5xl; }
