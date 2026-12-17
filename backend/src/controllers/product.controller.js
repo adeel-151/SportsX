@@ -1,5 +1,11 @@
 import mongoose from 'mongoose'
-import { Category, Order, Product, UserInteraction } from '../models/index.js'
+import { Category, Order, Product, UserInteraction, Wishlist } from '../models/index.js'
+import {
+  estimatePriceFromAi,
+  getRecommendationsFromAi,
+  getSimilarProductsFromAi,
+  toAiCandidate,
+} from '../services/ai.service.js'
 import { deleteStoredImage, sanitizeProductImages, saveProductImages } from '../services/storage.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -571,5 +577,179 @@ export const deleteProduct = asyncHandler(async (req, res) => {
     success: true,
     message: 'Product listing removed successfully.',
     data: { productId: product._id, status: product.status },
+  })
+})
+
+function parseBoundedLimit(rawLimit, fallback, max) {
+  if (rawLimit === undefined || rawLimit === null || rawLimit === '') {
+    return fallback
+  }
+  const parsed = Number(rawLimit)
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) {
+    throw new ApiError(400, `limit must be an integer between 1 and ${max}.`)
+  }
+  return parsed
+}
+
+function hydrateRankedProducts(rankedItems = [], candidates = []) {
+  const byId = new Map(candidates.map((item) => [String(item._id), item]))
+  const results = []
+  for (const rank of rankedItems) {
+    const product = byId.get(String(rank.id))
+    if (!product) continue
+    results.push({
+      ...product,
+      recommendationReason: rank.reason || '',
+      similarityScore: rank.score,
+    })
+  }
+  return results
+}
+
+export const getRecommendedProducts = asyncHandler(async (req, res) => {
+  const limit = parseBoundedLimit(req.query.limit, 6, 24)
+  const candidateFilter = { status: 'active', quantity: { $gt: 0 } }
+  if (req.user?._id) {
+    candidateFilter.sellerId = { $ne: req.user._id }
+  }
+
+  const [candidates, interactions, wishlistEntries] = await Promise.all([
+    Product.find(candidateFilter)
+      .sort({ viewsCount: -1, wishlistCount: -1, createdAt: -1 })
+      .limit(60)
+      .populate('categoryId', 'name slug icon')
+      .populate('sellerId', 'fullName avatarUrl location ratingAvg ratingCount')
+      .lean(),
+    req.user?._id
+      ? UserInteraction.find({ userId: req.user._id })
+          .sort({ createdAt: -1 })
+          .limit(40)
+          .lean()
+      : Promise.resolve([]),
+    req.user?._id
+      ? Wishlist.find({ userId: req.user._id })
+          .sort({ createdAt: -1 })
+          .limit(30)
+          .select('productId')
+          .lean()
+      : Promise.resolve([]),
+  ])
+
+  const aiResult = await getRecommendationsFromAi({
+    candidates: candidates.map(toAiCandidate),
+    interactions: interactions.map((ev) => ({
+      productId: ev.productId ? String(ev.productId) : null,
+      categorySlug: ev.categorySlug || '',
+      eventType: ev.eventType || 'view',
+      searchQuery: ev.searchQuery || '',
+      weight: ev.weight || 1,
+    })),
+    wishlistProductIds: wishlistEntries.map((item) => String(item.productId)),
+    preferredCity: req.user?.location?.city || '',
+    limit,
+  })
+
+  res.status(200).json({
+    success: true,
+    data: {
+      mode: aiResult.mode || 'trending',
+      source: aiResult.source || 'catalog-fallback',
+      products: hydrateRankedProducts(aiResult.items, candidates),
+    },
+  })
+})
+
+export const getSimilarProducts = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+  const limit = parseBoundedLimit(req.query.limit, 4, 12)
+
+  const target = await Product.findById(id).populate('categoryId', 'name slug icon').lean()
+  if (!target) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  const sellerObjectId = target.sellerId?._id?.toString() || target.sellerId?.toString()
+  const isOwner = req.user && sellerObjectId === req.user._id.toString()
+  const isAdmin = req.user?.role === 'admin'
+  if (!['active', 'reserved', 'sold'].includes(target.status) && !isOwner && !isAdmin) {
+    throw new ApiError(404, 'Product not found.')
+  }
+
+  const candidates = await Product.find({
+    _id: { $ne: target._id },
+    status: 'active',
+    quantity: { $gt: 0 },
+  })
+    .sort({ viewsCount: -1, createdAt: -1 })
+    .limit(60)
+    .populate('categoryId', 'name slug icon')
+    .populate('sellerId', 'fullName avatarUrl location ratingAvg ratingCount')
+    .lean()
+
+  const aiResult = await getSimilarProductsFromAi({
+    target: toAiCandidate(target),
+    candidates: candidates.map(toAiCandidate),
+    limit,
+  })
+
+  res.status(200).json({
+    success: true,
+    data: {
+      source: aiResult.source || 'catalog-fallback',
+      products: hydrateRankedProducts(aiResult.items, candidates),
+    },
+  })
+})
+
+export const estimateProductPrice = asyncHandler(async (req, res) => {
+  const { categoryId, categorySlug, condition, brand = '', title = '' } = req.body || {}
+  const normalizedCondition = String(condition || '').trim().toLowerCase()
+  if (!normalizedCondition || !VALID_CONDITIONS.includes(normalizedCondition)) {
+    throw new ApiError(
+      400,
+      `condition is required and must be one of: ${VALID_CONDITIONS.join(', ')}.`,
+    )
+  }
+
+  let resolvedSlug = String(categorySlug || '').trim().toLowerCase()
+  if (!resolvedSlug && categoryId) {
+    if (!mongoose.isValidObjectId(categoryId)) {
+      throw new ApiError(400, 'Invalid categoryId.')
+    }
+    const category = await Category.findById(categoryId).select('slug').lean()
+    if (!category) {
+      throw new ApiError(404, 'Category not found.')
+    }
+    resolvedSlug = String(category.slug || '').trim().toLowerCase()
+  }
+
+  if (!resolvedSlug) {
+    throw new ApiError(400, 'categoryId or categorySlug is required to estimate price.')
+  }
+
+  const comparables = await Product.find({
+    status: 'active',
+    categorySlug: resolvedSlug,
+    price: { $gt: 0 },
+  })
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .select('title description brand categorySlug condition price location')
+    .lean()
+
+  const estimate = await estimatePriceFromAi({
+    categorySlug: resolvedSlug,
+    condition: normalizedCondition,
+    brand: optionalString(brand, { max: 80 }),
+    title: optionalString(title, { max: 140 }),
+    comparables: comparables.map(toAiCandidate),
+  })
+
+  res.status(200).json({
+    success: true,
+    data: { estimate },
   })
 })

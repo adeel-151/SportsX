@@ -1,8 +1,8 @@
 # SportX Technical Documentation
 
 **Document status:** Current implementation reference  
-**Reviewed against source:** 16 December 2026
-**Scope:** Responsive web marketplace (v1)
+**Reviewed against source:** 17 December 2026
+**Scope:** Responsive web marketplace + FastAPI AI recommendations & price estimation
 
 This document describes the implementation in the repository. The historical scope and planning PDFs include Android and AI capabilities; the current v1 direction defers both. See [Week-by-Week Development Timeline](Week-by-Week-Development-Timeline.md) for the proposed delivery sequence.
 
@@ -10,7 +10,7 @@ This document describes the implementation in the repository. The historical sco
 
 SportX is a sports-equipment marketplace. Buyers can browse and search active listings, save items, message sellers, place orders, and review completed transactions. Sellers can create and manage listings and respond to buyer conversations. Administrators manage categories, users, reports, and listing moderation.
 
-The current implementation includes a React web client, an Express REST API, and MongoDB persistence. The Python FastAPI service currently exposes a health endpoint only. AI recommendations, image classification, natural-language search, and price estimation are not implemented as live service workflows. Online card or wallet payments are not supported; v1 records meetup cash or cash-on-delivery arrangements.
+The current implementation includes a React web client, an Express REST API, MongoDB persistence, and a Python FastAPI AI service. The FastAPI service (`ai-service/app/scoring.py`) provides weighted personalized equipment recommendations (from `UserInteraction` logs and wishlists), similar-gear scoring, and condition-adjusted PKR price estimation, while Express (`backend/src/services/ai.service.js`) delegates to `AI_SERVICE_URL` when configured and falls back gracefully to deterministic in-process catalog scoring when the AI service is offline or unset. Image classification, natural-language query parsing, and online card or wallet payments remain deferred.
 
 ## 2. Architecture
 
@@ -22,7 +22,7 @@ flowchart LR
   API -->|Development / legacy assets| Files[Local product image storage]
   API -->|Production uploads| Cloud[Cloudinary image storage and CDN]
   API -. optional health keep-alive .-> Host[Render health URL]
-  AI[FastAPI service: health endpoint] -. independent service .-> Ops[Health monitoring]
+  API -->|POST /recommendations, /similar-products, /estimate-price| AI[FastAPI AI service + deterministic fallback]
 ```
 
 The browser calls the API through `frontend/src/api/client.js`. In development, Vite proxies `/api` and `/uploads` to `http://localhost:5000`. Production builds use `VITE_API_BASE_URL` when configured, otherwise the API client uses the production API URL defined in source.
@@ -102,6 +102,8 @@ Useful repository commands:
 | `VITE_API_BASE_URL` | Web build | No | Overrides the API base URL; blank uses the Vite proxy in development and the source default in production |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | API seeder | No | Optional initial administrator account values |
 | `SEED_ADMIN_PASSWORD`, `SEED_SELLER_PASSWORD`, `SEED_BUYER_PASSWORD` | API seeder | No | Optional explicit passwords for demo-user seeding |
+| `AI_SERVICE_URL` | API | No | Optional FastAPI base URL (e.g. `http://127.0.0.1:8000`); Express uses in-process fallback when unset or unreachable |
+| `AI_SERVICE_API_KEY` | API & AI | No | Optional shared secret header (`X-AI-Service-Key`) between Express and FastAPI |
 
 ## 5. Data model
 
@@ -237,7 +239,7 @@ All `/admin` routes require an authenticated admin role.
 
 ## 9. Current limitations and follow-up work
 
-- The FastAPI service exposes only `GET /health`; AI capabilities described in historical specifications are deferred.
+- The FastAPI service implements personalized recommendations (`/recommendations`), similar gear (`/similar-products`), and PKR price estimation (`/estimate-price`); image classification and natural-language query parsing remain deferred.
 - There is no online payment gateway. Orders record a cash arrangement and buyer-provided handover/delivery details.
 - Messaging has no WebSocket/SSE transport; the web client uses the documented REST polling intervals described above. A push channel would require a new backend capability.
 - Existing product images stored on a local backend disk are not copied automatically; migrate those records/files before removing or replacing their original disk.

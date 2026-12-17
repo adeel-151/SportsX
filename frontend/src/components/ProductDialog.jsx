@@ -10,6 +10,7 @@ export default function ProductDialog({
   user,
   saved,
   onClose,
+  onSelectProduct,
   onToggleSave,
   onMessage,
   onRequireAuth,
@@ -17,6 +18,7 @@ export default function ProductDialog({
 }) {
   const [fetchedDetail, setFetchedDetail] = useState(null)
   const [reviews, setReviews] = useState([])
+  const [similarProducts, setSimilarProducts] = useState([])
   const [selectedImageIndex, setSelectedImageIndex] = useState(-1)
   const [activePanel, setActivePanel] = useState('details') // 'details' | 'order' | 'report'
   const [orderQty, setOrderQty] = useState(1)
@@ -78,7 +80,8 @@ export default function ProductDialog({
     Promise.allSettled([
       productsApi.getById(productId),
       reviewsApi.getForProduct(productId, { limit: 3 }),
-    ]).then(([productResult, reviewsResult]) => {
+      productsApi.getSimilar(productId, { limit: 3 }),
+    ]).then(([productResult, reviewsResult, similarResult]) => {
       if (cancelled) return
       if (productResult.status === 'fulfilled' && productResult.value?.data?.product) {
         setFetchedDetail(mapProductForUi(productResult.value.data.product))
@@ -97,6 +100,16 @@ export default function ProductDialog({
             ? reviewsResult.reason?.message
             : ''
         setReviewsError(message || 'Could not load product reviews.')
+      }
+      if (similarResult.status === 'fulfilled' && Array.isArray(similarResult.value?.data?.products)) {
+        setSimilarProducts(
+          similarResult.value.data.products.map((item) => ({
+            ...mapProductForUi(item),
+            recommendationReason: item.recommendationReason || '',
+          })),
+        )
+      } else {
+        setSimilarProducts([])
       }
       setLoadingDetails(false)
     })
@@ -488,6 +501,51 @@ export default function ProductDialog({
                   <p className="mt-1 text-xs text-sx-muted">No product reviews yet.</p>
                 )}
               </section>
+
+              {similarProducts.length > 0 && (
+                <section
+                  className="mt-5 border-t border-sx-border pt-4"
+                  aria-label="Similar equipment"
+                >
+                  <p className="m-0 mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                    Similar gear to compare
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {similarProducts.map((sim) => (
+                      <button
+                        key={sim.id}
+                        type="button"
+                        onClick={() => onSelectProduct?.(sim)}
+                        className="flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas px-3 py-2 text-left transition-colors hover:border-sx-primary hover:bg-white"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-sx-surface text-sx-primary">
+                            {sim.image ? (
+                              <img
+                                src={sim.image}
+                                alt={sim.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <SportIcon slug={sim.categorySlug} size={18} />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-sx-ink">{sim.name}</p>
+                            <p className="truncate text-[11px] text-sx-muted">
+                              {sim.condition}
+                              {sim.recommendationReason ? ` · ${sim.recommendationReason}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-display text-xs font-extrabold text-sx-ink">
+                          {formatPrice(sim.price)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </>
           )}
 

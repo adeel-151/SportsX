@@ -9,10 +9,12 @@
 
 | Result | Count |
 |---|---:|
-| Backend test cases passed | 56 |
+| Backend test cases passed | 61 |
+| AI service Python test cases passed | 5 |
 | Frontend test cases passed | 8 |
+| Playwright E2E scenarios passed | 3 |
 | Test cases failed | 0 |
-| Backend suites passed | 14 |
+| Backend suites passed | 15 |
 | Frontend suites passed | 2 |
 | Production frontend build | PASS |
 | Frontend lint (`oxlint`) | PASS — 0 errors, 15 advisory `react(set-state-in-effect)` warnings |
@@ -20,7 +22,7 @@
 
 **Overall: PASS**
 
-The latest rerun on 17 December passed **56/56 backend cases across 14 suites**, **8/8 frontend unit cases across 2 suites**, and **3/3 Playwright browser E2E & responsive acceptance cases**. The production frontend build succeeded, and frontend lint reported no errors. Live checks recorded below were performed separately.
+The latest rerun on 17 December passed **61/61 backend cases across 15 suites**, **5/5 FastAPI AI service unit tests**, **8/8 frontend unit cases across 2 suites**, and **3/3 Playwright browser E2E & responsive acceptance cases**. The production frontend build succeeded, and frontend lint reported no errors. Live checks recorded below were performed separately.
 
 ## Current delivery scope
 
@@ -30,11 +32,12 @@ The current v1 direction is a responsive web marketplace. The original 12-week p
 
 | Check | Result |
 |---|---|
-| Backend `npm test` | PASS — 56/56 across 14 suites (including endpoint-by-role guard matrix and change-password token rotation) |
+| Backend `npm test` | PASS — 61/61 across 15 suites (including endpoint-by-role guard matrix, change-password token rotation, and AI recommendations/similarity/price estimation + fallback behavior) |
+| AI service `unittest` | PASS — 5/5 Python tests across `ai-service/tests/test_scoring.py` (personalized ranking, cold-start diversity, similar gear, condition-scaled price estimation) |
 | Frontend `npm test` | PASS — 8/8 across 2 suites (formatter mapping, status badges, plus API-client/token/query-string helpers) |
 | `npm run build` | PASS — Vite production build, 680 modules transformed, lazy admin-analytics chunk emitted |
 | `npm run lint --workspace frontend` | PASS with 15 `react(set-state-in-effect)` warnings and 0 errors |
-| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/search/filters/modal + lazy image verification, zero horizontal overflow across `1440px`, `1024px`, `768px`, `390px`, `360px` plus mobile/filter drawers, and authenticated buyer/seller/admin/password-change flows with 0 console/page errors |
+| Browser E2E & responsive (`npm run test:e2e`) | PASS — 3/3 Playwright cases (`frontend/e2e/marketplace.spec.js`): guest discovery/recommendations/similar gear modal + lazy images, zero horizontal overflow across `1440px`–`360px`, and authenticated buyer/seller/admin/AI price-guide/password-change flows with 0 console/page errors |
 | Production storefront | PASS — refreshed hero/assets loaded; categories and API-backed products rendered |
 | Live Render CORS preflight from Vercel | PASS — HTTP 204; exact Vercel origin returned without trailing slash |
 
@@ -42,7 +45,7 @@ These are checks of the current working tree. In-process API tests and mocked-AP
 
 ## Complete endpoint inventory
 
-The inventory contains **47 registered endpoints (46 Express routes plus one AI service health endpoint)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; database-backed success/write permutations require an isolated live MongoDB instance.
+The inventory contains **53 registered endpoints (49 Express routes plus 4 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; database-backed success/write permutations require an isolated live MongoDB instance.
 
 Base URLs for local development:
 
@@ -65,9 +68,12 @@ Base URLs for local development:
 | `PUT` | `/api/categories/:id` | Admin |
 | `DELETE` | `/api/categories/:id` | Admin; deactivates category |
 | `GET` | `/api/products/conditions` | Public |
+| `GET` | `/api/products/recommendations` | Public / personalized when signed in |
+| `POST` | `/api/products/estimate-price` | Seller or admin |
 | `GET` | `/api/products/me/listings` | Seller or admin |
 | `POST` | `/api/products/upload-images` | Seller or admin; multipart field `images` |
 | `GET` | `/api/products` | Public; supports browse/search/filter query parameters |
+| `GET` | `/api/products/:id/similar` | Public |
 | `GET` | `/api/products/:id` | Public |
 | `POST` | `/api/products` | Seller or admin |
 | `PUT` | `/api/products/:id` | Seller or admin; listing owner or admin |
@@ -98,9 +104,12 @@ Base URLs for local development:
 | `PATCH` | `/api/admin/listings/:id/moderate` | Admin |
 | `GET` | `/api/admin/reports` | Admin |
 | `PATCH` | `/api/admin/reports/:id/resolve` | Admin |
-| `GET` | `/health` | AI service; health only |
+| `GET` | `/health` | AI service; service health |
+| `POST` | `/recommendations` | AI service; personalized/trending ranking (optional `X-AI-Service-Key`) |
+| `POST` | `/similar-products` | AI service; similar listing scoring |
+| `POST` | `/estimate-price` | AI service; condition-adjusted PKR price range estimation |
 
-`/docs` on the AI service is its interactive FastAPI documentation page, not an API endpoint. The AI service currently has no inference route.
+`/docs` on the AI service is its interactive FastAPI documentation page, not an application endpoint.
 
 ## HTTP API test outcomes
 

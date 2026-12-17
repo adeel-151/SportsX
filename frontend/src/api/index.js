@@ -23,6 +23,12 @@ export const categoriesApi = {
 
 export const productsApi = {
   getConditions: () => apiFetch('/api/products/conditions', { auth: false }),
+  getRecommendations: (params = {}) =>
+    apiFetch(`/api/products/recommendations${buildQueryString(params)}`),
+  getSimilar: (id, params = {}) =>
+    apiFetch(`/api/products/${id}/similar${buildQueryString(params)}`),
+  estimatePrice: (payload) =>
+    apiFetch('/api/products/estimate-price', { method: 'POST', body: payload }),
   list: (params = {}) => apiFetch(`/api/products${buildQueryString(params)}`),
   getById: (id) => apiFetch(`/api/products/${id}`),
   getMyListings: (params = {}) => apiFetch(`/api/products/me/listings${buildQueryString(params)}`),
