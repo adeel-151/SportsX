@@ -200,6 +200,7 @@ describe('QA Matrix: Change Password & Endpoint-by-Role Guards', () => {
 
     const sellerOrAdminRoutes = [
       ['GET', '/api/products/me/listings'],
+      ['POST', '/api/products/estimate-price'],
       ['POST', '/api/products/upload-images'],
       ['POST', '/api/products'],
       ['PUT', `/api/products/${sampleId}`],

@@ -430,6 +430,7 @@ export default function App() {
         user={user}
         saved={selectedProduct ? wishlistIds.includes(selectedProduct.id) : false}
         onClose={handleCloseProduct}
+        onSelectProduct={setSelectedProduct}
         onToggleSave={handleToggleWishlist}
         onMessage={handleStartConversation}
         onRequireAuth={requireSignIn}

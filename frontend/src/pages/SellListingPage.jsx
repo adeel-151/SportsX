@@ -37,6 +37,9 @@ export default function SellListingPage({
   const [selectedFiles, setSelectedFiles] = useState([])
   const [previews, setPreviews] = useState([])
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
+  const [priceEstimate, setPriceEstimate] = useState(null)
+  const [estimatingPrice, setEstimatingPrice] = useState(false)
+  const [estimateError, setEstimateError] = useState('')
   const [loadingListing, setLoadingListing] = useState(isEditMode)
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState({ type: '', text: '' })
@@ -101,6 +104,56 @@ export default function SellListingPage({
       previews.forEach((p) => URL.revokeObjectURL(p.url))
     }
   }, [previews])
+
+  useEffect(() => {
+    if (!user || (user.role !== 'seller' && user.role !== 'admin')) return undefined
+    if (!categoryId || !condition) return undefined
+    let cancelled = false
+    const timer = setTimeout(() => {
+      productsApi
+        .estimatePrice({
+          categoryId,
+          condition,
+          brand: brand.trim(),
+          title: title.trim(),
+        })
+        .then((res) => {
+          if (cancelled) return
+          setPriceEstimate(res?.data?.estimate || null)
+          setEstimateError('')
+        })
+        .catch(() => {
+          if (!cancelled) setPriceEstimate(null)
+        })
+    }, 350)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [user, categoryId, condition, brand, title])
+
+  const requestPriceEstimate = async () => {
+    if (!categoryId || !condition) {
+      setEstimateError('Select a sport category and condition grade first.')
+      return
+    }
+    setEstimatingPrice(true)
+    setEstimateError('')
+    try {
+      const res = await productsApi.estimatePrice({
+        categoryId,
+        condition,
+        brand: brand.trim(),
+        title: title.trim(),
+      })
+      setPriceEstimate(res?.data?.estimate || null)
+    } catch (err) {
+      setEstimateError(err.message || 'Could not calculate price suggestion.')
+    } finally {
+      setEstimatingPrice(false)
+    }
+  }
 
   if (!user) {
     return (
@@ -188,6 +241,15 @@ export default function SellListingPage({
         brand: brand.trim(),
         price: Number(price),
         condition,
+        ...(priceEstimate?.hasEstimate
+          ? {
+              aiMetadata: {
+                suggestedPrice: priceEstimate.suggestedPrice,
+                priceRange: { min: priceEstimate.minPrice, max: priceEstimate.maxPrice },
+                confidence: priceEstimate.confidence,
+              },
+            }
+          : {}),
         quantity: Number(quantity),
         location: {
           city: city.trim(),
@@ -318,6 +380,62 @@ export default function SellListingPage({
                   placeholder="e.g. 12500"
                 />
               </label>
+            </div>
+
+            <div
+              className="border border-sx-border bg-sx-canvas p-4"
+              aria-label="Market price guide"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+                    SportX AI Price Guide
+                  </p>
+                  {priceEstimate?.hasEstimate ? (
+                    <p className="mt-1 text-sm font-bold text-sx-ink">
+                      Suggested asking price: PKR{' '}
+                      {Number(priceEstimate.suggestedPrice).toLocaleString()}
+                      <span className="ml-2 text-xs font-medium text-sx-muted">
+                        (Range PKR {Number(priceEstimate.minPrice).toLocaleString()} –{' '}
+                        {Number(priceEstimate.maxPrice).toLocaleString()} ·{' '}
+                        {priceEstimate.confidence} confidence)
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-sx-muted">
+                      {priceEstimate?.basis ||
+                        'Compare active listings in your selected sport and condition.'}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {priceEstimate?.hasEstimate && (
+                    <button
+                      type="button"
+                      onClick={() => setPrice(String(priceEstimate.suggestedPrice))}
+                      className="inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    >
+                      Apply PKR {Number(priceEstimate.suggestedPrice).toLocaleString()}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={estimatingPrice}
+                    onClick={requestPriceEstimate}
+                    className="inline-flex h-9 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+                  >
+                    {estimatingPrice ? 'Estimating...' : 'Estimate price'}
+                  </button>
+                </div>
+              </div>
+              {priceEstimate?.hasEstimate && priceEstimate.basis && (
+                <p className="mt-1.5 text-[11px] text-sx-muted">{priceEstimate.basis}</p>
+              )}
+              {estimateError && (
+                <p className="mt-1.5 text-xs font-semibold text-sx-danger" role="alert">
+                  {estimateError}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

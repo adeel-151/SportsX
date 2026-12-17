@@ -124,6 +124,8 @@ export default function MarketplacePage({
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
   const [products, setProducts] = useState([])
+  const [recommendedProducts, setRecommendedProducts] = useState([])
+  const [recommendedMode, setRecommendedMode] = useState('trending')
   const [pagination, setPagination] = useState({
     total: 0,
     page: 1,
@@ -144,6 +146,30 @@ export default function MarketplacePage({
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (wishlistOnly || browseOnly) return undefined
+    let cancelled = false
+    productsApi
+      .getRecommendations({ limit: 3 })
+      .then((res) => {
+        if (cancelled) return
+        const mapped = (res?.data?.products || [])
+          .map((item) => ({
+            ...mapProductForUi(item),
+            recommendationReason: item.recommendationReason || '',
+          }))
+          .filter(Boolean)
+        setRecommendedProducts(mapped)
+        setRecommendedMode(res?.data?.mode || 'trending')
+      })
+      .catch(() => {
+        if (!cancelled) setRecommendedProducts([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [wishlistOnly, browseOnly, user?._id, refreshKey])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -968,6 +994,66 @@ export default function MarketplacePage({
           </section>
         </div>
       )}
+
+      {!wishlistOnly && !browseOnly && (() => {
+        const visibleIds = new Set(products.map((item) => item.id))
+        const displayRecommendations =
+          !hasFilters && products.length <= 4
+            ? recommendedProducts.filter((item) => !visibleIds.has(item.id))
+            : recommendedProducts
+        if (displayRecommendations.length === 0) return null
+        return (
+          <section
+            id="recommended-equipment"
+            className="border-t border-sx-border bg-sx-surface py-14"
+            aria-label="Recommended equipment"
+          >
+            <div className="sx-container">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="sx-eyebrow">
+                    {recommendedMode === 'personalized'
+                      ? 'Tailored For Your Game'
+                      : 'Popular On SportX'}
+                  </p>
+                  <h2 className="sx-section-title">
+                    {recommendedMode === 'personalized'
+                      ? 'Recommended for You'
+                      : 'Trending Equipment'}
+                  </h2>
+                  <p className="sx-section-desc">
+                    {recommendedMode === 'personalized'
+                      ? 'Selected from your recent browsing, searches, and saved equipment.'
+                      : 'Most viewed and saved sports gear across the SportX community.'}
+                  </p>
+                </div>
+                <a className="sx-section-link" href="#/shop">
+                  <span>View Full Catalog</span>
+                  <Icon name="arrowRight" size={16} />
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {displayRecommendations.map((item) => (
+                  <div key={item.id} className="flex flex-col gap-2">
+                    {item.recommendationReason && (
+                      <span className="inline-flex w-fit items-center gap-1.5 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
+                        {item.recommendationReason}
+                      </span>
+                    )}
+                    <ProductCard
+                      product={item}
+                      saved={wishlistIds.includes(item.id)}
+                      onToggleSave={onToggleSave}
+                      onSelect={onSelect}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )
+      })()}
 
       {!wishlistOnly && !browseOnly && (
         <>

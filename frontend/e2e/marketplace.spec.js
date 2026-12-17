@@ -160,6 +160,53 @@ async function setupApiMocks(page, options = {}) {
       })
     }
 
+    if (path === '/api/products/recommendations' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          mode: 'personalized',
+          source: 'ai-service',
+          products: [
+            {
+              _id: 'prod-rec-1',
+              title: 'Adidas Predator Football Boots',
+              description: 'Firm ground cleats in excellent match condition.',
+              brand: 'Adidas',
+              price: 11200,
+              condition: 'like_new',
+              quantity: 1,
+              status: 'active',
+              categorySlug: 'football',
+              categoryId: CATEGORIES[1],
+              sellerId: SELLER_USER,
+              location: { city: 'Lahore', area: 'DHA' },
+              images: [],
+              recommendationReason: 'Matches your interest in Football',
+            },
+          ],
+        },
+      })
+    }
+
+    if (path === '/api/products/estimate-price' && method === 'POST') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          estimate: {
+            hasEstimate: true,
+            suggestedPrice: 19500,
+            minPrice: 17500,
+            maxPrice: 22000,
+            sampleSize: 3,
+            exactBrandMatches: 2,
+            confidence: 'medium',
+            basis: 'Based on 3 active listings in cricket adjusted for like new condition.',
+            source: 'ai-service',
+          },
+        },
+      })
+    }
+
     if (path === '/api/products/me/listings' && method === 'GET') {
       return fulfillJson(200, {
         success: true,
@@ -191,6 +238,21 @@ async function setupApiMocks(page, options = {}) {
             hasNextPage: false,
             hasPrevPage: false,
           },
+        },
+      })
+    }
+
+    if (path.startsWith('/api/products/') && path.endsWith('/similar') && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          source: 'ai-service',
+          products: [
+            {
+              ...PRODUCTS[0],
+              recommendationReason: 'Same sport category',
+            },
+          ],
         },
       })
     }
@@ -401,13 +463,21 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.getByText('English Willow Cricket Bat')).toBeHidden()
 
-    // Open and close product modal
-    await page.getByRole('button', { name: /View Details/i }).first().click()
+    // Open and close product modal + verify Similar Gear rail
+    await page.locator('#catalog').getByRole('button', { name: /View Details/i }).first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
+    await expect(dialog.getByText('Similar gear to compare')).toBeVisible()
+    await expect(dialog.getByText('English Willow Cricket Bat')).toBeVisible()
     await dialog.getByRole('button', { name: 'Close product details' }).click()
     await expect(dialog).toBeHidden()
+
+    // Personalized AI Recommendations shelf
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(page.locator('#recommended-equipment')).toBeVisible()
+    await expect(page.locator('#recommended-equipment').getByText('Adidas Predator Football Boots')).toBeVisible()
+    await expect(page.locator('#recommended-equipment').getByText('Matches your interest in Football')).toBeVisible()
 
     // Browse page
     await page.goto('/#/shop')
@@ -480,11 +550,15 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(page.getByText('Can we meet at 5 PM?').last()).toBeVisible()
 
-    // Seller Hub + Create Listing + Storefront
+    // Seller Hub + Create Listing + AI Price Guide + Storefront
     await page.goto('/#/seller')
     await expect(page.getByRole('heading', { name: 'Your listings' })).toBeVisible()
     await page.goto('/#/seller/new')
     await expect(page.getByRole('heading', { name: 'Create a listing' })).toBeVisible()
+    await page.getByRole('button', { name: 'Estimate price' }).click()
+    await expect(page.getByText(/Suggested asking price: PKR 19,500/i)).toBeVisible()
+    await page.getByRole('button', { name: 'Apply PKR 19,500' }).click()
+    await expect(page.locator('input[name="price"]')).toHaveValue('19500')
     await page.goto('/#/sellers/user-seller-1')
     await expect(page.getByRole('heading', { name: 'Hamza Ali' }).first()).toBeVisible()
 
