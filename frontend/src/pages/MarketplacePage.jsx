@@ -632,64 +632,18 @@ export default function MarketplacePage({
           {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
           <section className="sx-catalog-section" id="catalog">
         <div className="sx-container">
-          <div
-            className={`sx-section-head sx-catalog-head ${browseOnly ? 'sx-shop-catalog-head' : ''}`}
-            style={browseOnly ? { '--shop-cover': `url(${footballImage})` } : undefined}
-          >
-            <div>
-              <p className="sx-eyebrow">
-                {wishlistOnly
-                  ? 'Saved Collection'
-                  : browseOnly
-                    ? 'SportX Marketplace'
-                    : 'Marketplace Listings'}
-              </p>
-              <h2 className="sx-section-title">
-                {wishlistOnly
-                  ? 'Your Saved Equipment'
-                  : activeCategoryObj
-                    ? `${activeCategoryObj.name} Equipment`
-                    : browseOnly
-                      ? 'Browse All Equipment'
-                      : 'Discover Equipment'}
-              </h2>
-              {!wishlistOnly && (
-                <p className="sx-section-desc">
-                  {browseOnly
-                    ? 'Search listings and filter by sport, condition, and price range to compare gear.'
-                    : 'Explore sports gear listed by players in your community.'}
-                </p>
-              )}
-            </div>
-
-            {!wishlistOnly && (
-              <div className="sx-catalog-head-actions">
-                {!browseOnly && (
-                  <a className="sx-text-link" href="#/shop">
-                    <span>Browse All</span>
-                    <Icon name="arrowUpRight" size={15} />
-                  </a>
-                )}
-                <label className="sx-sort-control">
-                  <span>Sort by</span>
-                  <select
-                    aria-label="Sort equipment listings"
-                    value={sort}
-                    onChange={(event) => {
-                      setSort(event.target.value)
-                      setPage(1)
-                    }}
-                  >
-                    <option value="newest">Newest</option>
-                    <option value="popular">Most Popular</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                    {debouncedSearch && <option value="relevance">Best Match</option>}
-                  </select>
-                </label>
+          {wishlistOnly ? (
+            <div className="sx-section-head sx-catalog-head">
+              <div>
+                <p className="sx-eyebrow">Saved Collection</p>
+                <h2 className="sx-section-title">Your Saved Equipment</h2>
               </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <h1 className="sr-only">
+              {activeCategoryObj ? `${activeCategoryObj.name} Equipment` : 'Browse All Equipment'}
+            </h1>
+          )}
 
           <div className={browseOnly ? 'sx-shop-layout' : ''}>
             {browseOnly && (
