@@ -12,6 +12,7 @@ import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'))
 const MessagesPage = lazy(() => import('./pages/MessagesPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
 const OrdersPage = lazy(() => import('./pages/OrdersPage'))
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
@@ -24,43 +25,15 @@ const TrustSafetyPage = lazy(() => import('./pages/TrustSafetyPage'))
 
 function readHashLocation() {
   const raw = window.location.hash.replace(/^#/, '')
+  if (!raw && typeof window !== 'undefined') {
+    const pathname = window.location.pathname || '/'
+    if (pathname !== '/' && pathname !== '/index.html') {
+      return { path: pathname, search: window.location.search || '' }
+    }
+  }
   const [rawPath = '', rawSearch = ''] = raw.split('?')
   const path = rawPath.startsWith('/') ? rawPath : '/'
   return { path, search: rawSearch ? `?${rawSearch}` : '' }
-}
-
-function NotFoundPage() {
-  return (
-    <main className="bg-sx-canvas py-16 text-sx-ink md:py-24">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="border border-sx-border bg-white p-8 md:p-12">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
-            404 · Page not found
-          </p>
-          <h1 className="m-0 font-display text-3xl font-extrabold tracking-tight text-sx-ink md:text-4xl">
-            We could not find that page.
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-sx-muted md:text-base">
-            Return to the marketplace to browse sports equipment or manage your listings.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
-              href="#/"
-            >
-              Back to marketplace
-            </a>
-            <a
-              className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
-              href="#/shop"
-            >
-              Browse equipment
-            </a>
-          </div>
-        </div>
-      </div>
-    </main>
-  )
 }
 
 export default function App() {
@@ -512,7 +485,7 @@ export default function App() {
       />
     )
   } else {
-    page = <NotFoundPage />
+    page = <NotFoundPage requestedPath={route} />
   }
 
   return (

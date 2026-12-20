@@ -415,7 +415,9 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     'If an active account exists for this email address, password reset instructions have been sent.'
 
   const user = await User.findOne({ email: normalizedEmail }).select('+resetResendAfter')
-  if (!user || user.accountStatus !== 'active') {
+  // Silently ignore inactive accounts and administrator accounts so attackers
+  // cannot trigger admin reset emails or enumerate which emails have admin privileges.
+  if (!user || user.accountStatus !== 'active' || user.role === 'admin') {
     return res.status(200).json({
       success: true,
       message: genericMessage,
@@ -462,6 +464,11 @@ export const resetPassword = asyncHandler(async (req, res) => {
     user = await User.findOne({ resetTokenHash: tokenHash }).select(
       '+passwordHash +resetOtpHash +resetTokenHash +resetExpiresAt +resetAttempts +resetResendAfter',
     )
+    if (user?.role === 'admin') {
+      clearResetFields(user)
+      await user.save()
+      throw new ApiError(403, 'Administrator passwords cannot be reset through self-service recovery.')
+    }
     if (!user || !user.resetExpiresAt || user.resetExpiresAt.getTime() < Date.now()) {
       throw new ApiError(400, 'This password reset link is invalid or has expired.')
     }
@@ -472,6 +479,11 @@ export const resetPassword = asyncHandler(async (req, res) => {
     user = await User.findOne({ email: normalizedEmail }).select(
       '+passwordHash +resetOtpHash +resetTokenHash +resetExpiresAt +resetAttempts +resetResendAfter',
     )
+    if (user?.role === 'admin') {
+      clearResetFields(user)
+      await user.save()
+      throw new ApiError(403, 'Administrator passwords cannot be reset through self-service recovery.')
+    }
     if (!user || !user.resetOtpHash || !user.resetExpiresAt) {
       throw new ApiError(400, 'No active password reset code found. Request a fresh reset email.')
     }

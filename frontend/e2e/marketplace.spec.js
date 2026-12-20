@@ -694,6 +694,12 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
+    await page.goto('/#/non-existent-route')
+    await expect(page.getByRole('heading', { name: /Out of bounds/i })).toBeVisible()
+    await expect(page.getByText('/non-existent-route')).toBeVisible()
+    await page.locator('main').getByRole('link', { name: 'Browse Equipment', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+
     expect(errors).toEqual([])
   })
 
