@@ -703,9 +703,11 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     expect(errors).toEqual([])
   })
 
-  test('responsive acceptance: zero horizontal overflow across 1440, 1024, 768, 390, and 360px', async ({ page }) => {
+  test('responsive acceptance: zero horizontal overflow and aligned containers across 3840px (4K), 2560px, 1440px, 1024px, 768px, 390px, and 360px', async ({ page }) => {
     await setupApiMocks(page)
     const viewports = [
+      { width: 3840, height: 2160 },
+      { width: 2560, height: 1440 },
       { width: 1440, height: 900 },
       { width: 1024, height: 768 },
       { width: 768, height: 1024 },
@@ -717,10 +719,29 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       await page.setViewportSize(vp)
       await page.goto('/#/')
       await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
-      const landingOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth,
-      )
-      expect(landingOverflow, `Horizontal overflow on landing page at ${vp.width}px`).toBe(false)
+      const landingLayout = await page.evaluate(() => {
+        const headerBox = document.querySelector('header > div')?.getBoundingClientRect()
+        const heroBox = document.querySelector('.sx-hero .sx-container')?.getBoundingClientRect()
+        return {
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          headerLeft: Math.round(headerBox?.left || 0),
+          headerWidth: Math.round(headerBox?.width || 0),
+          heroLeft: Math.round(heroBox?.left || 0),
+          heroWidth: Math.round(heroBox?.width || 0),
+        }
+      })
+      expect(landingLayout.overflow, `Horizontal overflow on landing page at ${vp.width}px`).toBe(false)
+      expect(
+        Math.abs(landingLayout.headerLeft - landingLayout.heroLeft),
+        `Header/hero left edge alignment at ${vp.width}px`,
+      ).toBeLessThanOrEqual(2)
+      expect(
+        Math.abs(landingLayout.headerWidth - landingLayout.heroWidth),
+        `Header/hero container width match at ${vp.width}px`,
+      ).toBeLessThanOrEqual(2)
+      if (vp.width >= 2400) {
+        expect(landingLayout.heroWidth, `Ultra-wide scaling at ${vp.width}px`).toBeGreaterThanOrEqual(1500)
+      }
 
       await page.goto('/#/shop')
       await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
@@ -742,6 +763,20 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
       expect(detailOverflow, `Horizontal overflow on product detail page at ${vp.width}px`).toBe(false)
+
+      await page.goto('/#/signin')
+      await expect(page.getByRole('heading', { name: 'Sign in to SportX' })).toBeVisible()
+      const authOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(authOverflow, `Horizontal overflow on signin page at ${vp.width}px`).toBe(false)
+
+      await page.goto('/#/not-found-check')
+      await expect(page.getByRole('heading', { name: /Out of bounds/i })).toBeVisible()
+      const notFoundOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(notFoundOverflow, `Horizontal overflow on 404 page at ${vp.width}px`).toBe(false)
     }
 
     // Mobile nav drawer on landing and filter drawer on shop at 390px

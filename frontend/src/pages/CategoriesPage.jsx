@@ -231,7 +231,7 @@ export default function CategoriesPage({
 
       {/* Category Directory Cards */}
       {categories.length === 0 && !categoryError ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {[1, 2, 3, 4].map((idx) => (
             <div key={idx} className="border border-sx-border bg-white p-6">
               <SkeletonBlock className="mb-3 h-10 w-10" />
@@ -241,7 +241,7 @@ export default function CategoriesPage({
           ))}
         </div>
       ) : visibleCategories.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {visibleCategories.map((cat) => {
             const profile = SPORT_PROFILES[cat.slug] || {
               group: 'all',

@@ -370,10 +370,10 @@ export default function AuthPage({
     }`
 
   return (
-    <main className="bg-sx-canvas px-3.5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
-      <div className="mx-auto grid max-w-[1180px] border border-sx-border bg-white md:min-h-[650px] md:grid-cols-[minmax(0,1.08fr)_minmax(390px,0.92fr)]">
+    <main className="bg-sx-canvas px-3.5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10 2xl:px-10">
+      <div className="mx-auto grid max-w-[1180px] border border-sx-border bg-white md:min-h-[650px] md:grid-cols-[minmax(0,1.08fr)_minmax(390px,0.92fr)] 2xl:min-h-[700px] 2xl:max-w-[1320px] min-[2400px]:min-h-[740px] min-[2400px]:max-w-[1440px]">
         <section
-          className="relative min-h-[235px] overflow-hidden bg-sx-ink text-white md:min-h-[650px]"
+          className="relative min-h-[235px] overflow-hidden bg-sx-ink text-white md:min-h-[650px] 2xl:min-h-[700px] min-[2400px]:min-h-[740px]"
           aria-label="SportX marketplace"
         >
           <img
