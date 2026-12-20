@@ -522,6 +522,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     // Reset filters on #/shop
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+    await expect(page.locator('.sx-sport-pills img')).toHaveCount(0)
+    expect(await page.locator('.sx-sport-pills svg').count()).toBeGreaterThanOrEqual(10)
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Shop search (plain 1-word query + Natural-Language Smart Search)
