@@ -37,7 +37,7 @@ export default function ShopFilterSidebar({
   onApplyPriceRange,
   inDrawer = false,
 }) {
-  const [estimatorOpen, setEstimatorOpen] = useState(true)
+  const [estimatorOpen, setEstimatorOpen] = useState(false)
   const [estCategorySlug, setEstCategorySlug] = useState('')
   const [estCondition, setEstCondition] = useState('')
   const [estBrand, setEstBrand] = useState('')
@@ -80,9 +80,9 @@ export default function ShopFilterSidebar({
   }
 
   return (
-    <div className={inDrawer ? 'space-y-6' : 'border border-sx-border bg-white p-5'}>
+    <div className={inDrawer ? 'space-y-5' : 'border border-sx-border bg-white p-4'}>
       {!inDrawer && (
-        <div className="flex items-center justify-between gap-2 border-b border-sx-border pb-3.5">
+        <div className="flex items-center justify-between gap-2 border-b border-sx-border pb-3">
           <div className="flex items-center gap-2">
             <Icon name="sliders" size={16} className="text-sx-primary" />
             <h3 className="m-0 font-display text-sm font-extrabold uppercase tracking-wider text-sx-ink">
@@ -103,36 +103,27 @@ export default function ShopFilterSidebar({
       )}
 
       {/* Sort By */}
-      <section className={inDrawer ? '' : 'mt-5 border-b border-sx-border pb-5'} aria-label="Sort listings">
-        <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+      <section className={inDrawer ? '' : 'mt-4 border-b border-sx-border pb-4'} aria-label="Sort listings">
+        <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
           Sort By
-        </p>
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Sort options">
-          {sortOptions.map((opt) => {
-            const isSelected = sort === opt.value
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => onSortChange(opt.value)}
-                className={`flex items-center justify-between border px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                  isSelected
-                    ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
-                    : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-ink'
-                }`}
-              >
-                <span>{opt.label}</span>
-                {isSelected && <Icon name="check" size={13} />}
-              </button>
-            )
-          })}
-        </div>
+          <select
+            aria-label="Sort equipment listings"
+            value={sort}
+            onChange={(event) => onSortChange(event.target.value)}
+            className="mt-1.5 h-10 w-full border border-sx-border bg-white px-3 text-xs font-semibold text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
+          >
+            {sortOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
 
       {/* Sports Categories with Logos */}
-      <section className={inDrawer ? '' : 'mt-5 border-b border-sx-border pb-5'} aria-label="Categories">
-        <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+      <section className={inDrawer ? '' : 'mt-4 border-b border-sx-border pb-4'} aria-label="Categories">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
           Sports Categories
         </p>
         <div className="sx-sidebar-categories" role="group" aria-label="Filter by sport">
@@ -143,9 +134,9 @@ export default function ShopFilterSidebar({
             onClick={() => onCategoryChange('')}
           >
             <span className="sx-sidebar-cat-logo" aria-hidden="true">
-              <SportIcon name="trophy" size={16} />
+              <SportIcon name="trophy" size={14} />
             </span>
-            <span className="min-w-0 flex-1 truncate">All Equipment</span>
+            <span className="min-w-0 flex-1 truncate">All Gear</span>
           </button>
           {categories.map((cat) => {
             const isActive = activeCategory === cat.slug
@@ -156,9 +147,10 @@ export default function ShopFilterSidebar({
                 className={isActive ? 'is-active' : ''}
                 aria-pressed={isActive}
                 onClick={() => onCategoryChange(isActive ? '' : cat.slug)}
+                title={cat.name}
               >
                 <span className="sx-sidebar-cat-logo" aria-hidden="true">
-                  <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={16} />
+                  <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={14} />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{cat.name}</span>
               </button>
@@ -168,7 +160,7 @@ export default function ShopFilterSidebar({
       </section>
 
       {/* Price Range & Presets */}
-      <section className={inDrawer ? '' : 'mt-5 border-b border-sx-border pb-5'} aria-label="Price range">
+      <section className={inDrawer ? '' : 'mt-4 border-b border-sx-border pb-4'} aria-label="Price range">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
             Price Range (PKR)
@@ -240,7 +232,7 @@ export default function ShopFilterSidebar({
       </section>
 
       {/* Condition Grade */}
-      <section className={inDrawer ? '' : 'mt-5 border-b border-sx-border pb-5'} aria-label="Condition">
+      <section className={inDrawer ? '' : 'mt-4 border-b border-sx-border pb-4'} aria-label="Condition">
         <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
           Condition Grade
         </p>
@@ -279,7 +271,7 @@ export default function ShopFilterSidebar({
       </section>
 
       {/* City */}
-      <section className={inDrawer ? '' : 'mt-5 border-b border-sx-border pb-5'} aria-label="City filter">
+      <section className={inDrawer ? '' : 'mt-4 border-b border-sx-border pb-4'} aria-label="City filter">
         <label className="sx-filter-field">
           <span>City</span>
           <input

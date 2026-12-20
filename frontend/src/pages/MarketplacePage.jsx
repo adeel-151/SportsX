@@ -90,9 +90,26 @@ const BUDGET_PRESETS = [
   { id: 'over-30k', label: 'PKR 30k+', min: '30000', max: '' },
 ]
 
+const PAGE_SIZE_OPTIONS = [6, 9, 12, 24]
+
+function buildPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1)
+  }
+  const pages = [1]
+  const start = Math.max(2, currentPage - 1)
+  const end = Math.min(totalPages - 1, currentPage + 1)
+  if (start > 2) pages.push('ellipsis-start')
+  for (let p = start; p <= end; p += 1) pages.push(p)
+  if (end < totalPages - 1) pages.push('ellipsis-end')
+  pages.push(totalPages)
+  return pages
+}
+
 function parseUrlFilters(search = '') {
   const params = new URLSearchParams(search || '')
   const rawPage = Number.parseInt(params.get('page') || '1', 10)
+  const rawLimit = Number.parseInt(params.get('limit') || '9', 10)
   return {
     q: (params.get('q') || '').trim(),
     category: (params.get('category') || '').trim().toLowerCase(),
@@ -102,6 +119,7 @@ function parseUrlFilters(search = '') {
     maxPrice: (params.get('maxPrice') || '').trim(),
     sort: (params.get('sort') || 'newest').trim() || 'newest',
     page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+    limit: PAGE_SIZE_OPTIONS.includes(rawLimit) ? rawLimit : 9,
   }
 }
 
@@ -135,6 +153,7 @@ export default function MarketplacePage({
   const [debouncedMinPrice, setDebouncedMinPrice] = useState(initialFilters.minPrice)
   const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(initialFilters.maxPrice)
   const [page, setPage] = useState(initialFilters.page)
+  const [pageSize, setPageSize] = useState(browseOnly ? initialFilters.limit : 12)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
@@ -267,6 +286,7 @@ export default function MarketplacePage({
     if (debouncedMaxPrice) params.set('maxPrice', debouncedMaxPrice)
     if (sort && sort !== 'newest') params.set('sort', sort)
     if (page > 1) params.set('page', String(page))
+    if (pageSize !== 9) params.set('limit', String(pageSize))
     const query = params.toString()
     const nextHash = `#${routeBase}${query ? `?${query}` : ''}`
     if (window.location.hash !== nextHash) {
@@ -283,6 +303,7 @@ export default function MarketplacePage({
     debouncedMaxPrice,
     sort,
     page,
+    pageSize,
   ])
 
   useEffect(() => {
@@ -341,7 +362,7 @@ export default function MarketplacePage({
           maxPrice: debouncedMaxPrice || undefined,
           sort,
           page,
-          limit: 12,
+          limit: pageSize,
         })
         const mapped = (res?.data?.products || []).map(mapProductForUi).filter(Boolean)
         setProducts(mapped)
@@ -366,6 +387,7 @@ export default function MarketplacePage({
     invalidPriceRange,
     sort,
     page,
+    pageSize,
   ])
 
   useEffect(() => {
@@ -630,7 +652,7 @@ export default function MarketplacePage({
       {(browseOnly || wishlistOnly) && (
         <>
           {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
-          <section className="sx-catalog-section" id="catalog">
+          <section className="sx-catalog-section">
         <div className="sx-container">
           {wishlistOnly ? (
             <div className="sx-section-head sx-catalog-head">
@@ -704,6 +726,7 @@ export default function MarketplacePage({
             )}
 
             <div className="min-w-0">
+              <div id="catalog">
               {browseOnly && (
                 <div className="mb-4">
                   <form
@@ -967,27 +990,87 @@ export default function MarketplacePage({
                 ))}
               </div>
 
-              {pagination.totalPages > 1 && (
-                <div className="sx-pagination">
-                  <button
-                    type="button"
-                    disabled={!pagination.hasPrevPage}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={!pagination.hasNextPage}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+              <nav className="sx-pagination" aria-label="Catalog pagination">
+                {(() => {
+                  const total = Number(pagination.total || products.length)
+                  const currentPage = Math.max(1, Number(pagination.page || page))
+                  const totalPages = Math.max(1, Number(pagination.totalPages || 1))
+                  const startItem = total === 0 ? 0 : (currentPage - 1) * pageSize + 1
+                  const endItem = Math.min(total, (currentPage - 1) * pageSize + products.length)
+                  const pageItems = buildPageNumbers(currentPage, totalPages)
+                  const goToPage = (nextPage) => {
+                    setPage(nextPage)
+                    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-sx-muted">
+                        <span>
+                          Showing <strong className="text-sx-ink">{startItem}–{endItem}</strong> of{' '}
+                          <strong className="text-sx-ink">{total}</strong>{' '}
+                          {total === 1 ? 'listing' : 'listings'}
+                        </span>
+                        {browseOnly && (
+                          <label className="inline-flex items-center gap-1.5 font-semibold text-sx-muted">
+                            <span>Per page</span>
+                            <select
+                              aria-label="Listings per page"
+                              value={pageSize}
+                              onChange={(event) => {
+                                setPageSize(Number(event.target.value))
+                                setPage(1)
+                              }}
+                              className="h-8 border border-sx-border bg-white px-2 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary"
+                            >
+                              {PAGE_SIZE_OPTIONS.map((size) => (
+                                <option key={size} value={size}>
+                                  {size}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!pagination.hasPrevPage && currentPage <= 1}
+                          onClick={() => goToPage(Math.max(1, currentPage - 1))}
+                        >
+                          Previous
+                        </button>
+                        {pageItems.map((item) =>
+                          typeof item === 'number' ? (
+                            <button
+                              key={item}
+                              type="button"
+                              className={item === currentPage ? 'is-current' : ''}
+                              aria-current={item === currentPage ? 'page' : undefined}
+                              aria-label={`Page ${item}`}
+                              onClick={() => goToPage(item)}
+                            >
+                              {item}
+                            </button>
+                          ) : (
+                            <span key={item} className="px-1 text-xs font-bold text-sx-subtle">
+                              …
+                            </span>
+                          ),
+                        )}
+                        <button
+                          type="button"
+                          disabled={!pagination.hasNextPage && currentPage >= totalPages}
+                          onClick={() => goToPage(currentPage + 1)}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </>
+                  )
+                })()}
+              </nav>
             </>
           ) : (
             <EmptyState
@@ -1018,6 +1101,100 @@ export default function MarketplacePage({
               }
             />
           )}
+              </div>
+
+              {browseOnly && (() => {
+                const visibleIds = new Set(products.map((item) => item.id))
+                const displayRecommendations =
+                  !hasFilters && products.length <= 4
+                    ? recommendedProducts.filter((item) => !visibleIds.has(item.id))
+                    : recommendedProducts
+                if (displayRecommendations.length === 0) return null
+                return (
+                  <section
+                    id="recommended-equipment"
+                    className="mt-10 border-t border-sx-border pt-8"
+                    aria-label="Recommended equipment"
+                  >
+                    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <p className="sx-eyebrow">
+                          {recommendedMode === 'personalized'
+                            ? 'Tailored For Your Game'
+                            : 'Popular On SportX'}
+                        </p>
+                        <h2 className="font-display text-2xl font-bold tracking-tight text-sx-ink">
+                          {recommendedMode === 'personalized'
+                            ? 'Recommended for You'
+                            : 'Trending Equipment'}
+                        </h2>
+                        <p className="mt-1 text-sm text-sx-muted">
+                          {recommendedMode === 'personalized'
+                            ? 'Selected from your recent browsing, searches, and saved equipment.'
+                            : 'Most viewed and saved sports gear across the SportX community.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {displayRecommendations.map((item) => (
+                        <div key={item.id} className="flex flex-col gap-2">
+                          {item.recommendationReason && (
+                            <span className="inline-flex w-fit items-center gap-1.5 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
+                              {item.recommendationReason}
+                            </span>
+                          )}
+                          <ProductCard
+                            product={item}
+                            saved={wishlistIds.includes(item.id)}
+                            compared={compareItems.some((entry) => entry.id === item.id)}
+                            onToggleSave={onToggleSave}
+                            onToggleCompare={toggleCompare}
+                            onSelect={onSelect}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )
+              })()}
+
+              {browseOnly && recentProducts.length > 0 && (
+                <section
+                  id="recently-viewed"
+                  className="mt-10 border-t border-sx-border pt-8"
+                  aria-label="Recently viewed equipment"
+                >
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="sx-eyebrow">Your Browsing History</p>
+                      <h2 className="font-display text-2xl font-bold tracking-tight text-sx-ink">
+                        Recently Viewed
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {recentProducts.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onSelect(item)}
+                        className="flex items-center justify-between gap-3 border border-sx-border bg-white p-3 text-left transition-colors hover:border-sx-primary hover:bg-sx-surface"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-sx-ink">{item.name}</p>
+                          <p className="mt-0.5 truncate text-xs text-sx-muted">
+                            {item.category} · {item.condition}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-display text-xs font-extrabold text-sx-primary">
+                          PKR {Number(item.price || 0).toLocaleString()}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
         </div>
@@ -1126,111 +1303,6 @@ export default function MarketplacePage({
         </div>
       )}
         </>
-      )}
-
-      {browseOnly && (() => {
-        const visibleIds = new Set(products.map((item) => item.id))
-        const displayRecommendations =
-          !hasFilters && products.length <= 4
-            ? recommendedProducts.filter((item) => !visibleIds.has(item.id))
-            : recommendedProducts
-        if (displayRecommendations.length === 0) return null
-        return (
-          <section
-            id="recommended-equipment"
-            className="border-t border-sx-border bg-sx-surface py-14"
-            aria-label="Recommended equipment"
-          >
-            <div className="sx-container">
-              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="sx-eyebrow">
-                    {recommendedMode === 'personalized'
-                      ? 'Tailored For Your Game'
-                      : 'Popular On SportX'}
-                  </p>
-                  <h2 className="sx-section-title">
-                    {recommendedMode === 'personalized'
-                      ? 'Recommended for You'
-                      : 'Trending Equipment'}
-                  </h2>
-                  <p className="sx-section-desc">
-                    {recommendedMode === 'personalized'
-                      ? 'Selected from your recent browsing, searches, and saved equipment.'
-                      : 'Most viewed and saved sports gear across the SportX community.'}
-                  </p>
-                </div>
-                <a className="sx-text-link" href="#/shop">
-                  <span>View Full Catalog</span>
-                  <Icon name="arrowRight" size={16} />
-                </a>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {displayRecommendations.map((item) => (
-                  <div key={item.id} className="flex flex-col gap-2">
-                    {item.recommendationReason && (
-                      <span className="inline-flex w-fit items-center gap-1.5 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
-                        {item.recommendationReason}
-                      </span>
-                    )}
-                    <ProductCard
-                      product={item}
-                      saved={wishlistIds.includes(item.id)}
-                      compared={compareItems.some((entry) => entry.id === item.id)}
-                      onToggleSave={onToggleSave}
-                      onToggleCompare={toggleCompare}
-                      onSelect={onSelect}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )
-      })()}
-
-      {browseOnly && recentProducts.length > 0 && (
-        <section
-          id="recently-viewed"
-          className="border-t border-sx-border bg-white py-10"
-          aria-label="Recently viewed equipment"
-        >
-          <div className="sx-container">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="sx-eyebrow">Your Browsing History</p>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-sx-ink">
-                  Recently Viewed
-                </h2>
-              </div>
-              <a className="sx-text-link" href="#/shop">
-                <span>Explore Catalog</span>
-                <Icon name="arrowRight" size={15} />
-              </a>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {recentProducts.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelect(item)}
-                  className="flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-3 text-left transition-colors hover:border-sx-primary hover:bg-white"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-sx-ink">{item.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-sx-muted">
-                      {item.category} · {item.condition}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-display text-xs font-extrabold text-sx-primary">
-                    PKR {Number(item.price || 0).toLocaleString()}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
       )}
 
       <datalist id="sx-city-options">

@@ -119,15 +119,16 @@
   .sx-active-filters { @apply mb-4 flex flex-wrap gap-2; }
   .sx-active-chip { @apply inline-flex items-center gap-1.5 border border-sx-border bg-white px-3 py-1.5 text-xs font-medium text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink; }
   .sx-product-grid { @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4; }
-  .sx-shop-layout { @apply grid grid-cols-1 items-start gap-6 lg:grid-cols-[292px_minmax(0,1fr)]; }
-  .sx-shop-sidebar { @apply lg:sticky lg:top-24; }
-  .sx-sidebar-categories { @apply grid grid-cols-1 gap-1.5; }
-  .sx-sidebar-categories button { @apply flex w-full items-center gap-2.5 border border-sx-border bg-white px-3 py-2 text-left text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-canvas; }
-  .sx-sidebar-cat-logo { @apply inline-flex h-7 w-7 shrink-0 items-center justify-center border border-sx-border bg-sx-canvas text-sx-primary transition-colors; }
+  .sx-shop-layout { @apply grid grid-cols-1 items-start gap-6 lg:grid-cols-[296px_minmax(0,1fr)]; }
+  .sx-shop-sidebar { @apply lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto; }
+  .sx-sidebar-categories { @apply grid grid-cols-2 gap-1.5; }
+  .sx-sidebar-categories button { @apply flex w-full items-center gap-2 border border-sx-border bg-white px-2 py-1.5 text-left text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-canvas; }
+  .sx-sidebar-cat-logo { @apply inline-flex h-6 w-6 shrink-0 items-center justify-center border border-sx-border bg-sx-canvas text-sx-primary transition-colors; }
   .sx-sidebar-categories button.is-active { @apply border-sx-primary bg-sx-primary text-white; }
   .sx-sidebar-categories button.is-active .sx-sidebar-cat-logo { @apply border-white/25 bg-white/15 text-sx-accent; }
-  .sx-pagination { @apply mt-8 flex flex-wrap items-center justify-center gap-2; }
-  .sx-pagination button { @apply h-10 min-w-10 border border-sx-border bg-white px-3 text-sm font-semibold text-sx-ink hover:border-sx-primary disabled:cursor-not-allowed disabled:opacity-50; }
+  .sx-pagination { @apply mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-sx-border pt-5; }
+  .sx-pagination button { @apply inline-flex h-9 min-w-9 items-center justify-center border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:cursor-not-allowed disabled:opacity-45; }
+  .sx-pagination button.is-current { @apply border-sx-primary bg-sx-primary text-white hover:text-white; }
   .sx-error-wrap { @apply py-5; }
 
   .sx-filter-field { @apply block text-xs font-semibold text-sx-muted; }

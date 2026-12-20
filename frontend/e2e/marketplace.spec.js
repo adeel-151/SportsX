@@ -280,16 +280,22 @@ async function setupApiMocks(page, options = {}) {
         if (q && !`${p.title} ${p.brand} ${p.categorySlug}`.toLowerCase().includes(q)) return false
         return true
       })
+      const reqPage = Math.max(1, Number(url.searchParams.get('page') || 1))
+      const reqLimit = Math.max(1, Number(url.searchParams.get('limit') || 9))
+      const total = filtered.length
+      const totalPages = Math.max(1, Math.ceil(total / reqLimit))
+      const paged = filtered.slice((reqPage - 1) * reqLimit, reqPage * reqLimit)
       return fulfillJson(200, {
         success: true,
         data: {
-          products: filtered,
+          products: paged,
           pagination: {
-            total: filtered.length,
-            page: 1,
-            totalPages: 1,
-            hasNextPage: false,
-            hasPrevPage: false,
+            total,
+            page: reqPage,
+            limit: reqLimit,
+            totalPages,
+            hasNextPage: reqPage < totalPages,
+            hasPrevPage: reqPage > 1,
           },
         },
       })
@@ -519,15 +525,18 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
-    // Reset filters on #/shop and verify desktop sidebar logo categories & Fair Price Estimator
+    // Reset filters on #/shop and verify desktop sidebar logo categories, pagination & Fair Price Estimator
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
     await expect(page.locator('.sx-shop-sidebar')).toBeVisible()
     await expect(page.locator('.sx-sidebar-categories img')).toHaveCount(0)
     expect(await page.locator('.sx-sidebar-categories svg').count()).toBeGreaterThanOrEqual(10)
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Catalog pagination' })).toBeVisible()
+    await expect(page.getByLabel('Listings per page')).toHaveValue('9')
 
-    // Guest AI Fair Price Estimator in sidebar -> filter listings to estimated range
+    // Guest AI Fair Price Estimator in sidebar -> expand, check estimate & filter range
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Fair Price Estimator/i }).click()
     await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Estimate market price' }).click()
     await expect(page.locator('.sx-shop-sidebar').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
     await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
