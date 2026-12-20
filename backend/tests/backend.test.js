@@ -569,6 +569,67 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
     }
   })
 
+  it('blocks self-service /forgot-password and /reset-password for admin accounts', async () => {
+    clearLastSentAuthEmailForTest()
+    const origFindOne = User.findOne
+    const adminPasswordHash = await User.hashPassword('AdminStrong123')
+    const adminUser = new User({
+      _id: oid(),
+      fullName: 'Root Admin',
+      email: 'admin@sportx.test',
+      phone: '+92 300 0000001',
+      passwordHash: adminPasswordHash,
+      role: 'admin',
+      accountStatus: 'active',
+      isEmailVerified: true,
+    })
+    adminUser.save = async () => adminUser
+
+    User.findOne = () => {
+      const q = Promise.resolve(adminUser)
+      q.select = () => Promise.resolve(adminUser)
+      return q
+    }
+
+    try {
+      const forgotAdminRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/forgot-password',
+        body: { email: 'admin@sportx.test' },
+      })
+      assert.equal(forgotAdminRes.status, 200)
+      assert.equal(getLastSentAuthEmailForTest(), null)
+      assert.equal(adminUser.resetOtpHash, '')
+      assert.equal(adminUser.resetTokenHash, '')
+
+      const resetOtpRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/reset-password',
+        body: {
+          email: 'admin@sportx.test',
+          otp: '123456',
+          newPassword: 'HackedPassword1',
+        },
+      })
+      assert.equal(resetOtpRes.status, 403)
+      assert.match(resetOtpRes.body.message, /administrator/i)
+      assert.equal(await adminUser.comparePassword('AdminStrong123'), true)
+
+      const resetTokenRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/reset-password',
+        body: {
+          token: 'some-admin-reset-token-attempt',
+          newPassword: 'HackedPassword1',
+        },
+      })
+      assert.equal(resetTokenRes.status, 403)
+      assert.equal(await adminUser.comparePassword('AdminStrong123'), true)
+    } finally {
+      User.findOne = origFindOne
+    }
+  })
+
   it('POST /api/auth/login rejects missing credentials with 400', async () => {
     const res = await invokeApp(app, {
       method: 'POST',
