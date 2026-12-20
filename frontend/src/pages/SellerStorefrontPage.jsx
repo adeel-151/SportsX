@@ -234,7 +234,7 @@ export default function SellerStorefrontPage({
             ) : loading ? (
               <ProductGridSkeleton count={6} label="Loading this seller's active listings" />
             ) : products.length ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}

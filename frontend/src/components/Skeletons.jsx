@@ -17,7 +17,7 @@ export function SkeletonBlock({ className = 'h-3 w-3/4' }) {
 export function PageLoader({ label = 'Loading SportX' }) {
   return (
     <section
-      className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 py-24"
+      className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-4 py-24 sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12"
       role="status"
       aria-label={label}
     >
@@ -56,7 +56,7 @@ export function ProductCardSkeleton() {
 export function ProductGridSkeleton({ count = 8, label = 'Loading listings' }) {
   return (
     <section
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5"
       role="status"
       aria-label={label}
     >

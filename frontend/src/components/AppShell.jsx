@@ -137,7 +137,7 @@ export default function AppShell({
           isScrolled ? 'shadow-sm' : ''
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 md:h-[74px] md:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 md:h-[74px] lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
           <a
             className="inline-flex shrink-0 items-center"
             href="#/"
@@ -147,7 +147,7 @@ export default function AppShell({
             <img className="block h-8 w-auto md:h-9" src="/sportx-logo-primary.svg" alt="SportX" />
           </a>
 
-          <nav className="hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-6 lg:flex xl:gap-8 2xl:gap-10" aria-label="Primary navigation">
             <a
               href="#/"
               className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
@@ -509,7 +509,7 @@ export default function AppShell({
       {children}
 
       <footer className="bg-sx-ink text-white">
-        <div className="mx-auto max-w-7xl px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
           <div className="grid gap-9 border-b border-white/15 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
             <div>
               <a className="inline-flex shrink-0 items-center" href="#/" aria-label="SportX home">
