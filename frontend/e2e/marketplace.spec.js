@@ -470,7 +470,7 @@ async function setupApiMocks(page, options = {}) {
 }
 
 test.describe('SportX E2E & Responsive Acceptance', () => {
-  test('guest discovery: hero search, category filtering, product modal, and image checks', async ({ page }) => {
+  test('guest discovery: landing navigation, logo categories, shop search/filters, and product modal', async ({ page }) => {
     const errors = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text())
@@ -482,11 +482,25 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.goto('/#/')
 
     await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Cricket/i }).first()).toBeVisible()
-    await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
-    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.locator('.sx-hero input[type="search"]')).toHaveCount(0)
+    await expect(page.locator('#catalog')).toHaveCount(0)
 
-    // Scroll through the page so lazy-loaded images load, then verify none are broken
+    const primaryNavLabels = await page
+      .locator('nav[aria-label="Primary navigation"] a')
+      .allTextContents()
+    expect(primaryNavLabels.map((s) => s.trim())).toEqual([
+      'Home',
+      'Browse Equipment',
+      'Sports Categories',
+      'Sell Equipment',
+      'How It Works',
+    ])
+
+    await expect(page.locator('.sx-category-card', { hasText: 'Cricket' })).toBeVisible()
+    await expect(page.locator('#categories img')).toHaveCount(0)
+    expect(await page.locator('#categories svg').count()).toBeGreaterThanOrEqual(10)
+
+    // Scroll through the landing page so lazy-loaded images load, then verify none are broken
     const imageCount = await page.locator('img').count()
     expect(imageCount).toBeGreaterThan(0)
     for (let i = 0; i < imageCount; i += 1) {
@@ -499,25 +513,26 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         .toBe(true)
     }
 
-    // Filter by Cricket category card
+    // Click Cricket logo category card on landing page -> routes to filtered #/shop catalog
     await page.locator('.sx-category-card', { hasText: 'Cricket' }).click()
     await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
-    await expect(page.getByText('Carbon Badminton Racket')).toBeHidden()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
-    // Reset filters
+    // Reset filters on #/shop
     await page.getByRole('button', { name: 'Reset filters' }).click()
-    await expect(page.getByRole('heading', { name: 'Discover Equipment' })).toBeVisible()
-    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
 
-    // Hero search (plain 1-word query + Natural-Language Smart Search)
-    const heroSearch = page.locator('.sx-hero-search input[type="search"]')
-    await heroSearch.fill('Racket')
-    await page.locator('.sx-hero-search button[type="submit"]').click()
-    await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
-    await expect(page.getByText('English Willow Cricket Bat')).toBeHidden()
+    // Shop search (plain 1-word query + Natural-Language Smart Search)
+    const shopSearch = page.locator('.sx-shop-search input[type="search"]')
+    await shopSearch.fill('Racket')
+    await page.locator('.sx-shop-search button[type="submit"]').click()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeHidden()
 
-    await heroSearch.fill('cricket bat under 20000 in Lahore')
-    await page.locator('.sx-hero-search button[type="submit"]').click()
+    await shopSearch.fill('cricket bat under 20000 in Lahore')
+    await page.locator('.sx-shop-search button[type="submit"]').click()
     await expect(page.getByText('Smart search applied:')).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
@@ -527,8 +542,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Re-filter to Racket before opening product modal
-    await heroSearch.fill('Racket')
-    await page.locator('.sx-hero-search button[type="submit"]').click()
+    await shopSearch.fill('Racket')
+    await page.locator('.sx-shop-search button[type="submit"]').click()
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Open and close product modal + verify Similar Gear rail
@@ -543,7 +558,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await dialog.getByRole('button', { name: 'Close product details' }).click()
     await expect(dialog).toBeHidden()
 
-    // Personalized AI Recommendations & Recently Viewed shelf
+    // Personalized AI Recommendations & Recently Viewed shelf on #/shop
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.locator('#recently-viewed')).toBeVisible()
     await expect(page.locator('#recently-viewed').getByText('Carbon Badminton Racket')).toBeVisible()
@@ -571,9 +586,9 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.getByRole('button', { name: 'Close comparison dialog' }).click()
     await page.getByRole('button', { name: 'Clear', exact: true }).click()
 
-    await heroSearch.blur()
+    await shopSearch.blur()
     await page.keyboard.press('/')
-    await expect(heroSearch).toBeFocused()
+    await expect(shopSearch).toBeFocused()
 
     // Deep-link shareable listing route (#/products/:id) + URL-synced filters (#/shop?category=cricket)
     await page.goto('/#/products/prod-2')
@@ -583,8 +598,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
     await page.goto('/#/shop?category=cricket&sort=price_asc')
     await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
-    await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
-    await expect(page.getByText('Carbon Badminton Racket')).toBeHidden()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
     expect(errors).toEqual([])
   })
@@ -602,20 +617,29 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     for (const vp of viewports) {
       await page.setViewportSize(vp)
       await page.goto('/#/')
-      await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
-      const overflow = await page.evaluate(
+      await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
+      const landingOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
-      expect(overflow, `Horizontal overflow detected at ${vp.width}px`).toBe(false)
+      expect(landingOverflow, `Horizontal overflow on landing page at ${vp.width}px`).toBe(false)
+
+      await page.goto('/#/shop')
+      await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+      const shopOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(shopOverflow, `Horizontal overflow on shop page at ${vp.width}px`).toBe(false)
     }
 
-    // Mobile nav drawer and filter drawer at 390px
+    // Mobile nav drawer on landing and filter drawer on shop at 390px
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/#/')
     await page.getByRole('button', { name: 'Open navigation menu' }).click()
     await expect(page.locator('#sx-mobile-drawer')).toBeVisible()
     await page.locator('#sx-mobile-drawer').getByRole('button', { name: 'Close navigation menu' }).click()
     await expect(page.locator('#sx-mobile-drawer')).toBeHidden()
 
+    await page.goto('/#/shop')
     await page.getByRole('button', { name: /Filters/i }).click()
     await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeVisible()
     await page.keyboard.press('Escape')

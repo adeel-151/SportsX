@@ -26,9 +26,9 @@ const WORKFLOW_STEPS = [
     icon: 'search',
     title: 'Explore Equipment',
     description: 'Browse sports categories and discover available equipment listed by players.',
-    href: '#catalog',
+    href: '#/shop',
     linkLabel: 'Browse listings',
-    isAnchor: true,
+    isAnchor: false,
   },
   {
     number: '02',
@@ -186,7 +186,7 @@ export default function MarketplacePage({
   }, [])
 
   useEffect(() => {
-    if (wishlistOnly || browseOnly) return undefined
+    if (!browseOnly) return undefined
     let cancelled = false
     productsApi
       .getRecommendations({ limit: 3 })
@@ -207,7 +207,7 @@ export default function MarketplacePage({
     return () => {
       cancelled = true
     }
-  }, [wishlistOnly, browseOnly, user?._id, refreshKey])
+  }, [browseOnly, user?._id, refreshKey])
 
   useEffect(() => {
     const nextQ = searchInput.trim()
@@ -242,7 +242,7 @@ export default function MarketplacePage({
   ])
 
   useEffect(() => {
-    if (wishlistOnly) return undefined
+    if (!browseOnly) return undefined
     const handleSlashShortcut = (event) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
       const tag = event.target?.tagName?.toLowerCase()
@@ -256,10 +256,10 @@ export default function MarketplacePage({
     }
     document.addEventListener('keydown', handleSlashShortcut)
     return () => document.removeEventListener('keydown', handleSlashShortcut)
-  }, [wishlistOnly])
+  }, [browseOnly])
 
   useEffect(() => {
-    if (wishlistOnly) return
+    if (!browseOnly) return
     const currentHash = window.location.hash
     if (currentHash && !currentHash.startsWith('#/')) return
     const params = new URLSearchParams()
@@ -277,7 +277,7 @@ export default function MarketplacePage({
       window.history.replaceState(null, '', nextHash)
     }
   }, [
-    wishlistOnly,
+    browseOnly,
     routeBase,
     debouncedSearch,
     activeCategory,
@@ -309,7 +309,7 @@ export default function MarketplacePage({
     Number(debouncedMinPrice) > Number(debouncedMaxPrice)
 
   const loadCatalog = useCallback(async () => {
-    if (!wishlistOnly && invalidPriceRange) {
+    if (browseOnly && invalidPriceRange) {
       setError('Enter a minimum price that is less than or equal to the maximum price.')
       setLoading(false)
       return
@@ -331,6 +331,10 @@ export default function MarketplacePage({
           .filter(Boolean)
         setProducts(items)
         setPagination(res?.data?.pagination || { total: items.length, page: 1, totalPages: 1 })
+      } else if (!browseOnly) {
+        const res = await productsApi.list({ limit: 1 })
+        setProducts([])
+        setPagination(res?.data?.pagination || { total: 0, page: 1, totalPages: 1 })
       } else {
         const res = await productsApi.list({
           q: debouncedSearch || undefined,
@@ -355,6 +359,7 @@ export default function MarketplacePage({
     }
   }, [
     wishlistOnly,
+    browseOnly,
     user,
     debouncedSearch,
     activeCategory,
@@ -404,10 +409,6 @@ export default function MarketplacePage({
     setPage(1)
   }
 
-  const scrollToCatalog = () => {
-    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   const applyBudgetPreset = (preset) => {
     const isActive = minimumPrice === preset.min && maximumPrice === preset.max
     if (isActive) {
@@ -424,14 +425,13 @@ export default function MarketplacePage({
     setPage(1)
   }
 
-  const runSmartSearch = async (rawQuery, shouldScroll = false) => {
+  const runSmartSearch = async (rawQuery) => {
     const trimmed = rawQuery.trim()
     setSearchInput(trimmed)
     setPage(1)
     if (!trimmed || trimmed.split(/\s+/).length < 2) {
       setNlBanner(null)
       setDebouncedSearch(trimmed)
-      if (shouldScroll) scrollToCatalog()
       return
     }
 
@@ -472,13 +472,6 @@ export default function MarketplacePage({
     } finally {
       setParsingSearch(false)
     }
-
-    if (shouldScroll) scrollToCatalog()
-  }
-
-  const handleHeroSearchSubmit = (event) => {
-    event.preventDefault()
-    runSmartSearch(searchInput, true)
   }
 
   if (wishlistOnly && !user) {
@@ -502,133 +495,7 @@ export default function MarketplacePage({
             />
           </div>
         </section>
-        {compareItems.length > 0 && (
-        <div
-          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
-          role="region"
-          aria-label="Equipment comparison tray"
-        >
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-lime">
-              Compare ({compareItems.length}/2)
-            </span>
-            {compareItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => toggleCompare(item)}
-                className="inline-flex max-w-[200px] items-center gap-1.5 border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:border-white/50"
-              >
-                <span className="truncate">{item.name}</span>
-                <Icon name="close" size={11} />
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCompareItems([])
-                setCompareModalOpen(false)
-              }}
-              className="text-xs font-semibold text-white/75 hover:text-white"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              disabled={compareItems.length < 2}
-              onClick={() => setCompareModalOpen(true)}
-              className="inline-flex h-9 items-center justify-center bg-sx-lime px-3.5 text-xs font-extrabold text-sx-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {compareItems.length < 2 ? 'Select 1 more' : 'Compare now'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {compareModalOpen && compareItems.length === 2 && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
-          role="presentation"
-          onClick={() => setCompareModalOpen(false)}
-        >
-          <section
-            className="w-full max-w-2xl border border-sx-border bg-white p-6 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Compare selected equipment"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-3 border-b border-sx-border pb-3">
-              <div>
-                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
-                  Side-by-Side Comparison
-                </p>
-                <h2 className="m-0 font-display text-xl font-extrabold text-sx-ink">
-                  Compare Selected Gear
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Close comparison dialog"
-                onClick={() => setCompareModalOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink hover:border-sx-ink hover:bg-sx-ink hover:text-white"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {compareItems.map((item) => (
-                <div key={item.id} className="flex flex-col gap-2 border border-sx-border bg-sx-canvas p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-sx-primary">
-                    {item.category}
-                  </p>
-                  <h3 className="line-clamp-2 font-display text-base font-bold text-sx-ink">
-                    {item.name}
-                  </h3>
-                  <p className="font-display text-lg font-extrabold text-sx-ink">
-                    {formatPrice(item.price)}
-                  </p>
-                  <dl className="mt-1 space-y-1.5 border-t border-sx-border pt-2 text-xs">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-sx-muted">Condition</dt>
-                      <dd className="font-bold text-sx-ink">{item.condition}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-sx-muted">Brand</dt>
-                      <dd className="font-bold text-sx-ink">{item.brand || 'Unbranded'}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-sx-muted">City</dt>
-                      <dd className="font-bold text-sx-ink">{item.location || 'Pakistan'}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-sx-muted">Seller</dt>
-                      <dd className="truncate font-bold text-sx-ink">
-                        {item.seller}
-                        {item.sellerRatingCount > 0 ? ` (${item.sellerRatingAvg}★)` : ''}
-                      </dd>
-                    </div>
-                  </dl>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCompareModalOpen(false)
-                      onSelect(item)
-                    }}
-                    className="mt-2 inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
-                  >
-                    View Details
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-    </main>
+      </main>
     )
   }
 
@@ -673,45 +540,11 @@ export default function MarketplacePage({
                   Discover sports equipment listed by players in your community. Compare condition, pricing, and seller details, then arrange your order directly through SportX.
                 </p>
 
-                <form className="sx-hero-search" role="search" onSubmit={handleHeroSearchSubmit}>
-                  <Icon name="search" size={19} />
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Try: used cricket bat under 20k in Lahore (Press /)"
-                    aria-label="Search sports equipment"
-                  />
-                  <button type="submit" className="sx-hero-search-btn" disabled={parsingSearch}>
-                    {parsingSearch ? 'Matching...' : 'Search'}
-                  </button>
-                </form>
-
-                <div
-                  className="mt-2.5 flex flex-wrap items-center gap-1.5"
-                  aria-label="Quick smart search examples"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-white/60">
-                    Try:
-                  </span>
-                  {SMART_SEARCH_PROMPTS.map((promptText) => (
-                    <button
-                      key={promptText}
-                      type="button"
-                      onClick={() => runSmartSearch(promptText, true)}
-                      className="border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition-colors hover:border-sx-lime hover:bg-white/10 hover:text-sx-lime"
-                    >
-                      {promptText}
-                    </button>
-                  ))}
-                </div>
-
                 <div className="sx-hero-actions">
-                  <button type="button" className="sx-btn-lime" onClick={scrollToCatalog}>
+                  <a className="sx-btn-lime" href="#/shop">
                     <span>Browse Equipment</span>
-                    <Icon name="arrowDownRight" size={16} />
-                  </button>
+                    <Icon name="arrowUpRight" size={16} />
+                  </a>
                   <a className="sx-btn-ghost-dark" href="#/seller/new">
                     <span>Sell Your Equipment</span>
                     <Icon name="arrowUpRight" size={16} />
@@ -763,64 +596,34 @@ export default function MarketplacePage({
                       Choose a sport below to filter active listings and find equipment suited to your game.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="sx-text-link"
-                    onClick={() => {
-                      setActiveCategory('')
-                      setPage(1)
-                      scrollToCatalog()
-                    }}
-                  >
+                  <a className="sx-text-link" href="#/shop">
                     <span>View All Categories</span>
                     <Icon name="arrowUpRight" size={15} />
-                  </button>
+                  </a>
                 </div>
 
                 <div className="sx-category-grid">
-                  {categories.map((cat) => {
-                    const catImage = CATEGORY_IMAGES[cat.slug]
-                    const isSelected = activeCategory === cat.slug
-                    return (
-                      <button
-                        key={cat._id || cat.slug}
-                        type="button"
-                        className={`sx-category-card ${isSelected ? 'is-selected' : ''} ${catImage ? 'has-image' : 'no-image'}`}
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setActiveCategory(isSelected ? '' : cat.slug)
-                          setPage(1)
-                          scrollToCatalog()
-                        }}
-                      >
-                        {catImage ? (
-                          <img
-                            className="sx-category-img"
-                            src={catImage}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="sx-category-fallback" aria-hidden="true" />
-                        )}
-                        <div className="sx-category-scrim" aria-hidden="true" />
+                  {categories.map((cat) => (
+                    <a
+                      key={cat._id || cat.slug}
+                      className="sx-category-card"
+                      href={`#/shop?category=${encodeURIComponent(cat.slug)}`}
+                    >
+                      <div className="sx-category-top">
+                        <span className="sx-category-icon" aria-hidden="true">
+                          <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={26} />
+                        </span>
+                        <span className="sx-category-arrow" aria-hidden="true">
+                          <Icon name="arrowUpRight" size={16} />
+                        </span>
+                      </div>
 
-                        <div className="sx-category-top">
-                          <span className="sx-category-icon">
-                            <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={18} />
-                          </span>
-                          <span className="sx-category-arrow" aria-hidden="true">
-                            <Icon name="arrowUpRight" size={14} />
-                          </span>
-                        </div>
-
-                        <div className="sx-category-bottom">
-                          <strong>{cat.name}</strong>
-                          <span>{isSelected ? 'Active filter' : 'Explore gear'}</span>
-                        </div>
-                      </button>
-                    )
-                  })}
+                      <div className="sx-category-bottom">
+                        <strong>{cat.name}</strong>
+                        <span>Browse gear</span>
+                      </div>
+                    </a>
+                  ))}
                 </div>
               </div>
             </section>
@@ -828,8 +631,10 @@ export default function MarketplacePage({
         </>
       )}
 
-      {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
-      <section className="sx-catalog-section" id="catalog">
+      {(browseOnly || wishlistOnly) && (
+        <>
+          {/* PHASE 5 — MARKETPLACE LISTINGS SECTION */}
+          <section className="sx-catalog-section" id="catalog">
         <div className="sx-container">
           <div
             className={`sx-section-head sx-catalog-head ${browseOnly ? 'sx-shop-catalog-head' : ''}`}
@@ -1317,7 +1122,7 @@ export default function MarketplacePage({
                 wishlistOnly ? (
                   <a
                     className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
-                    href="#/"
+                    href="#/shop"
                   >
                     Browse equipment
                   </a>
@@ -1508,8 +1313,10 @@ export default function MarketplacePage({
           </section>
         </div>
       )}
+        </>
+      )}
 
-      {!wishlistOnly && !browseOnly && (() => {
+      {browseOnly && (() => {
         const visibleIds = new Set(products.map((item) => item.id))
         const displayRecommendations =
           !hasFilters && products.length <= 4
@@ -1571,7 +1378,7 @@ export default function MarketplacePage({
         )
       })()}
 
-      {!wishlistOnly && !browseOnly && recentProducts.length > 0 && (
+      {browseOnly && recentProducts.length > 0 && (
         <section
           id="recently-viewed"
           className="border-t border-sx-border bg-white py-10"
@@ -1780,10 +1587,10 @@ export default function MarketplacePage({
                 </div>
 
                 <div className="sx-cta-actions">
-                  <button type="button" className="sx-btn-lime" onClick={scrollToCatalog}>
+                  <a className="sx-btn-lime" href="#/shop">
                     <span>Browse Equipment</span>
                     <Icon name="arrowUpRight" size={16} />
-                  </button>
+                  </a>
                   <a className="sx-btn-ghost-dark" href="#/seller/new">
                     <span>List Your Equipment</span>
                     <Icon name="arrowUpRight" size={16} />
