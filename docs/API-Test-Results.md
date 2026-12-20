@@ -46,7 +46,7 @@ These are checks of the current working tree. In-process API tests and mocked-AP
 
 ## Complete endpoint inventory
 
-The inventory contains **63 registered endpoints (57 Express routes plus 6 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; replica-set database integration flows run via `backend/tests/integration/db-flows.test.js`.
+The inventory contains **76 registered endpoints (70 Express routes plus 6 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; replica-set database integration flows run via `backend/tests/integration/db-flows.test.js`.
 
 Base URLs for local development:
 
@@ -68,6 +68,7 @@ Base URLs for local development:
 | `POST` | `/api/auth/logout-all` | Authenticated |
 | `GET` | `/api/users/me` | Authenticated |
 | `PUT` | `/api/users/me` | Authenticated |
+| `GET` | `/api/users/me/login-history` | Authenticated; recent sign-in & security activity |
 | `GET` | `/api/users/:id` | Public |
 | `GET` | `/api/categories` | Public |
 | `GET` | `/api/categories/:slugOrId` | Public |
@@ -94,8 +95,11 @@ Base URLs for local development:
 | `DELETE` | `/api/wishlist/:productId` | Authenticated |
 | `GET` | `/api/messages/conversations` | Authenticated |
 | `GET` | `/api/messages/conversations/:conversationId` | Conversation participant |
-| `POST` | `/api/messages` | Authenticated |
-| `POST` | `/api/orders` | Authenticated buyer; reserves stock |
+| `POST` | `/api/messages` | Authenticated; emits real-time `message:new` Socket.IO event |
+| `GET` | `/api/notifications` | Authenticated; lists persisted notifications & unread count |
+| `PATCH` | `/api/notifications/read-all` | Authenticated |
+| `PATCH` | `/api/notifications/:id/read` | Authenticated |
+| `POST` | `/api/orders` | Authenticated buyer; reserves stock & emits live order notification |
 | `GET` | `/api/orders` | Authenticated |
 | `GET` | `/api/orders/:id` | Order participant or admin |
 | `PATCH` | `/api/orders/:id/status` | Order participant or admin; valid workflow transition required |
@@ -106,11 +110,20 @@ Base URLs for local development:
 | `GET` | `/api/reports/me` | Authenticated |
 | `GET` | `/api/admin/overview` | Admin |
 | `GET` | `/api/admin/analytics` | Admin; optional `period` is `7d`, `30d`, or `90d` |
+| `GET` | `/api/admin/system-audit` | Admin; live API latency (`p50`/`p95`/`p99`), error rate, DB/AI pings, runtime memory |
+| `GET` | `/api/admin/system-audit/export` | Admin; CSV or JSON downloadable system audit snapshot |
+| `GET` | `/api/admin/audit-logs` | Admin; admin moderation & governance action trail |
+| `GET` | `/api/admin/login-logs` | Admin; login activity & security events filtered by email/status/role |
 | `GET` | `/api/admin/users` | Admin |
-| `PATCH` | `/api/admin/users/:id/status` | Admin |
+| `GET` | `/api/admin/users/:id/details` | Admin; profile stats, active trusted devices & user login history |
+| `PATCH` | `/api/admin/users/:id/status` | Admin; activate or suspend (with optional reason & token revocation) |
 | `PATCH` | `/api/admin/users/:id/role` | Admin |
+| `POST` | `/api/admin/users/:id/revoke-sessions` | Admin; increments `tokenVersion` & clears trusted devices |
+| `PATCH` | `/api/admin/users/:id/verify-email` | Admin; manually verify pending user email |
 | `GET` | `/api/admin/listings` | Admin |
 | `PATCH` | `/api/admin/listings/:id/moderate` | Admin |
+| `PATCH` | `/api/admin/listings/:id/feature` | Admin; toggle `isFeatured` spotlight status |
+| `GET` | `/api/admin/orders` | Admin; platform-wide order oversight |
 | `GET` | `/api/admin/reports` | Admin |
 | `PATCH` | `/api/admin/reports/:id/resolve` | Admin |
 | `GET` | `/health` | AI service; service health |

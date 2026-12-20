@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
 import { Order, Product, UserInteraction } from '../models/index.js'
+import { createAndPushNotification } from '../services/activity.service.js'
+import { emitToAdmins } from '../services/socket.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import {
@@ -150,6 +152,28 @@ export const placeOrder = asyncHandler(async (req, res) => {
     eventType: 'order',
     weight: 5,
   }).catch(() => {})
+
+  // Real-time Socket.IO + persisted notification to seller & admins
+  await createAndPushNotification({
+    userId: purchasedProduct.sellerId,
+    type: 'order_placed',
+    title: 'New order received',
+    message: `Order ${order.orderNumber} placed for "${purchasedProduct.title}" (PKR ${Number(order.totalAmount || 0).toLocaleString()}).`,
+    orderId: order._id,
+    linkHash: `#/orders/${order._id}`,
+    socketEvent: 'order:created',
+    socketData: {
+      orderId: order._id.toString(),
+      orderNumber: order.orderNumber,
+      orderStatus: 'pending',
+    },
+  })
+  emitToAdmins('admin:order_event', {
+    orderId: order._id.toString(),
+    orderNumber: order.orderNumber,
+    orderStatus: 'pending',
+    totalAmount: order.totalAmount,
+  })
 
   res.status(201).json({
     success: true,
@@ -320,6 +344,34 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   } finally {
     await session.endSession()
   }
+
+  // Real-time Socket.IO notification to the opposite participant(s)
+  const recipientIds = []
+  if (updatedOrder.buyerId.toString() !== req.user._id.toString()) {
+    recipientIds.push(updatedOrder.buyerId)
+  }
+  if (updatedOrder.sellerId.toString() !== req.user._id.toString()) {
+    recipientIds.push(updatedOrder.sellerId)
+  }
+
+  await Promise.all(
+    recipientIds.map((recipientId) =>
+      createAndPushNotification({
+        userId: recipientId,
+        type: 'order_status',
+        title: `Order ${updatedOrder.orderNumber} ${nextStatus}`,
+        message: `Order status changed to "${nextStatus}" for "${updatedOrder.productSnapshot?.title || 'Sports item'}".`,
+        orderId: updatedOrder._id,
+        linkHash: `#/orders/${updatedOrder._id}`,
+        socketEvent: 'order:status_updated',
+        socketData: {
+          orderId: updatedOrder._id.toString(),
+          orderNumber: updatedOrder.orderNumber,
+          orderStatus: nextStatus,
+        },
+      }),
+    ),
+  )
 
   res.status(200).json({
     success: true,

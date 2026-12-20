@@ -53,6 +53,7 @@ const PRODUCTS = [
     sellerId: SELLER_USER,
     location: { city: 'Lahore', area: 'Gulberg' },
     images: [],
+    isFeatured: true,
     viewsCount: 24,
     wishlistCount: 3,
     createdAt: '2026-12-10T10:00:00.000Z',
@@ -124,6 +125,21 @@ async function setupApiMocks(page, options = {}) {
   await page.route('https://fonts.gstatic.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'font/woff2', body: '' }),
   )
+
+  await page.route('**/socket.io/**', async (route) => {
+    const reqUrl = route.request().url()
+    if (route.request().method() === 'POST') {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: 'ok' })
+    }
+    if (reqUrl.includes('sid=')) {
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: '6' })
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/plain',
+      body: '0{"sid":"mock-sid-1","upgrades":[],"pingInterval":25000,"pingTimeout":20000,"maxPayload":1000000}',
+    })
+  })
 
   await page.route('**/api/**', async (route) => {
     const request = route.request()
@@ -423,6 +439,25 @@ async function setupApiMocks(page, options = {}) {
       return fulfillJson(200, { success: true, data: { user: ADMIN_USER } })
     }
 
+    if (path === '/api/users/me/login-history' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          logs: [
+            {
+              _id: 'log-1',
+              eventType: 'login_success',
+              status: 'success',
+              method: 'otp',
+              ip: '127.0.0.1',
+              deviceSummary: 'Chrome on Windows',
+              createdAt: '2026-12-20T10:00:00.000Z',
+            },
+          ],
+        },
+      })
+    }
+
     if (path.startsWith('/api/users/') && method === 'GET') {
       return fulfillJson(200, { success: true, data: { user: SELLER_USER } })
     }
@@ -501,6 +536,34 @@ async function setupApiMocks(page, options = {}) {
       return fulfillJson(200, { success: true, data: { reports: [] } })
     }
 
+    if (path === '/api/notifications' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          notifications: [
+            {
+              _id: 'notif-1',
+              type: 'order_placed',
+              title: 'New order received',
+              message: 'Order SX-20261215-100201 placed for Carbon Badminton Racket.',
+              linkHash: '#/orders/ord-1',
+              isRead: false,
+              createdAt: '2026-12-20T10:05:00.000Z',
+            },
+          ],
+          unreadCount: 1,
+        },
+      })
+    }
+
+    if (path === '/api/notifications/read-all' && method === 'PATCH') {
+      return fulfillJson(200, { success: true, data: { unreadCount: 0 } })
+    }
+
+    if (path.startsWith('/api/notifications/') && method === 'PATCH') {
+      return fulfillJson(200, { success: true, data: { unreadCount: 0 } })
+    }
+
     if (path === '/api/admin/overview' && method === 'GET') {
       return fulfillJson(200, {
         success: true,
@@ -526,6 +589,110 @@ async function setupApiMocks(page, options = {}) {
             openReportsByAge: { last24Hours: 1, oneToSevenDays: 0, overSevenDays: 0 },
           },
         },
+      })
+    }
+
+    if (path === '/api/admin/system-audit' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          audit: {
+            capturedAt: '2026-12-20T12:00:00.000Z',
+            runtime: {
+              nodeVersion: 'v22.0.0',
+              environment: 'production',
+              uptimeSeconds: 1840,
+              rssMb: 92.4,
+              heapUsedMb: 54.2,
+              heapTotalMb: 78.0,
+              connectedSockets: 2,
+            },
+            dependencies: {
+              database: { status: 'connected', pingMs: 14.2 },
+              aiService: { status: 'online', pingMs: 38.5, configured: true },
+              emailProviders: { brevoConfigured: true, resendConfigured: true },
+            },
+            api: {
+              totalSamples: 120,
+              requestsLastMinute: 12,
+              avgLatencyMs: 28.4,
+              p50LatencyMs: 21.0,
+              p95LatencyMs: 64.5,
+              p99LatencyMs: 112.0,
+              maxLatencyMs: 145.0,
+              errorRatePct: 0,
+              statusBreakdown: { s2xx: 118, s3xx: 0, s4xx: 2, s5xx: 0 },
+              slowestEndpoints: [{ route: 'GET /api/products', hits: 42, avgMs: 34.2, maxMs: 92.1, errors: 0 }],
+            },
+            alerts: [],
+          },
+        },
+      })
+    }
+
+    if (path === '/api/admin/audit-logs' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          logs: [
+            {
+              _id: 'audit-1',
+              adminEmail: 'amina@sportx.test',
+              summary: 'Featured listing "English Willow Cricket Bat"',
+              createdAt: '2026-12-20T11:30:00.000Z',
+            },
+          ],
+          pagination: { total: 1, page: 1, limit: 15, totalPages: 1 },
+        },
+      })
+    }
+
+    if (path === '/api/admin/login-logs' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          logs: [
+            {
+              _id: 'login-1',
+              email: 'amina@sportx.test',
+              fullName: 'Amina Tariq',
+              role: 'admin',
+              eventType: 'login_success',
+              status: 'success',
+              method: 'otp',
+              ip: '127.0.0.1',
+              deviceSummary: 'Chrome on Windows',
+              createdAt: '2026-12-20T11:00:00.000Z',
+            },
+          ],
+          pagination: { total: 1, page: 1, limit: 20, totalPages: 1 },
+        },
+      })
+    }
+
+    if (path === '/api/admin/orders' && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: { orders: [SAMPLE_ORDER], pagination: { total: 1, page: 1, totalPages: 1 } },
+      })
+    }
+
+    if (/^\/api\/admin\/users\/[^/]+\/details$/.test(path) && method === 'GET') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          user: SELLER_USER,
+          stats: { listingsCount: 2, buyerOrdersCount: 0, sellerOrdersCount: 1, trustedDeviceCount: 1 },
+          recentLogins: [],
+        },
+      })
+    }
+
+    if (/^\/api\/admin\/listings\/[^/]+\/feature$/.test(path) && method === 'PATCH') {
+      const payload = request.postDataJSON() || {}
+      return fulfillJson(200, {
+        success: true,
+        data: { product: { ...PRODUCTS[0], isFeatured: Boolean(payload.isFeatured) } },
       })
     }
 
@@ -914,14 +1081,34 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByText(/Password updated/i)).toBeVisible()
     expect(mockTracker.getChangePasswordCalls()).toBe(1)
 
-    // Reviews, Trust & Safety, and Admin
+    // Reviews, Trust & Safety, Live Notifications Bell, and Admin Operations
     await page.goto('/#/reviews')
     await expect(page.getByRole('heading', { name: 'Ratings & reviews' })).toBeVisible()
     await page.goto('/#/trust-safety')
     await expect(page.getByRole('heading', { name: 'Trust & Safety' })).toBeVisible()
+
+    // Live Notifications Bell dropdown
+    await page.getByRole('button', { name: /Notifications/i }).click()
+    await expect(page.getByRole('dialog', { name: 'Live notifications' })).toBeVisible()
+    await expect(page.getByText(/New order received/i)).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // Admin Overview, System Audit, Login Logs, Listings Feature & User Governance
     await page.goto('/#/admin')
     await expect(page.getByRole('heading', { name: 'Marketplace moderation' })).toBeVisible()
     await expect(page.getByText('Marketplace analytics')).toBeVisible()
+    await page.getByRole('tab', { name: 'System Audit' }).click()
+    await expect(page.getByRole('heading', { name: /Live System Audit/i })).toBeVisible()
+    await expect(page.getByText('28.4 ms')).toBeVisible()
+    await page.getByRole('tab', { name: 'Login Logs' }).click()
+    await expect(page.getByRole('heading', { name: /Login Activity/i })).toBeVisible()
+    await expect(page.getByText('Chrome on Windows').first()).toBeVisible()
+    await page.getByRole('tab', { name: 'Listings' }).click()
+    await expect(page.getByRole('button', { name: '★ Featured' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Users' }).click()
+    await page.getByRole('button', { name: 'Inspect' }).first().click()
+    await expect(page.getByRole('dialog', { name: 'Manage user account' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
 
     expect(errors).toEqual([])
   })

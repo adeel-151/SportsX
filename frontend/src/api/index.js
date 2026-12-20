@@ -17,6 +17,7 @@ export const authApi = {
 export const usersApi = {
   getMe: () => apiFetch('/api/users/me'),
   updateMe: (payload) => apiFetch('/api/users/me', { method: 'PUT', body: payload }),
+  getLoginHistory: () => apiFetch('/api/users/me/login-history'),
   getPublicProfile: (id) => apiFetch(`/api/users/${id}`, { auth: false }),
 }
 
@@ -72,6 +73,12 @@ export const messagesApi = {
   send: (payload) => apiFetch('/api/messages', { method: 'POST', body: payload }),
 }
 
+export const notificationsApi = {
+  list: (params = {}) => apiFetch(`/api/notifications${buildQueryString(params)}`),
+  markRead: (id) => apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllRead: () => apiFetch('/api/notifications/read-all', { method: 'PATCH' }),
+}
+
 export const ordersApi = {
   place: (payload) => apiFetch('/api/orders', { method: 'POST', body: payload }),
   list: (params = {}) => apiFetch(`/api/orders${buildQueryString(params)}`),
@@ -97,14 +104,28 @@ export const adminApi = {
   getOverview: () => apiFetch('/api/admin/overview'),
   getAnalytics: (period = '30d') =>
     apiFetch(`/api/admin/analytics${buildQueryString({ period })}`),
+  getSystemAudit: () => apiFetch('/api/admin/system-audit'),
+  getAuditLogs: (params = {}) => apiFetch(`/api/admin/audit-logs${buildQueryString(params)}`),
+  getLoginLogs: (params = {}) => apiFetch(`/api/admin/login-logs${buildQueryString(params)}`),
   listUsers: (params = {}) => apiFetch(`/api/admin/users${buildQueryString(params)}`),
-  updateUserStatus: (id, accountStatus) =>
-    apiFetch(`/api/admin/users/${id}/status`, { method: 'PATCH', body: { accountStatus } }),
+  getUserDetails: (id) => apiFetch(`/api/admin/users/${id}/details`),
+  updateUserStatus: (id, accountStatus, reason = '') =>
+    apiFetch(`/api/admin/users/${id}/status`, {
+      method: 'PATCH',
+      body: { accountStatus, ...(reason ? { reason } : {}) },
+    }),
   updateUserRole: (id, role) =>
     apiFetch(`/api/admin/users/${id}/role`, { method: 'PATCH', body: { role } }),
+  revokeUserSessions: (id) =>
+    apiFetch(`/api/admin/users/${id}/revoke-sessions`, { method: 'POST' }),
+  verifyUserEmail: (id) =>
+    apiFetch(`/api/admin/users/${id}/verify-email`, { method: 'PATCH' }),
   listListings: (params = {}) => apiFetch(`/api/admin/listings${buildQueryString(params)}`),
   moderateListing: (id, status) =>
     apiFetch(`/api/admin/listings/${id}/moderate`, { method: 'PATCH', body: { status } }),
+  featureListing: (id, isFeatured) =>
+    apiFetch(`/api/admin/listings/${id}/feature`, { method: 'PATCH', body: { isFeatured } }),
+  listOrders: (params = {}) => apiFetch(`/api/admin/orders${buildQueryString(params)}`),
   listReports: (params = {}) => apiFetch(`/api/admin/reports${buildQueryString(params)}`),
   resolveReport: (id, payload) =>
     apiFetch(`/api/admin/reports/${id}/resolve`, { method: 'PATCH', body: payload }),

@@ -127,6 +127,21 @@ const userSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    lastLoginIp: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    suspensionReason: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: '',
+    },
     location: {
       type: locationSchema,
       default: () => ({}),

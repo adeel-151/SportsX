@@ -91,6 +91,14 @@ const productSchema = new mongoose.Schema(
       type: aiMetadataSchema,
       default: () => ({}),
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    featuredAt: {
+      type: Date,
+      default: null,
+    },
     viewsCount: {
       type: Number,
       default: 0,
@@ -114,6 +122,7 @@ const productSchema = new mongoose.Schema(
 )
 
 // Primary marketplace browse, filter, and seller dashboard compound indexes
+productSchema.index({ status: 1, isFeatured: -1, createdAt: -1 })
 productSchema.index({ status: 1, categoryId: 1, price: 1, createdAt: -1 })
 productSchema.index({ status: 1, categorySlug: 1, createdAt: -1 })
 productSchema.index({ status: 1, condition: 1, price: 1 })

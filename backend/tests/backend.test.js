@@ -671,4 +671,76 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
     })
     assert.equal(resBadToken.status, 401)
   })
+
+  it('collects live API latency telemetry, parses devices, filters featured listings, and guards admin/notification routes', async () => {
+    const { clearTelemetryForTest, getSystemAuditSnapshot } = await import(
+      '../src/services/telemetry.service.js'
+    )
+    const { parseDeviceSummary } = await import('../src/services/activity.service.js')
+    const { buildProductBrowseQuery } = await import('../src/utils/productQuery.js')
+
+    clearTelemetryForTest()
+    await invokeApp(app, { method: 'GET', url: '/api/products/conditions' })
+    await invokeApp(app, { method: 'GET', url: '/api/nonexistent-telemetry-check' })
+
+    const snapshot = await getSystemAuditSnapshot()
+    assert.ok(snapshot.api.totalSamples >= 2)
+    assert.ok(snapshot.api.avgLatencyMs >= 0)
+    assert.ok(snapshot.api.p95LatencyMs >= 0)
+    assert.ok(snapshot.runtime.uptimeSeconds >= 0)
+    assert.equal(snapshot.dependencies.database.status, 'disconnected')
+
+    assert.equal(
+      parseDeviceSummary('Mozilla/5.0 (Windows NT 10.0) Chrome/130.0.0.0 Safari/537.36'),
+      'Chrome on Windows',
+    )
+    assert.equal(parseDeviceSummary('Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile'), 'Chrome on Android')
+
+    const featuredQuery = buildProductBrowseQuery({ featured: 'true', sort: 'featured' })
+    assert.equal(featuredQuery.filter.isFeatured, true)
+    assert.deepEqual(featuredQuery.sort, { isFeatured: -1, featuredAt: -1, createdAt: -1 })
+
+    const unauthNotif = await invokeApp(app, { method: 'GET', url: '/api/notifications' })
+    assert.equal(unauthNotif.status, 401)
+    const unauthAudit = await invokeApp(app, { method: 'GET', url: '/api/admin/system-audit' })
+    assert.equal(unauthAudit.status, 401)
+    const unauthLoginLogs = await invokeApp(app, { method: 'GET', url: '/api/admin/login-logs' })
+    assert.equal(unauthLoginLogs.status, 401)
+    const unauthUserHistory = await invokeApp(app, { method: 'GET', url: '/api/users/me/login-history' })
+    assert.equal(unauthUserHistory.status, 401)
+
+    const buyer = new User({
+      _id: oid(),
+      fullName: 'Buyer Guard',
+      email: 'buyer-guard@sportx.test',
+      passwordHash: 'hash',
+      role: 'buyer',
+      accountStatus: 'active',
+    })
+    const origFindById = User.findById
+    User.findById = () => {
+      const q = Promise.resolve(buyer)
+      q.select = () => Promise.resolve(buyer)
+      return q
+    }
+    try {
+      const buyerToken = signAccessToken(buyer)
+      const forbiddenAudit = await invokeApp(app, {
+        method: 'GET',
+        url: '/api/admin/system-audit',
+        headers: { authorization: `Bearer ${buyerToken}` },
+      })
+      assert.equal(forbiddenAudit.status, 403)
+
+      const forbiddenFeature = await invokeApp(app, {
+        method: 'PATCH',
+        url: `/api/admin/listings/${oid()}/feature`,
+        headers: { authorization: `Bearer ${buyerToken}` },
+        body: { isFeatured: true },
+      })
+      assert.equal(forbiddenFeature.status, 403)
+    } finally {
+      User.findById = origFindById
+    }
+  })
 })

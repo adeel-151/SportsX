@@ -1,11 +1,22 @@
 import mongoose from 'mongoose'
-import { Category, Order, Product, Report, User } from '../models/index.js'
+import {
+  AdminAuditLog,
+  Category,
+  LoginActivity,
+  Order,
+  Product,
+  Report,
+  User,
+} from '../models/index.js'
+import { recordAdminAudit } from '../services/activity.service.js'
+import { getSystemAuditSnapshot } from '../services/telemetry.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { buildAnalyticsWindow, mergeDailyActivity } from '../utils/adminAnalytics.js'
+import { ORDER_STATUSES } from '../utils/orderWorkflow.js'
 import { escapeRegex } from '../utils/productQuery.js'
 import { buildReportAgeFilter } from '../utils/reportQuery.js'
-import { requireString } from '../utils/validators.js'
+import { optionalString, requireString } from '../utils/validators.js'
 
 const ALLOWED_ACCOUNT_STATUSES = new Set(['active', 'suspended'])
 const ALLOWED_ROLES = new Set(['buyer', 'seller', 'admin'])
@@ -22,6 +33,7 @@ export const getPlatformOverview = asyncHandler(async (_req, res) => {
     totalProducts,
     activeProducts,
     flaggedProducts,
+    featuredProducts,
     totalOrders,
     completedOrders,
     openReports,
@@ -32,6 +44,7 @@ export const getPlatformOverview = asyncHandler(async (_req, res) => {
     Product.countDocuments({}),
     Product.countDocuments({ status: 'active' }),
     Product.countDocuments({ status: 'flagged' }),
+    Product.countDocuments({ status: 'active', isFeatured: true }),
     Order.countDocuments({}),
     Order.countDocuments({ orderStatus: 'completed' }),
     Report.countDocuments({ status: 'open' }),
@@ -42,7 +55,12 @@ export const getPlatformOverview = asyncHandler(async (_req, res) => {
     data: {
       overview: {
         users: { total: totalUsers, active: activeUsers, suspended: suspendedUsers },
-        products: { total: totalProducts, active: activeProducts, flagged: flaggedProducts },
+        products: {
+          total: totalProducts,
+          active: activeProducts,
+          flagged: flaggedProducts,
+          featured: featuredProducts,
+        },
         orders: { total: totalOrders, completed: completedOrders },
         reports: { open: openReports },
       },
@@ -179,7 +197,7 @@ export const listUsers = asyncHandler(async (req, res) => {
 
 export const updateUserAccountStatus = asyncHandler(async (req, res) => {
   const { id } = req.params
-  const { accountStatus } = req.body || {}
+  const { accountStatus, reason = '' } = req.body || {}
 
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, 'Invalid user ID.')
@@ -191,15 +209,31 @@ export const updateUserAccountStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Administrators cannot suspend their own account.')
   }
 
+  const cleanReason =
+    accountStatus === 'suspended'
+      ? optionalString(reason, 'reason', { max: 300 }) || 'Suspended by administrator'
+      : ''
+
   const updateOp =
     accountStatus === 'suspended'
-      ? { $set: { accountStatus }, $inc: { tokenVersion: 1 } }
-      : { $set: { accountStatus } }
+      ? {
+          $set: { accountStatus, suspensionReason: cleanReason, trustedDevices: [] },
+          $inc: { tokenVersion: 1 },
+        }
+      : { $set: { accountStatus, suspensionReason: '' } }
 
   const user = await User.findByIdAndUpdate(id, updateOp, { returnDocument: 'after' })
   if (!user) {
     throw new ApiError(404, 'User not found.')
   }
+
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'user_status_updated',
+    targetType: 'user',
+    targetId: user._id,
+    summary: `Set ${user.email} status to "${accountStatus}"${cleanReason ? ` (${cleanReason})` : ''}`,
+  })
 
   res.status(200).json({
     success: true,
@@ -224,12 +258,20 @@ export const updateUserRole = asyncHandler(async (req, res) => {
 
   const user = await User.findByIdAndUpdate(
     id,
-    { $set: { role }, $inc: { tokenVersion: 1 } },
+    { $set: { role, trustedDevices: [] }, $inc: { tokenVersion: 1 } },
     { returnDocument: 'after' },
   )
   if (!user) {
     throw new ApiError(404, 'User not found.')
   }
+
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'user_role_updated',
+    targetType: 'user',
+    targetId: user._id,
+    summary: `Changed ${user.email} role to "${role}"`,
+  })
 
   res.status(200).json({
     success: true,
@@ -238,10 +280,116 @@ export const updateUserRole = asyncHandler(async (req, res) => {
   })
 })
 
+export const getUserDetails = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid user ID.')
+  }
+
+  const targetUser = await User.findById(id).select('+trustedDevices')
+  if (!targetUser) {
+    throw new ApiError(404, 'User not found.')
+  }
+
+  const [listingsCount, buyerOrdersCount, sellerOrdersCount, recentLogins] = await Promise.all([
+    Product.countDocuments({ sellerId: id }),
+    Order.countDocuments({ buyerId: id }),
+    Order.countDocuments({ sellerId: id }),
+    LoginActivity.find({ userId: id }).sort({ createdAt: -1 }).limit(10),
+  ])
+
+  const trustedDeviceCount = Array.isArray(targetUser.trustedDevices)
+    ? targetUser.trustedDevices.filter((d) => new Date(d.expiresAt).getTime() > Date.now()).length
+    : 0
+
+  res.status(200).json({
+    success: true,
+    data: {
+      user: targetUser.toJSON(),
+      stats: {
+        listingsCount,
+        buyerOrdersCount,
+        sellerOrdersCount,
+        trustedDeviceCount,
+      },
+      recentLogins,
+    },
+  })
+})
+
+export const revokeUserSessions = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid user ID.')
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $inc: { tokenVersion: 1 }, $set: { trustedDevices: [] } },
+    { returnDocument: 'after' },
+  )
+  if (!user) {
+    throw new ApiError(404, 'User not found.')
+  }
+
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'user_sessions_revoked',
+    targetType: 'user',
+    targetId: user._id,
+    summary: `Revoked active sessions & trusted devices for ${user.email}`,
+  })
+
+  res.status(200).json({
+    success: true,
+    message: `All active sessions and remembered devices revoked for ${user.fullName}.`,
+    data: { user },
+  })
+})
+
+export const verifyUserEmailByAdmin = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid user ID.')
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        isEmailVerified: true,
+        verifyTokenHash: '',
+        verifyTokenExpiresAt: null,
+      },
+    },
+    { returnDocument: 'after' },
+  )
+  if (!user) {
+    throw new ApiError(404, 'User not found.')
+  }
+
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'user_email_verified',
+    targetType: 'user',
+    targetId: user._id,
+    summary: `Manually marked email verified for ${user.email}`,
+  })
+
+  res.status(200).json({
+    success: true,
+    message: `Verified email for ${user.email}.`,
+    data: { user },
+  })
+})
+
 export const listListingsForModeration = asyncHandler(async (req, res) => {
   const filter = {}
   if (req.query.status && req.query.status !== 'all') {
     filter.status = String(req.query.status).trim().toLowerCase()
+  }
+  if (String(req.query.featured || '').trim().toLowerCase() === 'true') {
+    filter.isFeatured = true
   }
   if (req.query.q && String(req.query.q).trim()) {
     const regex = { $regex: escapeRegex(String(req.query.q).trim()), $options: 'i' }
@@ -254,7 +402,7 @@ export const listListingsForModeration = asyncHandler(async (req, res) => {
 
   const [products, total] = await Promise.all([
     Product.find(filter)
-      .sort({ updatedAt: -1 })
+      .sort({ isFeatured: -1, updatedAt: -1 })
       .skip(skip)
       .limit(limit)
       .populate('categoryId', 'name slug')
@@ -291,9 +439,10 @@ export const moderateListing = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Moderation status must be one of: active, flagged, removed.')
   }
 
+  const updateFields = status === 'active' ? { status } : { status, isFeatured: false, featuredAt: null }
   const product = await Product.findByIdAndUpdate(
     id,
-    { $set: { status } },
+    { $set: updateFields },
     { returnDocument: 'after' },
   )
 
@@ -301,10 +450,58 @@ export const moderateListing = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Product not found.')
   }
 
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'listing_moderated',
+    targetType: 'product',
+    targetId: product._id,
+    summary: `Set listing "${product.title}" status to "${status}"`,
+  })
+
   res.status(200).json({
     success: true,
     message: `Product listing moderation status set to "${status}".`,
     data: { product },
+  })
+})
+
+export const featureListing = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  const { isFeatured } = req.body || {}
+
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, 'Invalid product ID.')
+  }
+  if (typeof isFeatured !== 'boolean') {
+    throw new ApiError(400, 'isFeatured must be a boolean.')
+  }
+
+  const existing = await Product.findById(id)
+  if (!existing) {
+    throw new ApiError(404, 'Product not found.')
+  }
+  if (isFeatured && existing.status !== 'active') {
+    throw new ApiError(400, 'Only active product listings can be featured.')
+  }
+
+  existing.isFeatured = isFeatured
+  existing.featuredAt = isFeatured ? new Date() : null
+  await existing.save()
+
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'listing_featured',
+    targetType: 'product',
+    targetId: existing._id,
+    summary: `${isFeatured ? 'Featured' : 'Unfeatured'} listing "${existing.title}"`,
+  })
+
+  res.status(200).json({
+    success: true,
+    message: isFeatured
+      ? `"${existing.title}" is now featured.`
+      : `Removed "${existing.title}" from featured listings.`,
+    data: { product: existing },
   })
 })
 
@@ -449,7 +646,7 @@ export const resolveReport = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'Administrators cannot suspend their own account.')
     }
     await User.findByIdAndUpdate(report.targetId, {
-      $set: { accountStatus: 'suspended' },
+      $set: { accountStatus: 'suspended', trustedDevices: [] },
       $inc: { tokenVersion: 1 },
     })
   }
@@ -459,9 +656,182 @@ export const resolveReport = asyncHandler(async (req, res) => {
   report.resolutionNote = validResolutionNote
   await report.save()
 
+  await recordAdminAudit({
+    admin: req.user,
+    action: 'report_resolved',
+    targetType: 'report',
+    targetId: report._id,
+    summary: `Resolved ${report.targetType} report as "${status}" (action: ${action})`,
+  })
+
   res.status(200).json({
     success: true,
     message: `Report marked as "${status}".`,
     data: { report, appliedAction: action },
+  })
+})
+
+export const getSystemAudit = asyncHandler(async (_req, res) => {
+  const audit = await getSystemAuditSnapshot()
+  res.status(200).json({
+    success: true,
+    data: { audit },
+  })
+})
+
+export const exportSystemAudit = asyncHandler(async (req, res) => {
+  const format = String(req.query.format || 'json').trim().toLowerCase()
+  const audit = await getSystemAuditSnapshot()
+
+  if (format === 'csv') {
+    const csvEscape = (val) => `"${String(val ?? '').replaceAll('"', '""')}"`
+    const rows = [
+      ['Metric', 'Value'].map(csvEscape).join(','),
+      ['Captured At', audit.capturedAt].map(csvEscape).join(','),
+      ['Environment', audit.runtime.environment].map(csvEscape).join(','),
+      ['Uptime (s)', audit.runtime.uptimeSeconds].map(csvEscape).join(','),
+      ['Heap Used (MB)', audit.runtime.heapUsedMb].map(csvEscape).join(','),
+      ['Connected Sockets', audit.runtime.connectedSockets].map(csvEscape).join(','),
+      ['Database Status', audit.dependencies.database.status].map(csvEscape).join(','),
+      ['Database Ping (ms)', audit.dependencies.database.pingMs ?? 'N/A'].map(csvEscape).join(','),
+      ['AI Service Status', audit.dependencies.aiService.status].map(csvEscape).join(','),
+      ['AI Service Ping (ms)', audit.dependencies.aiService.pingMs ?? 'N/A'].map(csvEscape).join(','),
+      ['Avg Latency (ms)', audit.api.avgLatencyMs].map(csvEscape).join(','),
+      ['P95 Latency (ms)', audit.api.p95LatencyMs].map(csvEscape).join(','),
+      ['P99 Latency (ms)', audit.api.p99LatencyMs].map(csvEscape).join(','),
+      ['Requests Last Minute', audit.api.requestsLastMinute].map(csvEscape).join(','),
+      ['5xx Error Rate (%)', audit.api.errorRatePct].map(csvEscape).join(','),
+    ]
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', 'attachment; filename="sportx-system-audit.csv"')
+    return res.status(200).send(rows.join('\n'))
+  }
+
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Content-Disposition', 'attachment; filename="sportx-system-audit.json"')
+  return res.status(200).send(JSON.stringify(audit, null, 2))
+})
+
+export const getLoginLogs = asyncHandler(async (req, res) => {
+  const filter = {}
+  const status = String(req.query.status || 'all').trim().toLowerCase()
+  if (status !== 'all') {
+    if (!['success', 'failed', 'blocked'].includes(status)) {
+      throw new ApiError(400, 'status must be one of: all, success, failed, blocked.')
+    }
+    filter.status = status
+  }
+
+  const role = String(req.query.role || 'all').trim().toLowerCase()
+  if (role !== 'all' && ALLOWED_ROLES.has(role)) {
+    filter.role = role
+  }
+
+  const q = String(req.query.q || '').trim()
+  if (q) {
+    const regex = { $regex: escapeRegex(q), $options: 'i' }
+    filter.$or = [{ email: regex }, { fullName: regex }, { ip: regex }]
+  }
+
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 25))
+  const skip = (page - 1) * limit
+
+  const [logs, total] = await Promise.all([
+    LoginActivity.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    LoginActivity.countDocuments(filter),
+  ])
+
+  const totalPages = Math.ceil(total / limit) || 1
+
+  res.status(200).json({
+    success: true,
+    data: {
+      logs,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    },
+  })
+})
+
+export const getAdminAuditLogs = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 25))
+  const skip = (page - 1) * limit
+
+  const [logs, total] = await Promise.all([
+    AdminAuditLog.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    AdminAuditLog.countDocuments({}),
+  ])
+
+  const totalPages = Math.ceil(total / limit) || 1
+
+  res.status(200).json({
+    success: true,
+    data: {
+      logs,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    },
+  })
+})
+
+export const listOrdersForAdmin = asyncHandler(async (req, res) => {
+  const filter = {}
+  const status = String(req.query.status || 'all').trim().toLowerCase()
+  if (status !== 'all') {
+    if (!ORDER_STATUSES.includes(status)) {
+      throw new ApiError(400, `Invalid order status filter: ${status}`)
+    }
+    filter.orderStatus = status
+  }
+
+  const q = String(req.query.q || '').trim()
+  if (q) {
+    const regex = { $regex: escapeRegex(q), $options: 'i' }
+    filter.$or = [{ orderNumber: regex }, { 'productSnapshot.title': regex }]
+  }
+
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20))
+  const skip = (page - 1) * limit
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('buyerId', 'fullName email')
+      .populate('sellerId', 'fullName email'),
+    Order.countDocuments(filter),
+  ])
+
+  const totalPages = Math.ceil(total / limit) || 1
+
+  res.status(200).json({
+    success: true,
+    data: {
+      orders,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    },
   })
 })

@@ -1,11 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
+import {
+  categoriesApi,
+  messagesApi,
+  notificationsApi,
+  usersApi,
+  wishlistApi,
+} from './api/index.js'
 import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
 import AppShell from './components/AppShell'
 import { PageLoader } from './components/Skeletons'
 import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
 import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
+import { connectUserSocket, disconnectUserSocket } from './utils/socket'
 
 // Secondary routes are code-split so the initial bundle stays focused on the
 // marketplace, shared shell, and core purchase flow.
@@ -47,6 +54,10 @@ export default function App() {
   const [wishlistIds, setWishlistIds] = useState([])
   const [wishlistTotal, setWishlistTotal] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState([])
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+  const [liveOrderTick, setLiveOrderTick] = useState(0)
+  const [liveMessageTick, setLiveMessageTick] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [recentProducts, setRecentProducts] = useState(readRecentProducts)
   const [activeConversationId, setActiveConversationId] = useState('')
@@ -100,9 +111,10 @@ export default function App() {
 
   const loadUserBadges = useCallback(async () => {
     try {
-      const [wishRes, convoRes] = await Promise.all([
+      const [wishRes, convoRes, notifRes] = await Promise.all([
         wishlistApi.list({ limit: 50 }),
         messagesApi.listConversations({ limit: 50 }),
+        notificationsApi.list({ limit: 25 }).catch(() => null),
       ])
       const ids = (wishRes?.data?.items || [])
         .map((entry) => entry.product?._id)
@@ -115,17 +127,25 @@ export default function App() {
         0,
       )
       setUnreadCount(unread)
+
+      if (notifRes?.data) {
+        setNotifications(notifRes.data.notifications || [])
+        setUnreadNotificationCount(notifRes.data.unreadCount || 0)
+      }
     } catch {
       // Ignore transient badge errors
     }
   }, [])
 
   const signOut = useCallback(() => {
+    disconnectUserSocket()
     setAuthToken('')
     setUser(null)
     setWishlistIds([])
     setWishlistTotal(0)
     setUnreadCount(0)
+    setNotifications([])
+    setUnreadNotificationCount(0)
     setActiveConversationId('')
     if (route !== '/') {
       window.location.hash = '#/'
@@ -140,12 +160,84 @@ export default function App() {
   // Register global 401 handler to clear stale tokens
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      disconnectUserSocket()
       setUser(null)
       setWishlistIds([])
       setWishlistTotal(0)
       setUnreadCount(0)
+      setNotifications([])
+      setUnreadNotificationCount(0)
       setToast('Your session expired. Please sign in again.')
     })
+  }, [])
+
+  // Connect real-time Socket.IO stream for live order & message notifications
+  useEffect(() => {
+    if (!user) {
+      disconnectUserSocket()
+      return undefined
+    }
+
+    const token = getAuthToken()
+    const socket = connectUserSocket(token)
+    if (!socket) return undefined
+
+    const onNotification = (payload) => {
+      if (!payload) return
+      setNotifications((prev) => [payload, ...prev.slice(0, 29)])
+      setUnreadNotificationCount((prev) => prev + 1)
+      if (payload.title || payload.message) {
+        setToast(payload.title ? `${payload.title}: ${payload.message || ''}`.trim() : payload.message)
+      }
+    }
+
+    const onOrderLive = () => {
+      setLiveOrderTick((tick) => tick + 1)
+      setCatalogRefreshKey((key) => key + 1)
+    }
+
+    const onMessageLive = () => {
+      setLiveMessageTick((tick) => tick + 1)
+      setUnreadCount((count) => count + 1)
+    }
+
+    socket.on('notification:new', onNotification)
+    socket.on('order:created', onOrderLive)
+    socket.on('order:status_updated', onOrderLive)
+    socket.on('message:new', onMessageLive)
+
+    return () => {
+      socket.off('notification:new', onNotification)
+      socket.off('order:created', onOrderLive)
+      socket.off('order:status_updated', onOrderLive)
+      socket.off('message:new', onMessageLive)
+    }
+  }, [user])
+
+  const handleMarkNotificationRead = useCallback(async (notificationId) => {
+    if (!notificationId) return
+    setNotifications((prev) =>
+      prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n)),
+    )
+    setUnreadNotificationCount((prev) => Math.max(0, prev - 1))
+    try {
+      const res = await notificationsApi.markRead(notificationId)
+      if (typeof res?.data?.unreadCount === 'number') {
+        setUnreadNotificationCount(res.data.unreadCount)
+      }
+    } catch {
+      // Ignore network error on read acknowledgement
+    }
+  }, [])
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
+    setUnreadNotificationCount(0)
+    try {
+      await notificationsApi.markAllRead()
+    } catch {
+      // Ignore network error on read acknowledgement
+    }
   }, [])
 
   // Keep navigation badges (unread messages, wishlist) fresh while signed in.
@@ -430,13 +522,14 @@ export default function App() {
       />
     )
   } else if (route === '/orders') {
-    page = <OrdersPage user={user} onRequireAuth={requireSignIn} />
+    page = <OrdersPage user={user} liveRefreshKey={liveOrderTick} onRequireAuth={requireSignIn} />
   } else if (orderId) {
     page = (
       <OrderDetailPage
         key={orderId}
         user={user}
         orderId={orderId}
+        liveRefreshKey={liveOrderTick}
         onRequireAuth={requireSignIn}
       />
     )
@@ -457,6 +550,7 @@ export default function App() {
       <MessagesPage
         user={user}
         initialConversationId={activeConversationId}
+        liveRefreshKey={liveMessageTick}
         onRequireAuth={requireSignIn}
         onUnreadChange={setUnreadCount}
       />
@@ -493,6 +587,10 @@ export default function App() {
       page={navRoute}
       wishlistCount={Math.max(wishlistTotal, wishlistIds.length)}
       unreadCount={unreadCount}
+      notifications={notifications}
+      unreadNotificationCount={unreadNotificationCount}
+      onMarkNotificationRead={handleMarkNotificationRead}
+      onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
       user={user}
       onSignIn={requireSignIn}
       onSignOut={signOut}

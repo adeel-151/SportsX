@@ -110,10 +110,12 @@ export function getStatusBadgeClasses(status) {
     case 'completed':
     case 'confirmed':
     case 'resolved':
+    case 'success':
       return 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover'
     case 'pending':
     case 'open':
     case 'flagged':
+    case 'blocked':
       return 'border-amber-300 bg-amber-50 text-amber-800'
     case 'reserved':
     case 'reviewed':
@@ -122,6 +124,7 @@ export function getStatusBadgeClasses(status) {
     case 'removed':
     case 'suspended':
     case 'dismissed':
+    case 'failed':
       return 'border-red-200 bg-red-50 text-sx-danger'
     default:
       return 'border-sx-border bg-sx-soft text-sx-muted'
@@ -193,6 +196,8 @@ export function mapProductForUi(product) {
     status: getStatusLabel(product.status || 'active'),
     viewsCount: product.viewsCount || 0,
     wishlistCount: product.wishlistCount || 0,
+    isFeatured: Boolean(product.isFeatured),
+    featuredAt: product.featuredAt || null,
     createdAt: product.createdAt,
   }
 }

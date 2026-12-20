@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
 import { Conversation, Message, Product, UserInteraction } from '../models/index.js'
+import { createAndPushNotification } from '../services/activity.service.js'
+import { emitToUser } from '../services/socket.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 
@@ -219,6 +221,21 @@ export const sendMessage = asyncHandler(async (req, res) => {
     eventType: 'message',
     weight: 4,
   }).catch(() => {})
+
+  emitToUser(receiverId, 'message:new', {
+    conversationId: conversation._id.toString(),
+    message: message.toJSON ? message.toJSON() : message,
+    senderName: req.user.fullName || 'Member',
+  })
+
+  await createAndPushNotification({
+    userId: receiverId,
+    type: 'message_new',
+    title: `New message from ${req.user.fullName || 'SportX member'}`,
+    message: trimmedText.slice(0, 140),
+    conversationId: conversation._id,
+    linkHash: '#/messages',
+  })
 
   res.status(201).json({
     success: true,

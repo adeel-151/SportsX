@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader'
 import { TableSkeleton } from '../components/Skeletons'
 import { formatDate, formatPrice, getStatusBadgeClasses, getStatusLabel } from '../utils/formatters'
 
-export default function OrdersPage({ user, onRequireAuth }) {
+export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) {
   const [roleTab, setRoleTab] = useState('all') // 'all' | 'buyer' | 'seller'
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
@@ -36,7 +36,7 @@ export default function OrdersPage({ user, onRequireAuth }) {
     return () => {
       cancelled = true
     }
-  }, [loadOrders])
+  }, [loadOrders, liveRefreshKey])
 
   if (!user) {
     return (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getInitials } from '../utils/formatters'
+import { formatDate, formatTime, getInitials } from '../utils/formatters'
 import Icon from './Icon'
 
 const COPYRIGHT_YEAR = new Date().getFullYear()
@@ -27,14 +27,20 @@ export default function AppShell({
   page,
   wishlistCount,
   unreadCount,
+  notifications = [],
+  unreadNotificationCount = 0,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
   user,
   onSignIn,
   onSignOut,
 }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const profileMenuRef = useRef(null)
+  const notifMenuRef = useRef(null)
   const mobileToggleRef = useRef(null)
 
   const isSignedIn = Boolean(user)
@@ -57,6 +63,7 @@ export default function AppShell({
 
   const closeMenus = useCallback(() => {
     setProfileMenuOpen(false)
+    setNotifOpen(false)
     setMobileMenuOpen(false)
   }, [])
 
@@ -94,6 +101,24 @@ export default function AppShell({
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [profileMenuOpen])
+
+  useEffect(() => {
+    if (!notifOpen) return undefined
+    const closeOnOutsideClick = (event) => {
+      if (notifMenuRef.current && !notifMenuRef.current.contains(event.target)) {
+        setNotifOpen(false)
+      }
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setNotifOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [notifOpen])
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined
@@ -233,6 +258,102 @@ export default function AppShell({
                 </span>
               )}
             </a>
+
+            {isSignedIn && (
+              <div className="relative" ref={notifMenuRef}>
+                <button
+                  type="button"
+                  className="relative inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  aria-haspopup="menu"
+                  aria-expanded={notifOpen}
+                  aria-label={
+                    unreadNotificationCount > 0
+                      ? `Notifications (${unreadNotificationCount} unread)`
+                      : 'Notifications'
+                  }
+                  title="Live Notifications"
+                  onClick={() => {
+                    setProfileMenuOpen(false)
+                    setNotifOpen((open) => !open)
+                  }}
+                >
+                  <Icon name="bell" size={18} />
+                  {unreadNotificationCount > 0 && (
+                    <span
+                      className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-danger px-1 text-[10px] font-bold text-white"
+                      aria-hidden="true"
+                    >
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div
+                    className="absolute right-0 top-12 z-50 w-80 max-w-[92vw] border border-sx-border bg-white shadow-xl"
+                    role="dialog"
+                    aria-label="Live notifications"
+                  >
+                    <div className="flex items-center justify-between border-b border-sx-border px-4 py-3">
+                      <strong className="font-display text-xs font-extrabold uppercase tracking-wider text-sx-ink">
+                        Live Notifications
+                      </strong>
+                      {unreadNotificationCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onMarkAllNotificationsRead?.()}
+                          className="text-[11px] font-bold text-sx-primary hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-80 divide-y divide-sx-border overflow-y-auto">
+                      {notifications.length ? (
+                        notifications.map((item) => (
+                          <a
+                            key={item._id || `${item.title}-${item.createdAt}`}
+                            href={item.linkHash || '#/orders'}
+                            onClick={() => {
+                              setNotifOpen(false)
+                              if (!item.isRead && item._id) {
+                                onMarkNotificationRead?.(item._id)
+                              }
+                            }}
+                            className={`block px-4 py-3 transition-colors hover:bg-sx-canvas ${
+                              item.isRead ? 'bg-white' : 'bg-sx-primary-soft/45'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <strong className="text-xs font-bold text-sx-ink">
+                                {item.title}
+                              </strong>
+                              {!item.isRead && (
+                                <span
+                                  className="mt-1 h-2 w-2 shrink-0 rounded-full bg-sx-primary"
+                                  aria-label="Unread"
+                                />
+                              )}
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-sx-muted">
+                              {item.message}
+                            </p>
+                            <small className="mt-1 block text-[10px] text-sx-subtle">
+                              {formatDate(item.createdAt)} {formatTime(item.createdAt)}
+                            </small>
+                          </a>
+                        ))
+                      ) : (
+                        <div className="px-4 py-8 text-center text-xs text-sx-muted">
+                          No live notifications yet. Order and message updates appear here automatically.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {isSignedIn ? (
               <div className="relative hidden md:block" ref={profileMenuRef}>

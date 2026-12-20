@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { User } from '../models/index.js'
+import { extractClientIp, recordLoginActivity } from '../services/activity.service.js'
 import { sendAuthEmail } from '../services/email.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -254,15 +255,39 @@ export const login = asyncHandler(async (req, res) => {
 
   if (!user) {
     await bcrypt.compare(password.slice(0, 128), DUMMY_PASSWORD_HASH)
+    await recordLoginActivity({
+      req,
+      email: normalizedEmail,
+      eventType: 'failed_password',
+      status: 'failed',
+      method: 'password',
+      reason: 'Unknown email address',
+    })
     throw new ApiError(401, 'Invalid email or password.')
   }
 
   const isPasswordValid = await user.comparePassword(password.slice(0, 128))
   if (!isPasswordValid) {
+    await recordLoginActivity({
+      req,
+      user,
+      eventType: 'failed_password',
+      status: 'failed',
+      method: 'password',
+      reason: 'Incorrect password',
+    })
     throw new ApiError(401, 'Invalid email or password.')
   }
 
   if (user.accountStatus !== 'active') {
+    await recordLoginActivity({
+      req,
+      user,
+      eventType: 'blocked_suspended',
+      status: 'blocked',
+      method: 'password',
+      reason: `Account status: ${user.accountStatus}`,
+    })
     throw new ApiError(403, `Account is currently ${user.accountStatus}. Contact support.`)
   }
 
@@ -278,6 +303,14 @@ export const login = asyncHandler(async (req, res) => {
         purpose: 'register',
       })
     }
+    await recordLoginActivity({
+      req,
+      user,
+      eventType: 'blocked_unverified',
+      status: 'blocked',
+      method: 'password',
+      reason: 'Email not verified',
+    })
     throw new ApiError(
       403,
       'Your email is not verified yet. Check your inbox for your activation link.',
@@ -289,9 +322,16 @@ export const login = asyncHandler(async (req, res) => {
   const cleanDeviceToken = typeof trustedDeviceToken === 'string' ? trustedDeviceToken.trim() : ''
   const { valid: isTrustedDevice, prunedChanged } = hasValidTrustedDevice(user, cleanDeviceToken)
   if (isTrustedDevice) {
-    if (prunedChanged) {
-      await user.save()
-    }
+    user.lastLoginAt = new Date()
+    user.lastLoginIp = extractClientIp(req)
+    await user.save()
+    await recordLoginActivity({
+      req,
+      user,
+      eventType: 'trusted_device_login',
+      status: 'success',
+      method: 'trusted_device',
+    })
     const authToken = signAccessToken(user, { rememberMe: wantsRemember })
     return res.status(200).json({
       success: true,
@@ -317,6 +357,14 @@ export const login = asyncHandler(async (req, res) => {
     fullName: user.fullName,
     otp,
     purpose: 'login',
+  })
+
+  await recordLoginActivity({
+    req,
+    user,
+    eventType: 'otp_requested',
+    status: 'success',
+    method: 'otp',
   })
 
   res.status(200).json({
@@ -380,6 +428,14 @@ export const verifyOtp = asyncHandler(async (req, res) => {
         throw new ApiError(429, 'Too many invalid OTP attempts. Request a fresh verification code.')
       }
       await user.save()
+      await recordLoginActivity({
+        req,
+        user,
+        eventType: 'failed_otp',
+        status: 'failed',
+        method: 'otp',
+        reason: `Incorrect OTP (${attemptsLeft} left)`,
+      })
       throw new ApiError(
         401,
         `Incorrect verification code (${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left).`,
@@ -392,9 +448,19 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   }
 
   user.isEmailVerified = true
+  user.lastLoginAt = new Date()
+  user.lastLoginIp = extractClientIp(req)
   clearVerificationFields(user)
   const trustedDeviceToken = shouldRememberDevice ? issueTrustedDeviceToken(user) : ''
   await user.save()
+
+  await recordLoginActivity({
+    req,
+    user,
+    eventType: verifyToken ? 'activation_success' : 'login_success',
+    status: 'success',
+    method: verifyToken ? 'activation_link' : 'otp',
+  })
 
   const authToken = signAccessToken(user, { rememberMe: shouldRememberDevice })
   res.status(200).json({
@@ -590,6 +656,14 @@ export const resetPassword = asyncHandler(async (req, res) => {
   clearVerificationFields(user)
   await user.save()
 
+  await recordLoginActivity({
+    req,
+    user,
+    eventType: 'password_reset',
+    status: 'success',
+    method: resetToken ? 'activation_link' : 'otp',
+  })
+
   return res.status(200).json({
     success: true,
     message: 'Password reset successfully. Sign in with your new password.',
@@ -600,6 +674,14 @@ export const logoutAll = asyncHandler(async (req, res) => {
   await User.findByIdAndUpdate(req.user._id, {
     $inc: { tokenVersion: 1 },
     $set: { trustedDevices: [] },
+  })
+
+  await recordLoginActivity({
+    req,
+    user: req.user,
+    eventType: 'logout_all',
+    status: 'success',
+    method: 'system',
   })
 
   res.status(200).json({

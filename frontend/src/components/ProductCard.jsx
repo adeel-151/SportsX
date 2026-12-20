@@ -50,6 +50,13 @@ export default function ProductCard({
           {product.condition}
         </span>
 
+        {product.isFeatured && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 border border-sx-ink/20 bg-sx-accent px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-sx-ink sm:bottom-3 sm:left-3 sm:text-[10px]">
+            <Icon name="star" size={11} className="fill-sx-ink" />
+            <span>Featured</span>
+          </span>
+        )}
+
         <span className="absolute right-2 top-2 inline-flex items-center border border-white/70 bg-sx-ink/85 px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white sm:right-3 sm:top-3 sm:px-2.5 sm:text-[10px]">
           {availabilityLabel}
         </span>

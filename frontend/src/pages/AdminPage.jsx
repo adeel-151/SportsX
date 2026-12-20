@@ -1,6 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { adminApi, categoriesApi } from '../api'
 import EmptyState from '../components/EmptyState'
+import {
+  AdminLoginLogsPanel,
+  AdminOrdersPanel,
+  AdminSystemAuditPanel,
+  AdminUserDetailsModal,
+} from '../components/AdminOperationsPanels'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
 import { AnalyticsSkeleton, StatGridSkeleton, TableSkeleton } from '../components/Skeletons'
@@ -12,7 +18,16 @@ import {
 } from '../utils/formatters'
 
 const AdminAnalytics = lazy(() => import('../components/AdminAnalytics'))
-const TABS = ['Overview', 'Listings', 'Users', 'Reports', 'Categories']
+const TABS = [
+  'Overview',
+  'System Audit',
+  'Listings',
+  'Users',
+  'Orders',
+  'Login Logs',
+  'Reports',
+  'Categories',
+]
 const REPORT_PAGE_SIZE = 10
 const REPORT_REASON_LABELS = {
   counterfeit: 'Counterfeit / fake item',
@@ -47,6 +62,9 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
   const [resolutionNote, setResolutionNote] = useState('')
   const [categories, setCategories] = useState([])
   const [categoryName, setCategoryName] = useState('')
+  const [listingSearch, setListingSearch] = useState('')
+  const [userSearch, setUserSearch] = useState('')
+  const [selectedUserId, setSelectedUserId] = useState('')
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState({ type: '', text: '' })
 
@@ -181,6 +199,23 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       setAnalyticsRefreshKey((key) => key + 1)
     } catch (err) {
       setNotice({ type: 'error', text: err.message || 'Moderation failed.' })
+    }
+  }
+
+  const handleToggleFeatureListing = async (item) => {
+    setNotice({ type: '', text: '' })
+    const nextFeatured = !item.isFeatured
+    try {
+      await adminApi.featureListing(item._id, nextFeatured)
+      setNotice({
+        type: 'success',
+        text: nextFeatured
+          ? `"${item.title}" featured on marketplace.`
+          : `Removed "${item.title}" from featured listings.`,
+      })
+      await loadAll()
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Could not update featured status.' })
     }
   }
 
@@ -394,15 +429,43 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
             </div>
           ) : (
             <>
-              {activeTab === 'Listings' && (
+              {activeTab === 'System Audit' && <AdminSystemAuditPanel />}
+
+              {activeTab === 'Login Logs' && <AdminLoginLogsPanel />}
+
+              {activeTab === 'Orders' && <AdminOrdersPanel />}
+
+              {activeTab === 'Listings' && (() => {
+                const needle = listingSearch.trim().toLowerCase()
+                const filteredListings = needle
+                  ? listings.filter(
+                      (item) =>
+                        item.title?.toLowerCase().includes(needle) ||
+                        item.brand?.toLowerCase().includes(needle) ||
+                        item.sellerId?.fullName?.toLowerCase().includes(needle),
+                    )
+                  : listings
+
+                return (
                 <>
-                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
-                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
-                      Product listings
-                    </h2>
-                    <p className="mt-1 text-xs text-sx-muted">{listings.length} total listings</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
+                    <div>
+                      <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                        Product listings
+                      </h2>
+                      <p className="mt-1 text-xs text-sx-muted">
+                        {filteredListings.length} listings shown · {listings.filter((i) => i.isFeatured).length} featured
+                      </p>
+                    </div>
+                    <input
+                      type="search"
+                      value={listingSearch}
+                      onChange={(e) => setListingSearch(e.target.value)}
+                      placeholder="Filter listings by title, brand, seller…"
+                      className="w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+                    />
                   </div>
-                  {listings.length ? (
+                  {filteredListings.length ? (
                     <div className="w-full overflow-x-auto">
                       <table className="w-full border-collapse text-left whitespace-nowrap">
                         <thead>
@@ -411,11 +474,12 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                             <th className="px-5 py-3.5">Seller</th>
                             <th className="px-5 py-3.5">Price</th>
                             <th className="px-5 py-3.5">Status</th>
+                            <th className="px-5 py-3.5">Featured</th>
                             <th className="px-5 py-3.5">Moderation</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
-                          {listings.map((item) => (
+                          {filteredListings.map((item) => (
                             <tr key={item._id} className="hover:bg-sx-canvas/60">
                               <td className="px-5 py-4">
                                 <strong className="text-sm font-bold text-sx-ink">{item.title}</strong>
@@ -435,6 +499,23 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                 >
                                   {getStatusLabel(item.status)}
                                 </span>
+                              </td>
+                              <td className="px-5 py-4">
+                                {item.status === 'active' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleFeatureListing(item)}
+                                    className={`border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                                      item.isFeatured
+                                        ? 'border-sx-ink bg-sx-accent text-sx-ink hover:bg-sx-accent-hover'
+                                        : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
+                                    }`}
+                                  >
+                                    {item.isFeatured ? '★ Featured' : '☆ Feature'}
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-sx-subtle">—</span>
+                                )}
                               </td>
                               <td className="px-5 py-4">
                                 <div className="flex items-center gap-1.5">
@@ -476,36 +557,65 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                     <div className="p-10 text-center text-sm text-sx-muted">No listings found.</div>
                   )}
                 </>
-              )}
+                )
+              })()}
 
-              {activeTab === 'Users' && (
+              {activeTab === 'Users' && (() => {
+                const needle = userSearch.trim().toLowerCase()
+                const filteredUsers = needle
+                  ? users.filter(
+                      (u) =>
+                        u.fullName?.toLowerCase().includes(needle) ||
+                        u.email?.toLowerCase().includes(needle) ||
+                        u.role?.toLowerCase().includes(needle),
+                    )
+                  : users
+
+                return (
                 <>
-                  <div className="border-b border-sx-border px-5 py-4 md:px-6">
-                    <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
-                      User accounts
-                    </h2>
-                    <p className="mt-1 text-xs text-sx-muted">
-                      {users.length} registered accounts
-                    </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
+                    <div>
+                      <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+                        User accounts
+                      </h2>
+                      <p className="mt-1 text-xs text-sx-muted">
+                        {filteredUsers.length} registered accounts
+                      </p>
+                    </div>
+                    <input
+                      type="search"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Filter users by name, email, role…"
+                      className="w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+                    />
                   </div>
                   <div className="w-full overflow-x-auto">
                     <table className="w-full border-collapse text-left whitespace-nowrap">
                       <thead>
                         <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                           <th className="px-5 py-3.5">Name</th>
-                          <th className="px-5 py-3.5">Email</th>
+                          <th className="px-5 py-3.5">Email &amp; Last Login</th>
                           <th className="px-5 py-3.5">Role</th>
                           <th className="px-5 py-3.5">Status</th>
                           <th className="px-5 py-3.5">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
-                        {users.map((u) => (
+                        {filteredUsers.map((u) => (
                           <tr key={u._id} className="hover:bg-sx-canvas/60">
                             <td className="px-5 py-4">
                               <strong className="text-sm font-bold text-sx-ink">{u.fullName}</strong>
+                              <small className="block text-[11px] text-sx-subtle">
+                                {u.isEmailVerified === false ? 'Unverified email' : 'Verified'}
+                              </small>
                             </td>
-                            <td className="px-5 py-4 text-sx-ink">{u.email}</td>
+                            <td className="px-5 py-4 text-sx-ink">
+                              <span>{u.email}</span>
+                              <small className="block text-[11px] text-sx-subtle">
+                                {u.lastLoginAt ? `Last login: ${formatDate(u.lastLoginAt)}` : 'No recent login'}
+                              </small>
+                            </td>
                             <td className="px-5 py-4">
                               {String(u._id) !== String(user._id) ? (
                                 <select
@@ -530,21 +640,30 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                               </span>
                             </td>
                             <td className="px-5 py-4">
-                              {String(u._id) !== String(user._id) ? (
+                              <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                                    u.accountStatus === 'suspended'
-                                      ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
-                                      : 'border-red-200 bg-red-50 text-sx-danger hover:bg-sx-danger hover:text-white'
-                                  }`}
-                                  onClick={() => handleToggleUserStatus(u)}
+                                  className="border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                  onClick={() => setSelectedUserId(u._id)}
                                 >
-                                  {u.accountStatus === 'suspended' ? 'Activate' : 'Suspend'}
+                                  Inspect
                                 </button>
-                              ) : (
-                                <small className="text-sx-subtle">Current admin</small>
-                              )}
+                                {String(u._id) !== String(user._id) ? (
+                                  <button
+                                    type="button"
+                                    className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                                      u.accountStatus === 'suspended'
+                                        ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
+                                        : 'border-red-200 bg-red-50 text-sx-danger hover:bg-sx-danger hover:text-white'
+                                    }`}
+                                    onClick={() => handleToggleUserStatus(u)}
+                                  >
+                                    {u.accountStatus === 'suspended' ? 'Activate' : 'Suspend'}
+                                  </button>
+                                ) : (
+                                  <small className="text-sx-subtle">Current admin</small>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -552,7 +671,8 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                     </table>
                   </div>
                 </>
-              )}
+                )
+              })()}
 
               {activeTab === 'Reports' && (
                 <>
@@ -1050,6 +1170,13 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           )}
         </section>
       )}
+
+      <AdminUserDetailsModal
+        userId={selectedUserId}
+        currentAdminId={user._id}
+        onClose={() => setSelectedUserId('')}
+        onUserChanged={loadAll}
+      />
     </PageFrame>
   )
 }

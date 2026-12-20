@@ -18,7 +18,7 @@ function getPaymentLabel(method) {
   return method === 'cod' ? 'Cash on delivery' : 'Cash at meetup'
 }
 
-export default function OrderDetailPage({ user, orderId, onRequireAuth }) {
+export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onRequireAuth }) {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
@@ -57,7 +57,7 @@ export default function OrderDetailPage({ user, orderId, onRequireAuth }) {
     return () => {
       cancelled = true
     }
-  }, [loadOrder])
+  }, [loadOrder, liveRefreshKey])
 
   if (!user) {
     return (

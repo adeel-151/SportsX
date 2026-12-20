@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader'
 import { TableSkeleton } from '../components/Skeletons'
 import {
   formatDate,
+  formatTime,
   getInitials,
   getStatusBadgeClasses,
   getStatusLabel,
@@ -40,6 +41,8 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
   const [reports, setReports] = useState([])
   const [reportsLoading, setReportsLoading] = useState(false)
   const [reportsError, setReportsError] = useState('')
+  const [loginHistory, setLoginHistory] = useState([])
+  const [loginHistoryLoading, setLoginHistoryLoading] = useState(false)
 
   const loadReports = useCallback(async () => {
     if (!user) return
@@ -55,15 +58,31 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
     }
   }, [user])
 
+  const loadLoginHistory = useCallback(async () => {
+    if (!user) return
+    setLoginHistoryLoading(true)
+    try {
+      const res = await usersApi.getLoginHistory()
+      setLoginHistory(res?.data?.logs || [])
+    } catch {
+      setLoginHistory([])
+    } finally {
+      setLoginHistoryLoading(false)
+    }
+  }, [user])
+
   useEffect(() => {
     let cancelled = false
     Promise.resolve().then(() => {
-      if (!cancelled) loadReports()
+      if (!cancelled) {
+        loadReports()
+        loadLoginHistory()
+      }
     })
     return () => {
       cancelled = true
     }
-  }, [loadReports])
+  }, [loadReports, loadLoginHistory])
 
   if (!user) {
     return (
@@ -463,6 +482,73 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           <div className="px-6 py-10 text-center text-xs leading-6 text-sx-muted">
             You have not submitted any reports. Use &ldquo;Report this listing&rdquo; in a
             product&apos;s details to flag a concern for moderation.
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 overflow-hidden border border-sx-border bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sx-border px-5 py-4 md:px-6">
+          <div>
+            <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
+              Recent login &amp; security activity
+            </h2>
+            <p className="mt-1 text-xs text-sx-muted">
+              Latest sign-ins, remembered-device sessions, and security actions on your account.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            onClick={loadLoginHistory}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {loginHistoryLoading ? (
+          <div className="p-5">
+            <TableSkeleton rows={3} cols={4} label="Loading your login history" />
+          </div>
+        ) : loginHistory.length ? (
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left whitespace-nowrap">
+              <thead>
+                <tr className="border-b border-sx-border bg-sx-canvas text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  <th className="px-5 py-3.5">Event</th>
+                  <th className="px-5 py-3.5">Device / IP</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">When</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sx-border text-xs text-sx-muted">
+                {loginHistory.map((item) => (
+                  <tr key={item._id || `${item.createdAt}-${item.eventType}`} className="hover:bg-sx-canvas/60">
+                    <td className="px-5 py-3.5">
+                      <strong className="font-bold text-sx-ink">{item.eventType.replaceAll('_', ' ')}</strong>
+                      <small className="block text-[11px] text-sx-subtle">Method: {item.method}</small>
+                    </td>
+                    <td className="px-5 py-3.5 text-sx-ink">
+                      {item.deviceSummary || 'Browser'}
+                      <small className="block font-mono text-[11px] text-sx-subtle">{item.ip || '—'}</small>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-bold uppercase ${getStatusBadgeClasses(item.status)}`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-sx-ink">
+                      {formatDate(item.createdAt)} {formatTime(item.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="px-6 py-8 text-center text-xs text-sx-muted">
+            No login activity recorded yet.
           </div>
         )}
       </section>

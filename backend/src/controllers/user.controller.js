@@ -1,4 +1,4 @@
-import { User } from '../models/index.js'
+import { LoginActivity, User } from '../models/index.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import {
@@ -89,5 +89,16 @@ export const getPublicUserProfile = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: { user },
+  })
+})
+
+export const getMyLoginHistory = asyncHandler(async (req, res) => {
+  const logs = await LoginActivity.find({ userId: req.user._id })
+    .sort({ createdAt: -1 })
+    .limit(15)
+
+  res.status(200).json({
+    success: true,
+    data: { logs },
   })
 })

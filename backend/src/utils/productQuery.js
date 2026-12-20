@@ -98,6 +98,11 @@ export function buildProductBrowseQuery(queryParams = {}) {
     }
   }
 
+  // Filter by featured status
+  if (String(queryParams.featured || '').trim().toLowerCase() === 'true') {
+    filter.isFeatured = true
+  }
+
   // Filter by sellerId
   if (queryParams.sellerId) {
     const rawSeller = String(queryParams.sellerId).trim()
@@ -119,6 +124,9 @@ export function buildProductBrowseQuery(queryParams = {}) {
       break
     case 'popular':
       sort = { viewsCount: -1, wishlistCount: -1, createdAt: -1 }
+      break
+    case 'featured':
+      sort = { isFeatured: -1, featuredAt: -1, createdAt: -1 }
       break
     case 'relevance':
       sort = searchText ? { score: { $meta: 'textScore' }, createdAt: -1 } : { createdAt: -1 }

@@ -17,7 +17,13 @@ const QUICK_REPLIES = [
 // inbox stays live by polling the documented conversation endpoints.
 const CONVERSATION_POLL_INTERVAL_MS = 15000
 
-export default function MessagesPage({ user, initialConversationId, onRequireAuth, onUnreadChange }) {
+export default function MessagesPage({
+  user,
+  initialConversationId,
+  liveRefreshKey = 0,
+  onRequireAuth,
+  onUnreadChange,
+}) {
   const [conversations, setConversations] = useState([])
   const conversationsRef = useRef([])
   const [activeId, setActiveId] = useState(initialConversationId || '')
@@ -68,7 +74,7 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
     return () => {
       cancelled = true
     }
-  }, [loadConversations])
+  }, [loadConversations, liveRefreshKey])
 
   const loadMessages = useCallback(async (conversationId) => {
     if (!conversationId || !user) return
@@ -102,7 +108,7 @@ export default function MessagesPage({ user, initialConversationId, onRequireAut
     return () => {
       cancelled = true
     }
-  }, [activeId, loadMessages])
+  }, [activeId, loadMessages, liveRefreshKey])
 
   // Keep the newest message in view whenever a thread loads or receives messages.
   useEffect(() => {

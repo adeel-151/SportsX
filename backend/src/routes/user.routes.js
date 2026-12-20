@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  getMyLoginHistory,
   getMyProfile,
   getPublicUserProfile,
   updateMyProfile,
@@ -10,6 +11,7 @@ const router = Router()
 
 router.get('/me', requireAuth, getMyProfile)
 router.put('/me', requireAuth, updateMyProfile)
+router.get('/me/login-history', requireAuth, getMyLoginHistory)
 router.get('/:id', getPublicUserProfile)
 
 export default router
