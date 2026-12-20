@@ -92,6 +92,31 @@ const userSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
+    resetOtpHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    resetTokenHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    resetExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    resetAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    resetResendAfter: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     location: {
       type: locationSchema,
       default: () => ({}),

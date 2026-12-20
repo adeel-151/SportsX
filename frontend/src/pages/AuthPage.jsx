@@ -17,7 +17,25 @@ const DISPOSABLE_DOMAINS = new Set([
   'throwawaymail.com',
 ])
 
-function validateFormFields(values, isSignUp) {
+function validatePasswordRules(password, confirmPassword) {
+  const errors = {}
+  if (!password || password.trim().length < 8) {
+    errors.password = 'Password must be at least 8 non-whitespace characters.'
+  } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    errors.password = 'Password must include at least one letter and one number.'
+  } else if (password.length > 128) {
+    errors.password = 'Password cannot exceed 128 characters.'
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Please confirm your password.'
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = 'Passwords do not match.'
+  }
+  return errors
+}
+
+function validateAuthFields(values, isSignUp) {
   const errors = {}
   const emailTrimmed = values.email.trim().toLowerCase()
 
@@ -54,19 +72,7 @@ function validateFormFields(values, isSignUp) {
       errors.city = 'Enter a valid city name (max 80 characters).'
     }
 
-    if (!values.password || values.password.trim().length < 8) {
-      errors.password = 'Password must be at least 8 non-whitespace characters.'
-    } else if (!/[A-Za-z]/.test(values.password) || !/\d/.test(values.password)) {
-      errors.password = 'Password must include at least one letter and one number.'
-    } else if (values.password.length > 128) {
-      errors.password = 'Password cannot exceed 128 characters.'
-    }
-
-    if (!values.confirmPassword) {
-      errors.confirmPassword = 'Please confirm your password.'
-    } else if (values.confirmPassword !== values.password) {
-      errors.confirmPassword = 'Passwords do not match.'
-    }
+    Object.assign(errors, validatePasswordRules(values.password, values.confirmPassword))
   } else if (!values.password) {
     errors.password = 'Password is required.'
   }
@@ -74,8 +80,16 @@ function validateFormFields(values, isSignUp) {
   return errors
 }
 
-export default function AuthPage({ mode = 'login', verifyToken = '', onAuthenticated }) {
+export default function AuthPage({
+  mode = 'login',
+  verifyToken = '',
+  resetToken = '',
+  initialEmail = '',
+  onAuthenticated,
+}) {
   const isVerifyLinkMode = mode === 'verify'
+  const isForgotMode = mode === 'forgot' || mode === 'reset'
+  const isResetLinkMode = mode === 'reset' && Boolean(resetToken)
   const isSignUp = mode === 'register'
 
   const [values, setValues] = useState({
@@ -83,7 +97,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
     role: 'buyer',
     city: '',
     phone: '',
-    email: '',
+    email: initialEmail || '',
     password: '',
     confirmPassword: '',
   })
@@ -92,9 +106,21 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  const [pendingOtp, setPendingOtp] = useState(null) // { email, purpose }
+  // Sign-up Email Activation Link state
+  const [pendingActivationEmail, setPendingActivationEmail] = useState('')
+  // Sign-in Mandatory 6-digit OTP state
+  const [pendingOtpEmail, setPendingOtpEmail] = useState('')
   const [otpInput, setOtpInput] = useState('')
   const [otpError, setOtpError] = useState('')
+
+  // Forgot / Reset Password states
+  const [forgotStep, setForgotStep] = useState(isResetLinkMode ? 'reset' : 'request')
+  const [resetEmail, setResetEmail] = useState(initialEmail || '')
+  const [resetOtp, setResetOtp] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [resetDone, setResetDone] = useState(false)
+
   const [resendCooldown, setResendCooldown] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
@@ -107,7 +133,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
     if (!isVerifyLinkMode || !verifyToken) return undefined
     let cancelled = false
     authApi
-      .verifyOtp({ token: verifyToken })
+      .verifyEmail({ token: verifyToken })
       .then((res) => {
         if (cancelled) return
         const { token, user } = res.data || {}
@@ -116,13 +142,13 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
           onAuthenticated(user)
         } else {
           setLinkStatus('error')
-          setLinkError('Verification completed, please sign in to continue.')
+          setLinkError('Account activated. Please sign in to continue.')
         }
       })
       .catch((err) => {
         if (cancelled) return
         setLinkStatus('error')
-        setLinkError(err.message || 'This verification link is invalid or has expired.')
+        setLinkError(err.message || 'This activation link is invalid or has expired.')
       })
     return () => {
       cancelled = true
@@ -137,14 +163,16 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
     return () => clearInterval(timer)
   }, [resendCooldown])
 
-  const fieldErrors = validateFormFields(values, isSignUp)
+  const fieldErrors = validateAuthFields(values, isSignUp)
   const visibleError = (field) => (submittedOnce || touched[field] ? fieldErrors[field] || '' : '')
 
+  const activePw = isForgotMode ? newPassword : values.password
+  const activeConfirmPw = isForgotMode ? confirmNewPassword : values.confirmPassword
   const passwordChecks = [
-    { label: 'At least 8 characters', ok: values.password.trim().length >= 8 },
-    { label: 'Contains a letter (A–Z)', ok: /[A-Za-z]/.test(values.password) },
-    { label: 'Contains a number (0–9)', ok: /\d/.test(values.password) },
-    { label: 'Passwords match', ok: Boolean(values.password) && values.password === values.confirmPassword },
+    { label: 'At least 8 characters', ok: activePw.trim().length >= 8 },
+    { label: 'Contains a letter (A–Z)', ok: /[A-Za-z]/.test(activePw) },
+    { label: 'Contains a number (0–9)', ok: /\d/.test(activePw) },
+    { label: 'Passwords match', ok: Boolean(activePw) && activePw === activeConfirmPw },
   ]
 
   const updateField = (name, nextValue) => {
@@ -169,32 +197,34 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
     const emailNormalized = values.email.trim().toLowerCase()
 
     try {
-      const response = isSignUp
-        ? await authApi.register({
-            fullName: values.fullName.trim(),
-            email: emailNormalized,
-            password: values.password,
-            phone: values.phone.trim(),
-            role: values.role,
-            location: { city: values.city.trim() },
-          })
-        : await authApi.login({
-            email: emailNormalized,
-            password: values.password,
-          })
-
-      const data = response?.data || {}
-      if (data.requiresOtp) {
-        setPendingOtp({
-          email: data.email || emailNormalized,
-          purpose: data.purpose || (isSignUp ? 'register' : 'login'),
+      if (isSignUp) {
+        const res = await authApi.register({
+          fullName: values.fullName.trim(),
+          email: emailNormalized,
+          password: values.password,
+          phone: values.phone.trim(),
+          role: values.role,
+          location: { city: values.city.trim() },
         })
+        const data = res?.data || {}
+        setPendingActivationEmail(data.email || emailNormalized)
+        setResendCooldown(Number(data.resendCooldownSeconds || 60))
+        setStatusNote(res?.message || `Activation link sent to ${emailNormalized}.`)
+        return
+      }
+
+      const res = await authApi.login({
+        email: emailNormalized,
+        password: values.password,
+      })
+      const data = res?.data || {}
+
+      if (data.requiresOtp) {
+        setPendingOtpEmail(data.email || emailNormalized)
         setOtpInput('')
         setOtpError('')
         setResendCooldown(Number(data.resendCooldownSeconds || 60))
-        setStatusNote(
-          response.message || `We sent a 6-digit verification code to ${data.email || emailNormalized}.`,
-        )
+        setStatusNote(res?.message || `We sent a 6-digit OTP to ${data.email || emailNormalized}.`)
         return
       }
 
@@ -203,28 +233,33 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
         onAuthenticated(data.user)
       }
     } catch (requestError) {
+      if (requestError?.details?.code === 'EMAIL_NOT_VERIFIED') {
+        setPendingActivationEmail(requestError.details.email || emailNormalized)
+        setResendCooldown(60)
+        setStatusNote(requestError.message)
+        return
+      }
       setServerError(requestError.message || 'We could not complete your request. Please try again.')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const submitOtp = async (event) => {
+  const submitLoginOtp = async (event) => {
     event.preventDefault()
     setOtpError('')
-    setServerError('')
     setStatusNote('')
 
     const cleanedOtp = otpInput.trim()
     if (!/^\d{6}$/.test(cleanedOtp)) {
-      setOtpError('Enter the 6-digit numeric verification code sent to your email.')
+      setOtpError('Enter the 6-digit numeric OTP sent to your email.')
       return
     }
 
     setSubmitting(true)
     try {
       const res = await authApi.verifyOtp({
-        email: pendingOtp.email,
+        email: pendingOtpEmail,
         otp: cleanedOtp,
       })
       const { token, user } = res.data || {}
@@ -233,23 +268,92 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
         onAuthenticated(user)
       }
     } catch (requestError) {
-      setOtpError(requestError.message || 'Could not verify this OTP code.')
+      setOtpError(requestError.message || 'Could not verify OTP.')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleResendOtp = async () => {
-    if (!pendingOtp?.email || resendCooldown > 0 || submitting) return
+  const handleResendAuthEmail = async (targetEmail) => {
+    if (!targetEmail || resendCooldown > 0 || submitting) return
     setSubmitting(true)
     setOtpError('')
+    setServerError('')
     setStatusNote('')
     try {
-      const res = await authApi.resendOtp({ email: pendingOtp.email })
+      const res = await authApi.resendOtp({ email: targetEmail })
       setResendCooldown(Number(res?.data?.resendCooldownSeconds || 60))
-      setStatusNote(res?.message || `A fresh 6-digit code has been sent to ${pendingOtp.email}.`)
+      setStatusNote(res?.message || `Email re-sent to ${targetEmail}.`)
     } catch (requestError) {
-      setOtpError(requestError.message || 'Could not resend verification code.')
+      setServerError(requestError.message || 'Could not resend email right now.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const submitForgotRequest = async (event) => {
+    event.preventDefault()
+    setServerError('')
+    setStatusNote('')
+    const normalized = resetEmail.trim().toLowerCase()
+    if (!EMAIL_REGEX.test(normalized)) {
+      setServerError('Enter a valid email address to reset your password.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const res = await authApi.forgotPassword({ email: normalized })
+      setResetEmail(normalized)
+      setForgotStep('reset')
+      setResendCooldown(Number(res?.data?.resendCooldownSeconds || 60))
+      setStatusNote(
+        res?.message ||
+          'If an active account exists for this email, reset instructions have been sent.',
+      )
+    } catch (requestError) {
+      setServerError(requestError.message || 'Could not process password reset request.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const submitResetPassword = async (event) => {
+    event.preventDefault()
+    setServerError('')
+    setStatusNote('')
+
+    if (!isResetLinkMode) {
+      if (!EMAIL_REGEX.test(resetEmail.trim().toLowerCase())) {
+        setServerError('Valid email address is required.')
+        return
+      }
+      if (!/^\d{6}$/.test(resetOtp.trim())) {
+        setServerError('Enter the 6-digit reset code from your email.')
+        return
+      }
+    }
+
+    const pwErrors = validatePasswordRules(newPassword, confirmNewPassword)
+    if (pwErrors.password) {
+      setServerError(pwErrors.password)
+      return
+    }
+    if (pwErrors.confirmPassword) {
+      setServerError(pwErrors.confirmPassword)
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const payload = isResetLinkMode
+        ? { token: resetToken, newPassword }
+        : { email: resetEmail.trim().toLowerCase(), otp: resetOtp.trim(), newPassword }
+      const res = await authApi.resetPassword(payload)
+      setResetDone(true)
+      setStatusNote(res?.message || 'Password reset successfully. Sign in with your new password.')
+    } catch (requestError) {
+      setServerError(requestError.message || 'Could not reset your password.')
     } finally {
       setSubmitting(false)
     }
@@ -289,7 +393,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
               Good gear deserves another game.
             </h1>
             <p className="mt-2.5 max-w-[470px] text-xs leading-relaxed text-white/75 md:mt-4 md:text-[15px] md:leading-7">
-              Every player account is email-verified via OTP to keep SportX listings authentic and trustworthy.
+              Protected by email link activation on registration and 6-digit OTP verification on every sign-in.
             </p>
           </div>
         </section>
@@ -309,17 +413,17 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
             {isVerifyLinkMode ? (
               <div>
                 <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
-                  Email Verification
+                  Account Activation
                 </p>
                 <h2
                   id="auth-page-title"
                   className="m-0 font-display text-3xl font-extrabold tracking-[-0.045em] text-sx-ink"
                 >
-                  {linkStatus === 'verifying' ? 'Verifying your email…' : 'Verification issue'}
+                  {linkStatus === 'verifying' ? 'Activating your account…' : 'Activation failed'}
                 </h2>
                 {linkStatus === 'verifying' ? (
                   <p className="mt-3 text-sm leading-6 text-sx-muted" role="status">
-                    Checking your verification link and signing you into SportX.
+                    Confirming your invitation link and signing you into SportX.
                   </p>
                 ) : (
                   <>
@@ -327,7 +431,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                       className="mt-4 border-l-[3px] border-sx-danger bg-[#fff3f2] px-3.5 py-3 text-xs leading-relaxed text-sx-danger"
                       role="alert"
                     >
-                      {linkError || 'Could not verify your link.'}
+                      {linkError || 'Could not activate your account.'}
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
                       <a
@@ -340,16 +444,75 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                         href="#/signup"
                         className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                       >
-                        Create Account
+                        Register Again
                       </a>
                     </div>
                   </>
                 )}
               </div>
-            ) : pendingOtp ? (
+            ) : pendingActivationEmail ? (
               <div>
                 <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
-                  Mandatory Email Verification
+                  Email Activation Link Sent
+                </p>
+                <h2
+                  id="auth-page-title"
+                  className="m-0 font-display text-3xl font-extrabold tracking-[-0.045em] text-sx-ink"
+                >
+                  Check your inbox
+                </h2>
+                <p className="mb-5 mt-3 text-sm leading-6 text-sx-muted">
+                  We sent an activation link to{' '}
+                  <strong className="text-sx-ink">{pendingActivationEmail}</strong>. Open that email
+                  and click <strong>Activate SportX Account</strong> to verify your account.
+                </p>
+
+                {statusNote && (
+                  <p
+                    className="mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    role="status"
+                  >
+                    {statusNote}
+                  </p>
+                )}
+
+                {serverError && (
+                  <p
+                    className="mb-4 border-l-[3px] border-sx-danger bg-[#fff3f2] px-3.5 py-2.5 text-xs leading-relaxed text-sx-danger"
+                    role="alert"
+                  >
+                    {serverError}
+                  </p>
+                )}
+
+                <div className="flex flex-col gap-3">
+                  <button
+                    type="button"
+                    disabled={resendCooldown > 0 || submitting}
+                    onClick={() => handleResendAuthEmail(pendingActivationEmail)}
+                    className="flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-xs font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {resendCooldown > 0
+                      ? `Resend activation link in ${resendCooldown}s`
+                      : 'Resend activation link'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingActivationEmail('')
+                      setStatusNote('')
+                      setServerError('')
+                    }}
+                    className="flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  >
+                    Back to {isSignUp ? 'Sign Up' : 'Sign In'}
+                  </button>
+                </div>
+              </div>
+            ) : pendingOtpEmail ? (
+              <div>
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                  Sign-In Verification
                 </p>
                 <h2
                   id="auth-page-title"
@@ -358,8 +521,8 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                   Enter verification code
                 </h2>
                 <p className="mb-5 mt-3 text-sm leading-6 text-sx-muted">
-                  Enter the 6-digit OTP sent to{' '}
-                  <strong className="text-sx-ink">{pendingOtp.email}</strong>. Code expires in 10
+                  Enter the 6-digit Sign-In OTP sent to{' '}
+                  <strong className="text-sx-ink">{pendingOtpEmail}</strong>. Code expires in 10
                   minutes.
                 </p>
 
@@ -381,7 +544,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                   </p>
                 )}
 
-                <form className="flex flex-col gap-4" noValidate onSubmit={submitOtp}>
+                <form className="flex flex-col gap-4" noValidate onSubmit={submitLoginOtp}>
                   <label className={labelClass}>
                     6-Digit OTP Code
                     <input
@@ -406,13 +569,7 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                     type="submit"
                     disabled={submitting}
                   >
-                    <span>
-                      {submitting
-                        ? 'Verifying code…'
-                        : pendingOtp.purpose === 'register'
-                          ? 'Verify & Create Account'
-                          : 'Verify & Sign In'}
-                    </span>
+                    <span>{submitting ? 'Verifying code…' : 'Verify & Sign In'}</span>
                     <Icon name="arrowRight" size={16} />
                   </button>
                 </form>
@@ -421,18 +578,16 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                   <button
                     type="button"
                     disabled={resendCooldown > 0 || submitting}
-                    onClick={handleResendOtp}
+                    onClick={() => handleResendAuthEmail(pendingOtpEmail)}
                     className="font-bold text-sx-primary hover:underline disabled:cursor-not-allowed disabled:text-sx-subtle disabled:no-underline"
                   >
-                    {resendCooldown > 0
-                      ? `Resend code in ${resendCooldown}s`
-                      : 'Resend verification code'}
+                    {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => {
-                      setPendingOtp(null)
+                      setPendingOtpEmail('')
                       setOtpInput('')
                       setOtpError('')
                       setStatusNote('')
@@ -442,6 +597,177 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                     Use a different email
                   </button>
                 </div>
+              </div>
+            ) : isForgotMode ? (
+              <div>
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                  Password Recovery
+                </p>
+                <h2
+                  id="auth-page-title"
+                  className="m-0 font-display text-3xl font-extrabold tracking-[-0.045em] text-sx-ink"
+                >
+                  {resetDone
+                    ? 'Password updated'
+                    : forgotStep === 'request'
+                      ? 'Forgot your password?'
+                      : 'Choose a new password'}
+                </h2>
+                <p className="mb-5 mt-3 text-sm leading-6 text-sx-muted">
+                  {resetDone
+                    ? 'Your password has been updated and previous sessions were signed out.'
+                    : forgotStep === 'request'
+                      ? 'Enter your account email address and we will send a 6-digit reset code and link.'
+                      : isResetLinkMode
+                        ? 'Create a strong new password for your SportX account.'
+                        : `Enter the 6-digit reset code sent to ${resetEmail} along with your new password.`}
+                </p>
+
+                {statusNote && (
+                  <p
+                    className="mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    role="status"
+                  >
+                    {statusNote}
+                  </p>
+                )}
+
+                {serverError && (
+                  <p
+                    className="mb-4 border-l-[3px] border-sx-danger bg-[#fff3f2] px-3.5 py-2.5 text-xs leading-relaxed text-sx-danger"
+                    role="alert"
+                  >
+                    {serverError}
+                  </p>
+                )}
+
+                {resetDone ? (
+                  <a
+                    href="#/signin"
+                    className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover"
+                  >
+                    <span>Sign In with New Password</span>
+                    <Icon name="arrowRight" size={16} />
+                  </a>
+                ) : forgotStep === 'request' ? (
+                  <form className="flex flex-col gap-4" noValidate onSubmit={submitForgotRequest}>
+                    <label className={labelClass}>
+                      Email address
+                      <input
+                        className={inputClass(Boolean(serverError))}
+                        name="email"
+                        type="email"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                    >
+                      <span>{submitting ? 'Sending reset email…' : 'Send Reset Code & Link'}</span>
+                      <Icon name="arrowRight" size={16} />
+                    </button>
+                  </form>
+                ) : (
+                  <form className="flex flex-col gap-4" noValidate onSubmit={submitResetPassword}>
+                    {!isResetLinkMode && (
+                      <label className={labelClass}>
+                        6-Digit Reset Code
+                        <input
+                          className={`${inputClass(false)} text-center font-mono text-lg font-extrabold tracking-[0.35em]`}
+                          name="otp"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={resetOtp}
+                          onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="000000"
+                        />
+                      </label>
+                    )}
+
+                    <label className={labelClass}>
+                      New password
+                      <div className="relative">
+                        <input
+                          className={`${inputClass(false)} pr-11`}
+                          name="newPassword"
+                          type={showPassword ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          autoComplete="new-password"
+                          placeholder="At least 8 characters"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-sx-muted hover:text-sx-ink"
+                        >
+                          <Icon name={showPassword ? 'eyeOff' : 'eye'} size={17} />
+                        </button>
+                      </div>
+                    </label>
+
+                    <label className={labelClass}>
+                      Confirm new password
+                      <div className="relative">
+                        <input
+                          className={`${inputClass(false)} pr-11`}
+                          name="confirmNewPassword"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
+                          autoComplete="new-password"
+                          placeholder="Re-enter your new password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-sx-muted hover:text-sx-ink"
+                        >
+                          <Icon name={showConfirmPassword ? 'eyeOff' : 'eye'} size={17} />
+                        </button>
+                      </div>
+                    </label>
+
+                    <div className="border border-sx-border bg-sx-canvas p-3" aria-label="Password requirements">
+                      <ul className="m-0 grid grid-cols-1 gap-1 p-0 sm:grid-cols-2">
+                        {passwordChecks.map((rule) => (
+                          <li
+                            key={rule.label}
+                            className={`flex list-none items-center gap-1.5 text-[11px] font-semibold ${
+                              rule.ok ? 'text-sx-primary' : 'text-sx-muted'
+                            }`}
+                          >
+                            <Icon name="check" size={12} />
+                            <span>{rule.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                    >
+                      <span>{submitting ? 'Updating password…' : 'Reset Password'}</span>
+                      <Icon name="arrowRight" size={16} />
+                    </button>
+                  </form>
+                )}
+
+                <p className="mt-5 text-center text-xs text-sx-muted">
+                  Remembered your password?{' '}
+                  <a className="font-extrabold text-sx-primary hover:underline" href="#/signin">
+                    Back to Sign In
+                  </a>
+                </p>
               </div>
             ) : (
               <div>
@@ -456,8 +782,8 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                 </h2>
                 <p className="mb-6 mt-3 text-sm leading-7 text-sx-muted">
                   {isSignUp
-                    ? 'Create your account and verify your email via OTP to buy or sell gear safely.'
-                    : 'Enter your credentials — we will send a 6-digit OTP to confirm your sign-in.'}
+                    ? 'Create an account — we will email an activation link to verify your email.'
+                    : 'Enter your password, then confirm your sign-in with a 6-digit email OTP.'}
                 </p>
 
                 {serverError && (
@@ -569,7 +895,17 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                   </label>
 
                   <label className={labelClass}>
-                    Password
+                    <span className="flex items-center justify-between gap-2">
+                      <span>Password</span>
+                      {!isSignUp && (
+                        <a
+                          href="#/forgot-password"
+                          className="text-[11px] font-bold text-sx-primary hover:underline"
+                        >
+                          Forgot password?
+                        </a>
+                      )}
+                    </span>
                     <div className="relative">
                       <input
                         className={`${inputClass(Boolean(visibleError('password')))} pr-11`}
@@ -662,10 +998,10 @@ export default function AuthPage({ mode = 'login', verifyToken = '', onAuthentic
                     <span>
                       {submitting
                         ? isSignUp
-                          ? 'Sending verification OTP…'
+                          ? 'Sending activation link…'
                           : 'Sending sign-in OTP…'
                         : isSignUp
-                          ? 'Continue & Verify Email'
+                          ? 'Create Account & Send Link'
                           : 'Continue & Get OTP'}
                     </span>
                     <Icon name="arrowRight" size={16} />

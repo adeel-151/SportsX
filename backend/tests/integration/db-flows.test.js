@@ -128,12 +128,12 @@ describe('MongoDB Replica-Set Integration Flows (AUTO-DB)', { skip: skipReason }
       },
     })
     assert.equal(adminRes.status, 201)
-    assert.equal(adminRes.body.data.requiresOtp, true)
-    const sellerOtp = getLastSentAuthEmailForTest().otp
+    assert.equal(adminRes.body.data.requiresEmailVerification, true)
+    const sellerVerifyToken = getLastSentAuthEmailForTest().verifyToken
     const sellerVerify = await invokeApp(app, {
       method: 'POST',
-      url: '/api/auth/verify-otp',
-      body: { email: 'seller-int@example.com', otp: sellerOtp },
+      url: '/api/auth/verify-email',
+      body: { token: sellerVerifyToken },
     })
     assert.equal(sellerVerify.status, 200)
     const sellerToken = sellerVerify.body.data.token
@@ -151,12 +151,12 @@ describe('MongoDB Replica-Set Integration Flows (AUTO-DB)', { skip: skipReason }
       },
     })
     assert.equal(buyerReg.status, 201)
-    assert.equal(buyerReg.body.data.requiresOtp, true)
-    const buyerOtp = getLastSentAuthEmailForTest().otp
+    assert.equal(buyerReg.body.data.requiresEmailVerification, true)
+    const buyerVerifyToken = getLastSentAuthEmailForTest().verifyToken
     const buyerVerify = await invokeApp(app, {
       method: 'POST',
-      url: '/api/auth/verify-otp',
-      body: { email: 'buyer-int@example.com', otp: buyerOtp },
+      url: '/api/auth/verify-email',
+      body: { token: buyerVerifyToken },
     })
     assert.equal(buyerVerify.status, 200)
     let buyerToken = buyerVerify.body.data.token

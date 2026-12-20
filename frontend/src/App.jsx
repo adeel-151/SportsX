@@ -319,22 +319,41 @@ export default function App() {
   const orderId = route.startsWith('/orders/') ? route.slice('/orders/'.length).trim() : ''
   const storefrontId = route.startsWith('/sellers/') ? route.slice('/sellers/'.length).trim() : ''
 
+  const authSearchParams = new URLSearchParams(hashLoc.search || '')
   const verifyEmailToken =
-    route === '/verify-email'
-      ? new URLSearchParams(hashLoc.search || '').get('token')?.trim() || ''
-      : ''
+    route === '/verify-email' ? authSearchParams.get('token')?.trim() || '' : ''
+  const resetPasswordToken =
+    route === '/reset-password' ? authSearchParams.get('token')?.trim() || '' : ''
+  const resetPasswordEmail =
+    route === '/reset-password' ? authSearchParams.get('email')?.trim() || '' : ''
 
   let page
   if (!authReady) {
     page = <PageLoader label="Restoring your SportX session" />
-  } else if (route === '/signin' || route === '/signup' || route === '/verify-email') {
+  } else if (
+    route === '/signin' ||
+    route === '/signup' ||
+    route === '/verify-email' ||
+    route === '/forgot-password' ||
+    route === '/reset-password'
+  ) {
+    const authMode =
+      route === '/signup'
+        ? 'register'
+        : route === '/verify-email'
+          ? 'verify'
+          : route === '/forgot-password'
+            ? 'forgot'
+            : route === '/reset-password'
+              ? 'reset'
+              : 'login'
     page = (
       <AuthPage
-        key={`${route}:${verifyEmailToken}`}
-        mode={
-          route === '/signup' ? 'register' : route === '/verify-email' ? 'verify' : 'login'
-        }
+        key={`${route}:${verifyEmailToken}:${resetPasswordToken}`}
+        mode={authMode}
         verifyToken={verifyEmailToken}
+        resetToken={resetPasswordToken}
+        initialEmail={resetPasswordEmail}
         onAuthenticated={handleAuthenticated}
       />
     )

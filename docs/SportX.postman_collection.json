@@ -55,7 +55,7 @@
           }
         },
         {
-          "name": "Verify Email / Sign-In OTP",
+          "name": "Verify Email Activation Link / Sign-In OTP",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -67,7 +67,7 @@
           }
         },
         {
-          "name": "Resend OTP",
+          "name": "Resend Activation Link / Sign-In OTP",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -76,6 +76,30 @@
               "raw": "{\n  \"email\": \"amina@example.com\"\n}"
             },
             "url": "{{baseUrl}}/api/auth/resend-otp"
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"amina@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"amina@example.com\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"BetterPass456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/reset-password"
           }
         },
         {

@@ -46,7 +46,7 @@ These are checks of the current working tree. In-process API tests and mocked-AP
 
 ## Complete endpoint inventory
 
-The inventory contains **60 registered endpoints (54 Express routes plus 6 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; replica-set database integration flows run via `backend/tests/integration/db-flows.test.js`.
+The inventory contains **63 registered endpoints (57 Express routes plus 6 AI service endpoints)**. Role access and invalid-input guards are verified in-process via `backend/tests/rbac-route-matrix.test.js`; replica-set database integration flows run via `backend/tests/integration/db-flows.test.js`.
 
 Base URLs for local development:
 
@@ -56,11 +56,14 @@ Base URLs for local development:
 | Method | Endpoint | Access |
 |---|---|---|
 | `GET` | `/api/health` | Public; reports database connection state |
-| `POST` | `/api/auth/register` | Public; creates unverified account (`requiresOtp`) and sends verification email |
-| `POST` | `/api/auth/login` | Public; validates password and emails mandatory Sign-In OTP (`requiresOtp`) |
-| `POST` | `/api/auth/verify-otp` | Public; rate-limited; verifies 6-digit OTP or verification token and issues JWT |
+| `POST` | `/api/auth/register` | Public; creates unverified account (`requiresEmailVerification`) and emails activation link |
+| `POST` | `/api/auth/login` | Public; enforces email verification (`403` `EMAIL_NOT_VERIFIED` if pending) and emails mandatory Sign-In OTP (`requiresOtp`) |
+| `POST` | `/api/auth/verify-otp` | Public; rate-limited; verifies activation token or 6-digit Sign-In OTP and issues JWT |
 | `POST` | `/api/auth/verify-email` | Public; rate-limited alias for `/api/auth/verify-otp` |
-| `POST` | `/api/auth/resend-otp` | Public; rate-limited with 60s cooldown; sends fresh verification OTP |
+| `POST` | `/api/auth/resend-otp` | Public; rate-limited with 60s cooldown; resends activation link or Sign-In OTP |
+| `POST` | `/api/auth/resend-verification` | Public; rate-limited alias for `/api/auth/resend-otp` |
+| `POST` | `/api/auth/forgot-password` | Public; rate-limited; anti-enumeration `200` emailing 6-digit reset code & reset link |
+| `POST` | `/api/auth/reset-password` | Public; rate-limited; verifies reset token or OTP, updates password, and bumps `tokenVersion` |
 | `PUT` | `/api/auth/change-password` | Authenticated |
 | `POST` | `/api/auth/logout-all` | Authenticated |
 | `GET` | `/api/users/me` | Authenticated |
