@@ -28,11 +28,18 @@ const uploadLimiter = createRateLimiter({
   message: 'Too many image upload requests. Please try again shortly.',
 })
 
+const estimateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 60,
+  keyPrefix: 'products:estimate',
+  message: 'Too many price estimation requests. Please try again shortly.',
+})
+
 // Static / utility routes must be defined before "/:id"
 router.get('/conditions', getProductConditions)
 router.get('/recommendations', optionalAuth, getRecommendedProducts)
 router.post('/parse-search', optionalAuth, parseSearchQuery)
-router.post('/estimate-price', requireAuth, requireRole('seller', 'admin'), estimateProductPrice)
+router.post('/estimate-price', estimateLimiter, optionalAuth, estimateProductPrice)
 router.post(
   '/classify-image',
   requireAuth,
