@@ -19,6 +19,8 @@ const paths = {
   arrowRight: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
   arrowLeft: <><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></>,
   share: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <><path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.4M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 8 10 8a9.8 9.8 0 0 0 5.4-1.6M2 2l20 20" /></>,
 }
 
 export default function Icon({ name, size = 20, className = '' }) {

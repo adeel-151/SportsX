@@ -36,6 +36,8 @@ describe('Frontend API Client', () => {
   })
 
   it('keeps every documented backend endpoint reachable from the shared API module', () => {
+    assert.equal(typeof apiModules.authApi.verifyOtp, 'function')
+    assert.equal(typeof apiModules.authApi.resendOtp, 'function')
     assert.equal(typeof apiModules.authApi.changePassword, 'function')
     assert.equal(typeof apiModules.authApi.logoutAll, 'function')
     assert.equal(typeof apiModules.usersApi.getPublicProfile, 'function')
