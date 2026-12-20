@@ -244,7 +244,6 @@ describe('AI Recommendations, Similar Gear & Price Estimator', () => {
     const badCondition = await invokeApp(app, {
       method: 'POST',
       url: '/api/products/estimate-price',
-      headers: { Authorization: `Bearer ${sellerToken}` },
       body: { categorySlug: 'cricket', condition: 'mint_condition' },
     })
     assert.equal(badCondition.status, 400)

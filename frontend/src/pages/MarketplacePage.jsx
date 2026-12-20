@@ -3,6 +3,7 @@ import { productsApi, wishlistApi } from '../api'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
+import ShopFilterSidebar from '../components/ShopFilterSidebar'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
 import { cricketImage, footballImage } from '../utils/categoryMedia'
@@ -690,222 +691,149 @@ export default function MarketplacePage({
             )}
           </div>
 
-          {browseOnly && (
-            <div className="mb-4">
-              <form
-                className="sx-shop-search"
-                role="search"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  runSmartSearch(searchInput, false)
-                }}
+          <div className={browseOnly ? 'sx-shop-layout' : ''}>
+            {browseOnly && (
+              <aside
+                className="sx-shop-sidebar hidden lg:block"
+                aria-label="Equipment filters and price tools"
               >
-                <Icon name="search" size={18} />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Try natural search: used cricket bat under 20k in Lahore... (Press /)"
-                  aria-label="Search sports equipment"
-                />
-                <button type="submit" disabled={parsingSearch}>
-                  {parsingSearch ? 'Matching...' : 'Search'}
-                </button>
-              </form>
-              <div
-                className="mt-2 flex flex-wrap items-center gap-1.5"
-                aria-label="Quick smart search examples"
-              >
-                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
-                  Try smart search:
-                </span>
-                {SMART_SEARCH_PROMPTS.map((promptText) => (
-                  <button
-                    key={promptText}
-                    type="button"
-                    onClick={() => runSmartSearch(promptText, false)}
-                    className="border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
-                  >
-                    {promptText}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {!wishlistOnly && (
-            <>
-              <div className="sx-sport-pills" role="group" aria-label="Filter by sport">
-                <button
-                  type="button"
-                  className={!activeCategory ? 'is-active' : ''}
-                  aria-pressed={!activeCategory}
-                  onClick={() => {
-                    setActiveCategory('')
+                <ShopFilterSidebar
+                  categories={categories}
+                  conditions={conditions}
+                  activeCategory={activeCategory}
+                  onCategoryChange={(nextSlug) => {
+                    setActiveCategory(nextSlug)
                     setPage(1)
                   }}
-                >
-                  <span className="sx-pill-logo" aria-hidden="true">
-                    <SportIcon name="trophy" size={18} />
-                  </span>
-                  <span>All Equipment</span>
-                </button>
-                {categories.map((cat) => {
-                  const isActive = activeCategory === cat.slug
-                  return (
-                    <button
-                      key={cat._id || cat.slug}
-                      type="button"
-                      className={isActive ? 'is-active' : ''}
-                      aria-pressed={isActive}
-                      onClick={() => {
-                        setActiveCategory(isActive ? '' : cat.slug)
-                        setPage(1)
-                      }}
-                    >
-                      <span className="sx-pill-logo" aria-hidden="true">
-                        <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={18} />
-                      </span>
-                      <span>{cat.name}</span>
+                  sort={sort}
+                  hasSearch={Boolean(debouncedSearch)}
+                  onSortChange={(nextSort) => {
+                    setSort(nextSort)
+                    setPage(1)
+                  }}
+                  condition={condition}
+                  onConditionChange={(nextCondition) => {
+                    setCondition(nextCondition)
+                    setPage(1)
+                  }}
+                  city={city}
+                  onCityChange={(nextCity) => {
+                    setCity(nextCity)
+                    setPage(1)
+                  }}
+                  minimumPrice={minimumPrice}
+                  maximumPrice={maximumPrice}
+                  onMinPriceChange={(nextMin) => {
+                    setMinimumPrice(nextMin)
+                    setPage(1)
+                  }}
+                  onMaxPriceChange={(nextMax) => {
+                    setMaximumPrice(nextMax)
+                    setPage(1)
+                  }}
+                  onApplyPreset={applyBudgetPreset}
+                  budgetPresets={BUDGET_PRESETS}
+                  activeFilterCount={activeFilterCount}
+                  hasFilters={hasFilters}
+                  onResetAll={clearFilters}
+                  onApplyPriceRange={({ min, max }) => {
+                    const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
+                    const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
+                    setMinimumPrice(nextMin)
+                    setMaximumPrice(nextMax)
+                    setDebouncedMinPrice(nextMin)
+                    setDebouncedMaxPrice(nextMax)
+                    setPage(1)
+                  }}
+                />
+              </aside>
+            )}
+
+            <div className="min-w-0">
+              {browseOnly && (
+                <div className="mb-4">
+                  <form
+                    className="sx-shop-search"
+                    role="search"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      runSmartSearch(searchInput)
+                    }}
+                  >
+                    <Icon name="search" size={18} />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchInput}
+                      onChange={(event) => setSearchInput(event.target.value)}
+                      placeholder="Try natural search: used cricket bat under 20k in Lahore... (Press /)"
+                      aria-label="Search sports equipment"
+                    />
+                    <button type="submit" disabled={parsingSearch}>
+                      {parsingSearch ? 'Matching...' : 'Search'}
                     </button>
-                  )
-                })}
-              </div>
-
-              {/* Desktop Filter Toolbar */}
-              <div className="sx-filter-panel">
-                <div className="sx-filter-fields" aria-label="Filter products">
-                  <label className="sx-filter-field">
-                    <span>Condition</span>
-                    <select
-                      value={condition}
-                      onChange={(event) => {
-                        setCondition(event.target.value)
-                        setPage(1)
-                      }}
-                    >
-                      <option value="">Any condition</option>
-                      {conditions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="sx-filter-field">
-                    <span>City</span>
-                    <input
-                      aria-label="Filter by city"
-                      list="sx-city-options"
-                      value={city}
-                      onChange={(event) => {
-                        setCity(event.target.value)
-                        setPage(1)
-                      }}
-                      placeholder="Any city (e.g. Lahore)"
-                    />
-                  </label>
-
-                  <label className="sx-filter-field">
-                    <span>Min Price (PKR)</span>
-                    <input
-                      aria-label="Minimum price in PKR"
-                      type="number"
-                      min="0"
-                      value={minimumPrice}
-                      onChange={(event) => {
-                        setMinimumPrice(event.target.value)
-                        setPage(1)
-                      }}
-                      placeholder="No minimum"
-                    />
-                  </label>
-
-                  <label className="sx-filter-field">
-                    <span>Max Price (PKR)</span>
-                    <input
-                      aria-label="Maximum price in PKR"
-                      type="number"
-                      min="0"
-                      value={maximumPrice}
-                      onChange={(event) => {
-                        setMaximumPrice(event.target.value)
-                        setPage(1)
-                      }}
-                      placeholder="No maximum"
-                    />
-                  </label>
+                  </form>
+                  <div
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    aria-label="Quick smart search examples"
+                  >
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
+                      Try smart search:
+                    </span>
+                    {SMART_SEARCH_PROMPTS.map((promptText) => (
+                      <button
+                        key={promptText}
+                        type="button"
+                        onClick={() => runSmartSearch(promptText)}
+                        className="border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      >
+                        {promptText}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+              )}
 
-                <div className="sx-filter-summary">
-                  <span className="sx-result-count" aria-live="polite">
-                    <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
-                  </span>
-                  {hasFilters && (
-                    <button type="button" className="sx-reset-btn" onClick={clearFilters}>
-                      Reset filters
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Quick Budget Presets */}
-              <div
-                className="mb-3 flex flex-wrap items-center gap-2"
-                role="group"
-                aria-label="Quick budget presets"
-              >
-                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
-                  Budget:
-                </span>
-                {BUDGET_PRESETS.map((preset) => {
-                  const isActive = minimumPrice === preset.min && maximumPrice === preset.max
-                  return (
+              {browseOnly && (
+                <>
+                  {/* Results summary bar (desktop & mobile drawer trigger) */}
+                  <div className="sx-mobile-filter-bar">
                     <button
-                      key={preset.id}
                       type="button"
-                      aria-pressed={isActive}
-                      onClick={() => applyBudgetPreset(preset)}
-                      className={`h-8 border px-3 text-xs font-bold transition-colors ${
-                        isActive
-                          ? 'border-sx-primary bg-sx-primary text-white'
-                          : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
-                      }`}
+                      className="sx-mobile-filter-trigger"
+                      onClick={() => setMobileFiltersOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-expanded={mobileFiltersOpen}
                     >
-                      {preset.label}
+                      <Icon name="sliders" size={16} />
+                      <span>Filters &amp; Tools</span>
+                      {activeFilterCount > 0 && (
+                        <span className="sx-filter-count-pill">{activeFilterCount}</span>
+                      )}
                     </button>
-                  )
-                })}
-              </div>
 
-              {/* Mobile Filter Trigger Bar */}
-              <div className="sx-mobile-filter-bar">
-                <button
-                  type="button"
-                  className="sx-mobile-filter-trigger"
-                  onClick={() => setMobileFiltersOpen(true)}
-                  aria-haspopup="dialog"
-                  aria-expanded={mobileFiltersOpen}
-                >
-                  <Icon name="sliders" size={16} />
-                  <span>Filters</span>
-                  {activeFilterCount > 0 && (
-                    <span className="sx-filter-count-pill">{activeFilterCount}</span>
-                  )}
-                </button>
+                    <span className="sx-result-count" aria-live="polite">
+                      <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
+                    </span>
 
-                <span className="sx-result-count" aria-live="polite">
-                  <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
-                </span>
+                    {hasFilters && (
+                      <button type="button" className="sx-reset-btn" onClick={clearFilters}>
+                        Reset
+                      </button>
+                    )}
+                  </div>
 
-                {hasFilters && (
-                  <button type="button" className="sx-reset-btn" onClick={clearFilters}>
-                    Reset
-                  </button>
-                )}
-              </div>
+                  <div className="mb-4 hidden flex-wrap items-center justify-between gap-3 border border-sx-border bg-white px-4 py-2.5 lg:flex">
+                    <span className="sx-result-count" aria-live="polite">
+                      <strong>{pagination.total}</strong>{' '}
+                      {pagination.total === 1 ? 'equipment listing' : 'equipment listings'} found
+                    </span>
+                    {hasFilters && (
+                      <button type="button" className="sx-reset-btn" onClick={clearFilters}>
+                        Reset all filters
+                      </button>
+                    )}
+                  </div>
 
               {/* Smart NL Search Banner */}
               {nlBanner && nlBanner.summary?.length > 0 && (
@@ -1136,6 +1064,8 @@ export default function MarketplacePage({
               }
             />
           )}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1166,127 +1096,57 @@ export default function MarketplacePage({
             </div>
 
             <div className="sx-filter-drawer-body">
-              <label className="sx-filter-field">
-                <span>Sport Category</span>
-                <select
-                  value={activeCategory}
-                  onChange={(event) => {
-                    setActiveCategory(event.target.value)
-                    setPage(1)
-                  }}
-                >
-                  <option value="">All Sports</option>
-                  {categories.map((cat) => (
-                    <option key={cat._id || cat.slug} value={cat.slug}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="sx-filter-field">
-                <span>Equipment Condition</span>
-                <select
-                  value={condition}
-                  onChange={(event) => {
-                    setCondition(event.target.value)
-                    setPage(1)
-                  }}
-                >
-                  <option value="">Any condition</option>
-                  {conditions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="sx-filter-field">
-                <span>City</span>
-                <input
-                  list="sx-city-options"
-                  value={city}
-                  onChange={(event) => {
-                    setCity(event.target.value)
-                    setPage(1)
-                  }}
-                  placeholder="Any city (e.g. Lahore)"
-                />
-              </label>
-
-              <div className="sx-drawer-price-row">
-                <label className="sx-filter-field">
-                  <span>Min Price (PKR)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={minimumPrice}
-                    onChange={(event) => {
-                      setMinimumPrice(event.target.value)
-                      setPage(1)
-                    }}
-                    placeholder="No minimum"
-                  />
-                </label>
-
-                <label className="sx-filter-field">
-                  <span>Max Price (PKR)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={maximumPrice}
-                    onChange={(event) => {
-                      setMaximumPrice(event.target.value)
-                      setPage(1)
-                    }}
-                    placeholder="No maximum"
-                  />
-                </label>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
-                  Quick Budget
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {BUDGET_PRESETS.map((preset) => {
-                    const isActive = minimumPrice === preset.min && maximumPrice === preset.max
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => applyBudgetPreset(preset)}
-                        className={`h-8 border px-2.5 text-xs font-bold transition-colors ${
-                          isActive
-                            ? 'border-sx-primary bg-sx-primary text-white'
-                            : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <label className="sx-filter-field">
-                <span>Sort By</span>
-                <select
-                  value={sort}
-                  onChange={(event) => {
-                    setSort(event.target.value)
-                    setPage(1)
-                  }}
-                >
-                  <option value="newest">Newest</option>
-                  <option value="popular">Most Popular</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  {debouncedSearch && <option value="relevance">Best Match</option>}
-                </select>
-              </label>
+              <ShopFilterSidebar
+                inDrawer
+                categories={categories}
+                conditions={conditions}
+                activeCategory={activeCategory}
+                onCategoryChange={(nextSlug) => {
+                  setActiveCategory(nextSlug)
+                  setPage(1)
+                }}
+                sort={sort}
+                hasSearch={Boolean(debouncedSearch)}
+                onSortChange={(nextSort) => {
+                  setSort(nextSort)
+                  setPage(1)
+                }}
+                condition={condition}
+                onConditionChange={(nextCondition) => {
+                  setCondition(nextCondition)
+                  setPage(1)
+                }}
+                city={city}
+                onCityChange={(nextCity) => {
+                  setCity(nextCity)
+                  setPage(1)
+                }}
+                minimumPrice={minimumPrice}
+                maximumPrice={maximumPrice}
+                onMinPriceChange={(nextMin) => {
+                  setMinimumPrice(nextMin)
+                  setPage(1)
+                }}
+                onMaxPriceChange={(nextMax) => {
+                  setMaximumPrice(nextMax)
+                  setPage(1)
+                }}
+                onApplyPreset={applyBudgetPreset}
+                budgetPresets={BUDGET_PRESETS}
+                activeFilterCount={activeFilterCount}
+                hasFilters={hasFilters}
+                onResetAll={clearFilters}
+                onApplyPriceRange={({ min, max }) => {
+                  const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
+                  const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
+                  setMinimumPrice(nextMin)
+                  setMaximumPrice(nextMax)
+                  setDebouncedMinPrice(nextMin)
+                  setDebouncedMaxPrice(nextMax)
+                  setPage(1)
+                  setMobileFiltersOpen(false)
+                }}
+              />
             </div>
 
             <div className="sx-filter-drawer-footer">

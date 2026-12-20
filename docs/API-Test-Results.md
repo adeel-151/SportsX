@@ -71,7 +71,7 @@ Base URLs for local development:
 | `GET` | `/api/products/conditions` | Public |
 | `GET` | `/api/products/recommendations` | Public / personalized when signed in |
 | `POST` | `/api/products/parse-search` | Public; parses natural-language search into structured filters |
-| `POST` | `/api/products/estimate-price` | Seller or admin |
+| `POST` | `/api/products/estimate-price` | Public (optional auth); rate-limited market price estimator |
 | `POST` | `/api/products/classify-image` | Seller or admin; suggests sport category from photo |
 | `GET` | `/api/products/me/listings` | Seller or admin |
 | `POST` | `/api/products/upload-images` | Seller or admin; multipart field `images` |

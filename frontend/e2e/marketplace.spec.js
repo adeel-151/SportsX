@@ -519,11 +519,21 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
-    // Reset filters on #/shop
+    // Reset filters on #/shop and verify desktop sidebar logo categories & Fair Price Estimator
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
-    await expect(page.locator('.sx-sport-pills img')).toHaveCount(0)
-    expect(await page.locator('.sx-sport-pills svg').count()).toBeGreaterThanOrEqual(10)
+    await expect(page.locator('.sx-shop-sidebar')).toBeVisible()
+    await expect(page.locator('.sx-sidebar-categories img')).toHaveCount(0)
+    expect(await page.locator('.sx-sidebar-categories svg').count()).toBeGreaterThanOrEqual(10)
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
+
+    // Guest AI Fair Price Estimator in sidebar -> filter listings to estimated range
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Estimate market price' }).click()
+    await expect(page.locator('.sx-shop-sidebar').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
+    await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
+    await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
+    await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Shop search (plain 1-word query + Natural-Language Smart Search)
