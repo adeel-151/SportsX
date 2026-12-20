@@ -5,12 +5,7 @@ import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
-import {
-  CATEGORY_IMAGES,
-  cricketImage,
-  footballImage,
-  otherSportsImage,
-} from '../utils/categoryMedia'
+import { cricketImage, footballImage } from '../utils/categoryMedia'
 import { formatPrice, getSportIconName, mapProductForUi } from '../utils/formatters'
 
 const DEFAULT_CONDITIONS = [
@@ -745,14 +740,16 @@ export default function MarketplacePage({
                 <button
                   type="button"
                   className={!activeCategory ? 'is-active' : ''}
-                  style={{ '--sport-image': `url(${otherSportsImage})` }}
                   aria-pressed={!activeCategory}
                   onClick={() => {
                     setActiveCategory('')
                     setPage(1)
                   }}
                 >
-                  All Equipment
+                  <span className="sx-pill-logo" aria-hidden="true">
+                    <SportIcon name="trophy" size={18} />
+                  </span>
+                  <span>All Equipment</span>
                 </button>
                 {categories.map((cat) => {
                   const isActive = activeCategory === cat.slug
@@ -761,14 +758,15 @@ export default function MarketplacePage({
                       key={cat._id || cat.slug}
                       type="button"
                       className={isActive ? 'is-active' : ''}
-                      style={{ '--sport-image': `url(${CATEGORY_IMAGES[cat.slug] || otherSportsImage})` }}
                       aria-pressed={isActive}
                       onClick={() => {
                         setActiveCategory(isActive ? '' : cat.slug)
                         setPage(1)
                       }}
                     >
-                      <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
+                      <span className="sx-pill-logo" aria-hidden="true">
+                        <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={18} />
+                      </span>
                       <span>{cat.name}</span>
                     </button>
                   )

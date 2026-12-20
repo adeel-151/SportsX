@@ -206,15 +206,16 @@
 .sx-shop-page .sx-shop-search { @apply mb-5 mt-4 min-h-14 border-sx-border bg-white px-4; }
 .sx-shop-page .sx-shop-search input { @apply py-3; }
 .sx-shop-page .sx-shop-search button { @apply min-h-10 bg-sx-primary px-5 text-sm font-bold text-white hover:bg-sx-primary-hover; }
-.sx-shop-page .sx-sport-pills { @apply mb-6 gap-3 pb-2; }
-.sx-shop-page .sx-sport-pills button { @apply relative flex h-28 min-w-40 flex-col items-start justify-end gap-2 overflow-hidden border-sx-border px-3 py-3 text-left text-white transition-transform hover:-translate-y-0.5; background-image: linear-gradient(0deg, rgba(16,28,43,.88), rgba(16,28,43,.12)), var(--sport-image); background-position: center; background-size: cover; }
-.sx-shop-page .sx-sport-pills button span, .sx-shop-page .sx-sport-pills button svg { @apply relative z-10; }
-.sx-shop-page .sx-sport-pills button.is-active { @apply border-sx-accent text-white; background-image: linear-gradient(0deg, rgba(17,107,101,.9), rgba(16,28,43,.12)), var(--sport-image); }
+.sx-shop-page .sx-sport-pills { @apply mb-6 flex gap-2.5 overflow-x-auto pb-2; }
+.sx-shop-page .sx-sport-pills button { @apply inline-flex shrink-0 items-center gap-2.5 border border-sx-border bg-white px-3.5 py-2.5 text-left text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-canvas; }
+.sx-shop-page .sx-sport-pills .sx-pill-logo { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center border border-sx-border bg-sx-canvas text-sx-primary transition-colors; }
+.sx-shop-page .sx-sport-pills button:hover .sx-pill-logo { @apply border-sx-primary/40; }
+.sx-shop-page .sx-sport-pills button.is-active { @apply border-sx-primary bg-sx-primary text-white; }
+.sx-shop-page .sx-sport-pills button.is-active .sx-pill-logo { @apply border-white/25 bg-white/15 text-sx-accent; }
 .sx-shop-page .sx-catalog-head-actions { @apply shrink-0; }
 @media (max-width: 767px) {
   .sx-shop-page .sx-shop-catalog-head { @apply min-h-72 flex-col items-start px-5 py-7; background-image: linear-gradient(90deg, rgba(16,28,43,.94), rgba(16,28,43,.68)), var(--shop-cover); }
   .sx-shop-page .sx-catalog-head-actions { @apply w-full; }
-  .sx-shop-page .sx-sport-pills button { @apply h-24 min-w-36; }
 }
 
 @media (prefers-reduced-motion: reduce) {
