@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { authApi } from '../api/index.js'
-import { setAuthToken } from '../api/client.js'
+import {
+  clearAllTrustedDeviceTokens,
+  getRememberedEmail,
+  getStaySignedInPreference,
+  getTrustedDeviceToken,
+  setAuthToken,
+  setRememberedEmail,
+  setStaySignedInPreference,
+  setTrustedDeviceToken,
+} from '../api/client.js'
 import Icon from '../components/Icon'
 import { footballImage } from '../utils/categoryMedia'
 
@@ -97,10 +106,11 @@ export default function AuthPage({
     role: 'buyer',
     city: '',
     phone: '',
-    email: initialEmail || '',
+    email: initialEmail || (!isSignUp && !isForgotMode ? getRememberedEmail() : ''),
     password: '',
     confirmPassword: '',
   })
+  const [staySignedIn, setStaySignedIn] = useState(() => getStaySignedInPreference())
   const [touched, setTouched] = useState({})
   const [submittedOnce, setSubmittedOnce] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -132,13 +142,20 @@ export default function AuthPage({
   useEffect(() => {
     if (!isVerifyLinkMode || !verifyToken) return undefined
     let cancelled = false
+    const shouldRemember = getStaySignedInPreference()
     authApi
-      .verifyEmail({ token: verifyToken })
+      .verifyEmail({ token: verifyToken, rememberMe: shouldRemember })
       .then((res) => {
         if (cancelled) return
-        const { token, user } = res.data || {}
+        const { token, user, trustedDeviceToken } = res.data || {}
         if (token && user) {
-          setAuthToken(token)
+          setAuthToken(token, { persistent: shouldRemember })
+          if (shouldRemember) {
+            if (user.email) setRememberedEmail(user.email)
+            if (user.email && trustedDeviceToken) {
+              setTrustedDeviceToken(user.email, trustedDeviceToken)
+            }
+          }
           onAuthenticated(user)
         } else {
           setLinkStatus('error')
@@ -163,6 +180,19 @@ export default function AuthPage({
     return () => clearInterval(timer)
   }, [resendCooldown])
 
+  // Also depend cleanly on staySignedIn change via preference setter
+  const emailTrimmedNormalized = values.email.trim().toLowerCase()
+  const activeTrustedDeviceToken =
+    !isSignUp && !isForgotMode && staySignedIn ? getTrustedDeviceToken(emailTrimmedNormalized) : ''
+  const hasRememberedDevice = Boolean(activeTrustedDeviceToken)
+
+  const handleToggleStaySignedIn = (checked) => {
+    setStaySignedIn(checked)
+    setStaySignedInPreference(checked)
+    if (!checked && emailTrimmedNormalized) {
+      setTrustedDeviceToken(emailTrimmedNormalized, '')
+    }
+  }
   const fieldErrors = validateAuthFields(values, isSignUp)
   const visibleError = (field) => (submittedOnce || touched[field] ? fieldErrors[field] || '' : '')
 
@@ -213,13 +243,24 @@ export default function AuthPage({
         return
       }
 
+      const existingTrustedToken = staySignedIn ? getTrustedDeviceToken(emailNormalized) : ''
+      if (!staySignedIn) {
+        setTrustedDeviceToken(emailNormalized, '')
+        setRememberedEmail('')
+      }
+
       const res = await authApi.login({
         email: emailNormalized,
         password: values.password,
+        rememberMe: staySignedIn,
+        ...(existingTrustedToken ? { trustedDeviceToken: existingTrustedToken } : {}),
       })
       const data = res?.data || {}
 
       if (data.requiresOtp) {
+        if (existingTrustedToken) {
+          setTrustedDeviceToken(emailNormalized, '')
+        }
         setPendingOtpEmail(data.email || emailNormalized)
         setOtpInput('')
         setOtpError('')
@@ -229,7 +270,10 @@ export default function AuthPage({
       }
 
       if (data.token && data.user) {
-        setAuthToken(data.token)
+        setAuthToken(data.token, { persistent: staySignedIn })
+        if (staySignedIn) {
+          setRememberedEmail(emailNormalized)
+        }
         onAuthenticated(data.user)
       }
     } catch (requestError) {
@@ -261,10 +305,20 @@ export default function AuthPage({
       const res = await authApi.verifyOtp({
         email: pendingOtpEmail,
         otp: cleanedOtp,
+        rememberMe: staySignedIn,
       })
-      const { token, user } = res.data || {}
+      const { token, user, trustedDeviceToken } = res.data || {}
       if (token && user) {
-        setAuthToken(token)
+        setAuthToken(token, { persistent: staySignedIn })
+        if (staySignedIn) {
+          setRememberedEmail(pendingOtpEmail)
+          if (trustedDeviceToken) {
+            setTrustedDeviceToken(pendingOtpEmail, trustedDeviceToken)
+          }
+        } else {
+          setTrustedDeviceToken(pendingOtpEmail, '')
+          setRememberedEmail('')
+        }
         onAuthenticated(user)
       }
     } catch (requestError) {
@@ -350,6 +404,7 @@ export default function AuthPage({
         ? { token: resetToken, newPassword }
         : { email: resetEmail.trim().toLowerCase(), otp: resetOtp.trim(), newPassword }
       const res = await authApi.resetPassword(payload)
+      clearAllTrustedDeviceTokens()
       setResetDone(true)
       setStatusNote(res?.message || 'Password reset successfully. Sign in with your new password.')
     } catch (requestError) {
@@ -990,6 +1045,30 @@ export default function AuthPage({
                     </>
                   )}
 
+                  {!isSignUp && (
+                    <div className="border border-sx-border bg-sx-canvas p-3">
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold text-sx-ink">
+                        <input
+                          type="checkbox"
+                          name="rememberMe"
+                          checked={staySignedIn}
+                          onChange={(e) => handleToggleStaySignedIn(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-sx-primary"
+                        />
+                        <span>
+                          <span className="block font-bold text-sx-ink">
+                            Stay signed in &amp; remember this device (30 days)
+                          </span>
+                          <span className="mt-0.5 block text-[11px] font-normal leading-relaxed text-sx-muted">
+                            {hasRememberedDevice
+                              ? 'This browser is already remembered for your account — no OTP needed unless you uncheck this option.'
+                              : 'Keep your session active and skip Email OTP on this browser for 30 days.'}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
                   <button
                     className="mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
                     type="submit"
@@ -999,10 +1078,14 @@ export default function AuthPage({
                       {submitting
                         ? isSignUp
                           ? 'Sending activation link…'
-                          : 'Sending sign-in OTP…'
+                          : hasRememberedDevice
+                            ? 'Signing in…'
+                            : 'Sending sign-in OTP…'
                         : isSignUp
                           ? 'Create Account & Send Link'
-                          : 'Continue & Get OTP'}
+                          : hasRememberedDevice
+                            ? 'Sign In'
+                            : 'Continue & Get OTP'}
                     </span>
                     <Icon name="arrowRight" size={16} />
                   </button>

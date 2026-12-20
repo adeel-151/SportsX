@@ -485,10 +485,30 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       const finishLogin = await invokeApp(app, {
         method: 'POST',
         url: '/api/auth/verify-otp',
-        body: { email: 'bilal@sportx.test', otp: sentLogin.otp },
+        body: { email: 'bilal@sportx.test', otp: sentLogin.otp, rememberMe: true },
       })
       assert.equal(finishLogin.status, 200)
       assert.ok(finishLogin.body.data.token)
+      assert.ok(finishLogin.body.data.trustedDeviceToken)
+      const rememberedPayload = verifyAccessToken(finishLogin.body.data.token)
+      assert.ok(rememberedPayload.exp - rememberedPayload.iat >= 29 * 86400)
+
+      clearLastSentAuthEmailForTest()
+      const rememberedLogin = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/login',
+        body: {
+          email: 'bilal@sportx.test',
+          password: 'StrongPassword1',
+          rememberMe: true,
+          trustedDeviceToken: finishLogin.body.data.trustedDeviceToken,
+        },
+      })
+      assert.equal(rememberedLogin.status, 200)
+      assert.equal(rememberedLogin.body.data.trustedDevice, true)
+      assert.equal(rememberedLogin.body.data.requiresOtp, undefined)
+      assert.ok(rememberedLogin.body.data.token)
+      assert.equal(getLastSentAuthEmailForTest(), null)
 
       const prevTokenVersion = storedUser.tokenVersion
       const forgotUnknown = await invokeApp(app, {
@@ -519,6 +539,7 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       })
       assert.equal(resetRes.status, 200)
       assert.equal(storedUser.tokenVersion, prevTokenVersion + 1)
+      assert.equal(storedUser.trustedDevices.length, 0)
       assert.equal(await storedUser.comparePassword('BetterPassword2'), true)
     } finally {
       User.findOne = origFindOne

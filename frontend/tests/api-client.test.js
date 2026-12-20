@@ -3,8 +3,12 @@ import { describe, it } from 'node:test'
 import {
   ApiClientError,
   buildQueryString,
+  clearAllTrustedDeviceTokens,
   getAuthToken,
+  getStaySignedInPreference,
+  getTrustedDeviceToken,
   setAuthToken,
+  setTrustedDeviceToken,
 } from '../src/api/client.js'
 import * as apiModules from '../src/api/index.js'
 
@@ -24,6 +28,10 @@ describe('Frontend API Client', () => {
     assert.equal(getAuthToken(), '')
     assert.doesNotThrow(() => setAuthToken('token'))
     assert.doesNotThrow(() => setAuthToken(''))
+    assert.equal(getStaySignedInPreference(), true)
+    assert.equal(getTrustedDeviceToken('user@sportx.test'), '')
+    assert.doesNotThrow(() => setTrustedDeviceToken('user@sportx.test', 'dev-token'))
+    assert.doesNotThrow(() => clearAllTrustedDeviceTokens())
   })
 
   it('builds query strings while skipping null, undefined, and empty values', () => {

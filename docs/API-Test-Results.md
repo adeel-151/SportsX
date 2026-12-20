@@ -57,8 +57,8 @@ Base URLs for local development:
 |---|---|---|
 | `GET` | `/api/health` | Public; reports database connection state |
 | `POST` | `/api/auth/register` | Public; creates unverified account (`requiresEmailVerification`) and emails activation link |
-| `POST` | `/api/auth/login` | Public; enforces email verification (`403` `EMAIL_NOT_VERIFIED` if pending) and emails mandatory Sign-In OTP (`requiresOtp`) |
-| `POST` | `/api/auth/verify-otp` | Public; rate-limited; verifies activation token or 6-digit Sign-In OTP and issues JWT |
+| `POST` | `/api/auth/login` | Public; enforces email verification (`403` `EMAIL_NOT_VERIFIED` if pending); signs in directly with valid 30-day `trustedDeviceToken` or emails Sign-In OTP (`requiresOtp`) |
+| `POST` | `/api/auth/verify-otp` | Public; rate-limited; verifies activation token or 6-digit Sign-In OTP and issues JWT (plus optional 30-day `trustedDeviceToken`) |
 | `POST` | `/api/auth/verify-email` | Public; rate-limited alias for `/api/auth/verify-otp` |
 | `POST` | `/api/auth/resend-otp` | Public; rate-limited with 60s cooldown; resends activation link or Sign-In OTP |
 | `POST` | `/api/auth/resend-verification` | Public; rate-limited alias for `/api/auth/resend-otp` |

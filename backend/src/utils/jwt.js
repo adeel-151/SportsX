@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken'
 
 const DEFAULT_EXPIRES_IN = '7d'
+const DEFAULT_REMEMBER_EXPIRES_IN = '30d'
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET
@@ -10,7 +11,11 @@ function getJwtSecret() {
   return secret
 }
 
-export function signAccessToken(user) {
+export function signAccessToken(user, { rememberMe = false } = {}) {
+  const expiresIn = rememberMe
+    ? process.env.JWT_REMEMBER_EXPIRES_IN || DEFAULT_REMEMBER_EXPIRES_IN
+    : process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN
+
   return jwt.sign(
     {
       sub: user._id.toString(),
@@ -20,7 +25,7 @@ export function signAccessToken(user) {
     getJwtSecret(),
     {
       algorithm: 'HS256',
-      expiresIn: process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN,
+      expiresIn,
     },
   )
 }

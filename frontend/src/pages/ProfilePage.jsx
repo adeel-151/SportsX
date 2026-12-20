@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { authApi, reportsApi, usersApi } from '../api'
-import { setAuthToken } from '../api/client.js'
+import { clearAllTrustedDeviceTokens, setAuthToken } from '../api/client.js'
 import EmptyState from '../components/EmptyState'
 import PageFrame from '../components/PageFrame'
 import PageHeader from '../components/PageHeader'
@@ -125,6 +125,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
     } catch {
       // Sign out locally even if token already expired
     } finally {
+      clearAllTrustedDeviceTokens()
       onSignOut()
     }
   }
@@ -154,6 +155,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
       if (res?.data?.token) {
         setAuthToken(res.data.token)
       }
+      clearAllTrustedDeviceTokens()
       if (res?.data?.user) {
         onUserUpdated(res.data.user)
       }

@@ -338,6 +338,17 @@ async function setupApiMocks(page, options = {}) {
 
     if (path === '/api/auth/login' && method === 'POST') {
       const body = request.postDataJSON() || {}
+      if (body.trustedDeviceToken === 'mock-trusted-device-30d') {
+        return fulfillJson(200, {
+          success: true,
+          message: 'Signed in from your remembered device.',
+          data: {
+            token: 'mock-jwt-token-v1',
+            user: ADMIN_USER,
+            trustedDevice: true,
+          },
+        })
+      }
       return fulfillJson(200, {
         success: true,
         message: 'Enter the 6-digit verification code sent to your email.',
@@ -360,7 +371,11 @@ async function setupApiMocks(page, options = {}) {
       }
       return fulfillJson(200, {
         success: true,
-        data: { token: 'mock-jwt-token-v1', user: ADMIN_USER },
+        data: {
+          token: 'mock-jwt-token-v1',
+          user: ADMIN_USER,
+          ...(body.rememberMe ? { trustedDeviceToken: 'mock-trusted-device-30d' } : {}),
+        },
       })
     }
 
@@ -829,8 +844,9 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.locator('form button[type="submit"]').click()
     await expect(page.getByRole('heading', { name: 'Password updated' })).toBeVisible()
 
-    // Sign In with mandatory 6-digit Email OTP verification
+    // Sign In with mandatory 6-digit Email OTP verification & Stay Signed In (30 days)
     await page.goto('/#/signin')
+    await expect(page.locator('input[name="rememberMe"]')).toBeChecked()
     await page.locator('input[name="email"]').fill('amina@sportx.test')
     await page.locator('input[name="password"]').fill('StrongPass123')
     await page.locator('form button[type="submit"]').click()
@@ -838,6 +854,15 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.locator('input[name="otp"]').fill('123456')
     await page.getByRole('button', { name: 'Verify & Sign In' }).click()
 
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+
+    // Sign Out and Sign In again on remembered browser -> skips OTP cleanly
+    await page.getByRole('button', { name: 'Account menu' }).click()
+    await page.getByRole('menuitem', { name: 'Sign Out' }).click()
+    await page.goto('/#/signin')
+    await expect(page.locator('input[name="email"]')).toHaveValue('amina@sportx.test')
+    await page.locator('input[name="password"]').fill('StrongPass123')
+    await page.locator('main').getByRole('button', { name: 'Sign In', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
 
     // Orders + Order Detail

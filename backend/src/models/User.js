@@ -117,6 +117,16 @@ const userSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
+    trustedDevices: {
+      type: [
+        {
+          tokenHash: { type: String, required: true },
+          expiresAt: { type: Date, required: true },
+        },
+      ],
+      default: [],
+      select: false,
+    },
     location: {
       type: locationSchema,
       default: () => ({}),

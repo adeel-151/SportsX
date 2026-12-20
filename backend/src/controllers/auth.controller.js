@@ -20,7 +20,9 @@ const OTP_TTL_MS = 10 * 60 * 1000
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000
 const RESET_TTL_MS = 15 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
+const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_OTP_ATTEMPTS = 5
+const MAX_TRUSTED_DEVICES = 5
 
 function sha256Hex(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex')
@@ -98,6 +100,43 @@ function clearResetFields(user) {
   user.resetExpiresAt = null
   user.resetAttempts = 0
   user.resetResendAfter = null
+}
+
+function pruneExpiredTrustedDevices(user) {
+  const now = Date.now()
+  const existing = Array.isArray(user.trustedDevices) ? user.trustedDevices : []
+  const active = existing.filter(
+    (item) => item && item.tokenHash && item.expiresAt && new Date(item.expiresAt).getTime() > now,
+  )
+  const changed = active.length !== existing.length
+  if (changed) {
+    user.trustedDevices = active
+  }
+  return { active, changed }
+}
+
+function hasValidTrustedDevice(user, rawDeviceToken) {
+  if (!rawDeviceToken || typeof rawDeviceToken !== 'string') {
+    return { valid: false, prunedChanged: false }
+  }
+  const incomingHash = sha256Hex(rawDeviceToken.trim())
+  const { active, changed } = pruneExpiredTrustedDevices(user)
+  const valid = active.some((entry) => safeHashEqual(entry.tokenHash, incomingHash))
+  return { valid, prunedChanged: changed }
+}
+
+function issueTrustedDeviceToken(user) {
+  const { active } = pruneExpiredTrustedDevices(user)
+  const deviceToken = crypto.randomBytes(24).toString('hex')
+  const updated = [
+    ...active,
+    {
+      tokenHash: sha256Hex(deviceToken),
+      expiresAt: new Date(Date.now() + TRUSTED_DEVICE_TTL_MS),
+    },
+  ].slice(-MAX_TRUSTED_DEVICES)
+  user.trustedDevices = updated
+  return deviceToken
 }
 
 export const register = asyncHandler(async (req, res) => {
@@ -198,7 +237,7 @@ export const register = asyncHandler(async (req, res) => {
 })
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body || {}
+  const { email, password, rememberMe = false, trustedDeviceToken = '' } = req.body || {}
 
   if (!email || !password) {
     throw new ApiError(400, 'Email and password are required.')
@@ -210,7 +249,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const normalizedEmail = validateEmailInput(email)
   const user = await User.findOne({ email: normalizedEmail }).select(
-    '+passwordHash +otpResendAfter',
+    '+passwordHash +otpResendAfter +trustedDevices',
   )
 
   if (!user) {
@@ -246,6 +285,29 @@ export const login = asyncHandler(async (req, res) => {
     )
   }
 
+  const wantsRemember = Boolean(rememberMe)
+  const cleanDeviceToken = typeof trustedDeviceToken === 'string' ? trustedDeviceToken.trim() : ''
+  const { valid: isTrustedDevice, prunedChanged } = hasValidTrustedDevice(user, cleanDeviceToken)
+  if (isTrustedDevice) {
+    if (prunedChanged) {
+      await user.save()
+    }
+    const authToken = signAccessToken(user, { rememberMe: wantsRemember })
+    return res.status(200).json({
+      success: true,
+      message: 'Signed in from your remembered device.',
+      data: {
+        token: authToken,
+        user,
+        trustedDevice: true,
+        trustedDeviceDays: 30,
+      },
+    })
+  }
+  if (prunedChanged) {
+    await user.save()
+  }
+
   const { otp, fields } = generateLoginOtpArtifacts()
   Object.assign(user, fields)
   await user.save()
@@ -271,14 +333,15 @@ export const login = asyncHandler(async (req, res) => {
 })
 
 export const verifyOtp = asyncHandler(async (req, res) => {
-  const { email, otp, token: rawVerifyToken } = req.body || {}
+  const { email, otp, token: rawVerifyToken, rememberMe = false, rememberDevice = false } = req.body || {}
   const verifyToken = typeof rawVerifyToken === 'string' ? rawVerifyToken.trim() : ''
+  const shouldRememberDevice = Boolean(rememberMe || rememberDevice)
 
   let user = null
   if (verifyToken) {
     const tokenHash = sha256Hex(verifyToken)
     user = await User.findOne({ verifyTokenHash: tokenHash }).select(
-      '+otpHash +otpPurpose +otpExpiresAt +otpAttempts +otpResendAfter +verifyTokenHash +verifyTokenExpiresAt',
+      '+otpHash +otpPurpose +otpExpiresAt +otpAttempts +otpResendAfter +verifyTokenHash +verifyTokenExpiresAt +trustedDevices',
     )
     if (!user || !user.verifyTokenExpiresAt || user.verifyTokenExpiresAt.getTime() < Date.now()) {
       throw new ApiError(400, 'This verification link is invalid or has expired. Request a new link.')
@@ -288,7 +351,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     const cleanOtp = validateOtpCode(otp)
 
     user = await User.findOne({ email: normalizedEmail }).select(
-      '+otpHash +otpPurpose +otpExpiresAt +otpAttempts +otpResendAfter +verifyTokenHash +verifyTokenExpiresAt',
+      '+otpHash +otpPurpose +otpExpiresAt +otpAttempts +otpResendAfter +verifyTokenHash +verifyTokenExpiresAt +trustedDevices',
     )
 
     if (!user || !user.otpHash || !user.otpExpiresAt) {
@@ -330,15 +393,17 @@ export const verifyOtp = asyncHandler(async (req, res) => {
 
   user.isEmailVerified = true
   clearVerificationFields(user)
+  const trustedDeviceToken = shouldRememberDevice ? issueTrustedDeviceToken(user) : ''
   await user.save()
 
-  const authToken = signAccessToken(user)
+  const authToken = signAccessToken(user, { rememberMe: shouldRememberDevice })
   res.status(200).json({
     success: true,
     message: verifyToken ? 'Account activated! Welcome to SportX.' : 'Sign-in verified.',
     data: {
       token: authToken,
       user,
+      ...(trustedDeviceToken ? { trustedDeviceToken, trustedDeviceDays: 30 } : {}),
     },
   })
 })
@@ -520,6 +585,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.passwordHash = await User.hashPassword(newPassword)
   user.tokenVersion = (user.tokenVersion ?? 0) + 1
   user.isEmailVerified = true
+  user.trustedDevices = []
   clearResetFields(user)
   clearVerificationFields(user)
   await user.save()
@@ -531,11 +597,14 @@ export const resetPassword = asyncHandler(async (req, res) => {
 })
 
 export const logoutAll = asyncHandler(async (req, res) => {
-  await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } })
+  await User.findByIdAndUpdate(req.user._id, {
+    $inc: { tokenVersion: 1 },
+    $set: { trustedDevices: [] },
+  })
 
   res.status(200).json({
     success: true,
-    message: 'All active sessions have been revoked.',
+    message: 'All active sessions and remembered devices have been revoked.',
   })
 })
 
@@ -568,6 +637,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   user.passwordHash = await User.hashPassword(newPassword)
   user.tokenVersion = (user.tokenVersion ?? 0) + 1
+  user.trustedDevices = []
   await user.save()
 
   const token = signAccessToken(user)
