@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { User } from '../models/index.js'
-import { sendAuthOtpEmail } from '../services/email.service.js'
+import { sendAuthEmail } from '../services/email.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { signAccessToken } from '../utils/jwt.js'
@@ -18,6 +18,7 @@ const SELF_REGISTER_ROLES = new Set(['buyer', 'seller'])
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('sportx_constant_time_dummy_password_123', 12)
 const OTP_TTL_MS = 10 * 60 * 1000
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000
+const RESET_TTL_MS = 15 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
 const MAX_OTP_ATTEMPTS = 5
 
@@ -32,26 +33,56 @@ function safeHashEqual(expectedHex, actualHex) {
   return crypto.timingSafeEqual(Buffer.from(expectedHex, 'hex'), Buffer.from(actualHex, 'hex'))
 }
 
-function generateVerificationArtifacts(purpose) {
-  const otp = String(crypto.randomInt(100000, 1000000))
+function generateSignupLinkArtifacts() {
+  const token = crypto.randomBytes(24).toString('hex')
   const now = Date.now()
-  const verifyToken = purpose === 'register' ? crypto.randomBytes(24).toString('hex') : ''
   return {
-    otp,
-    verifyToken,
+    token,
     fields: {
-      otpHash: sha256Hex(otp),
-      otpPurpose: purpose,
-      otpExpiresAt: new Date(now + OTP_TTL_MS),
+      otpHash: '',
+      otpPurpose: '',
+      otpExpiresAt: null,
       otpAttempts: 0,
       otpResendAfter: new Date(now + RESEND_COOLDOWN_MS),
-      verifyTokenHash: verifyToken ? sha256Hex(verifyToken) : '',
-      verifyTokenExpiresAt: verifyToken ? new Date(now + VERIFY_TOKEN_TTL_MS) : null,
+      verifyTokenHash: sha256Hex(token),
+      verifyTokenExpiresAt: new Date(now + VERIFY_TOKEN_TTL_MS),
     },
   }
 }
 
-function clearOtpFields(user) {
+function generateLoginOtpArtifacts() {
+  const otp = String(crypto.randomInt(100000, 1000000))
+  const now = Date.now()
+  return {
+    otp,
+    fields: {
+      otpHash: sha256Hex(otp),
+      otpPurpose: 'login',
+      otpExpiresAt: new Date(now + OTP_TTL_MS),
+      otpAttempts: 0,
+      otpResendAfter: new Date(now + RESEND_COOLDOWN_MS),
+    },
+  }
+}
+
+function generateResetArtifacts() {
+  const otp = String(crypto.randomInt(100000, 1000000))
+  const token = crypto.randomBytes(24).toString('hex')
+  const now = Date.now()
+  return {
+    otp,
+    token,
+    fields: {
+      resetOtpHash: sha256Hex(otp),
+      resetTokenHash: sha256Hex(token),
+      resetExpiresAt: new Date(now + RESET_TTL_MS),
+      resetAttempts: 0,
+      resetResendAfter: new Date(now + RESEND_COOLDOWN_MS),
+    },
+  }
+}
+
+function clearVerificationFields(user) {
   user.otpHash = ''
   user.otpPurpose = ''
   user.otpExpiresAt = null
@@ -59,6 +90,14 @@ function clearOtpFields(user) {
   user.otpResendAfter = null
   user.verifyTokenHash = ''
   user.verifyTokenExpiresAt = null
+}
+
+function clearResetFields(user) {
+  user.resetOtpHash = ''
+  user.resetTokenHash = ''
+  user.resetExpiresAt = null
+  user.resetAttempts = 0
+  user.resetResendAfter = null
 }
 
 export const register = asyncHandler(async (req, res) => {
@@ -105,7 +144,7 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await User.hashPassword(password)
-  const { otp, verifyToken, fields } = generateVerificationArtifacts('register')
+  const { token: verifyToken, fields } = generateSignupLinkArtifacts()
   let user
   let isBrandNew = false
 
@@ -133,11 +172,10 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   try {
-    await sendAuthOtpEmail({
+    await sendAuthEmail({
       to: user.email,
       fullName: user.fullName,
-      otp,
-      verifyToken,
+      token: verifyToken,
       purpose: 'register',
     })
   } catch (err) {
@@ -149,12 +187,11 @@ export const register = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Account created. Enter the 6-digit OTP or open the link sent to your email to verify.',
+    message: 'Account created! Open the activation link we sent to your email to verify your account.',
     data: {
-      requiresOtp: true,
+      requiresEmailVerification: true,
       email: user.email,
       purpose: 'register',
-      expiresInSeconds: OTP_TTL_MS / 1000,
       resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000,
     },
   })
@@ -172,7 +209,9 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   const normalizedEmail = validateEmailInput(email)
-  const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash')
+  const user = await User.findOne({ email: normalizedEmail }).select(
+    '+passwordHash +otpResendAfter',
+  )
 
   if (!user) {
     await bcrypt.compare(password.slice(0, 128), DUMMY_PASSWORD_HASH)
@@ -188,26 +227,43 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(403, `Account is currently ${user.accountStatus}. Contact support.`)
   }
 
-  const purpose = user.isEmailVerified === false ? 'register' : 'login'
-  const { otp, verifyToken, fields } = generateVerificationArtifacts(purpose)
+  if (user.isEmailVerified === false) {
+    if (!user.otpResendAfter || user.otpResendAfter.getTime() <= Date.now()) {
+      const { token: verifyToken, fields } = generateSignupLinkArtifacts()
+      Object.assign(user, fields)
+      await user.save()
+      await sendAuthEmail({
+        to: user.email,
+        fullName: user.fullName,
+        token: verifyToken,
+        purpose: 'register',
+      })
+    }
+    throw new ApiError(
+      403,
+      'Your email is not verified yet. Check your inbox for your activation link.',
+      { code: 'EMAIL_NOT_VERIFIED', email: user.email },
+    )
+  }
+
+  const { otp, fields } = generateLoginOtpArtifacts()
   Object.assign(user, fields)
   await user.save()
 
-  await sendAuthOtpEmail({
+  await sendAuthEmail({
     to: user.email,
     fullName: user.fullName,
     otp,
-    verifyToken,
-    purpose,
+    purpose: 'login',
   })
 
   res.status(200).json({
     success: true,
-    message: 'Enter the 6-digit verification code sent to your email to finish signing in.',
+    message: 'Enter the 6-digit OTP sent to your email to finish signing in.',
     data: {
       requiresOtp: true,
       email: user.email,
-      purpose,
+      purpose: 'login',
       expiresInSeconds: OTP_TTL_MS / 1000,
       resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000,
     },
@@ -225,7 +281,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
       '+otpHash +otpPurpose +otpExpiresAt +otpAttempts +otpResendAfter +verifyTokenHash +verifyTokenExpiresAt',
     )
     if (!user || !user.verifyTokenExpiresAt || user.verifyTokenExpiresAt.getTime() < Date.now()) {
-      throw new ApiError(400, 'This verification link is invalid or has expired. Request a new code.')
+      throw new ApiError(400, 'This verification link is invalid or has expired. Request a new link.')
     }
   } else {
     const normalizedEmail = validateEmailInput(email)
@@ -236,17 +292,17 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     )
 
     if (!user || !user.otpHash || !user.otpExpiresAt) {
-      throw new ApiError(400, 'No active verification code found. Please request a new OTP.')
+      throw new ApiError(400, 'No active verification code found. Please sign in again to get a new OTP.')
     }
 
     if (user.otpExpiresAt.getTime() < Date.now()) {
-      clearOtpFields(user)
+      clearVerificationFields(user)
       await user.save()
       throw new ApiError(400, 'Your verification code has expired. Please request a new OTP.')
     }
 
     if ((user.otpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
-      clearOtpFields(user)
+      clearVerificationFields(user)
       await user.save()
       throw new ApiError(429, 'Too many invalid OTP attempts. Request a fresh verification code.')
     }
@@ -256,7 +312,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
       user.otpAttempts = (user.otpAttempts || 0) + 1
       const attemptsLeft = MAX_OTP_ATTEMPTS - user.otpAttempts
       if (attemptsLeft <= 0) {
-        clearOtpFields(user)
+        clearVerificationFields(user)
         await user.save()
         throw new ApiError(429, 'Too many invalid OTP attempts. Request a fresh verification code.')
       }
@@ -273,13 +329,13 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   }
 
   user.isEmailVerified = true
-  clearOtpFields(user)
+  clearVerificationFields(user)
   await user.save()
 
   const authToken = signAccessToken(user)
   res.status(200).json({
     success: true,
-    message: 'Verification successful.',
+    message: verifyToken ? 'Account activated! Welcome to SportX.' : 'Sign-in verified.',
     data: {
       token: authToken,
       user,
@@ -300,32 +356,165 @@ export const resendOtp = asyncHandler(async (req, res) => {
 
   if (user.otpResendAfter && user.otpResendAfter.getTime() > Date.now()) {
     const secondsLeft = Math.max(1, Math.ceil((user.otpResendAfter.getTime() - Date.now()) / 1000))
-    throw new ApiError(429, `Please wait ${secondsLeft}s before requesting another code.`)
+    throw new ApiError(429, `Please wait ${secondsLeft}s before requesting another email.`)
   }
 
-  const purpose = user.isEmailVerified === false ? 'register' : user.otpPurpose || 'login'
-  const { otp, verifyToken, fields } = generateVerificationArtifacts(purpose)
+  if (user.isEmailVerified === false) {
+    const { token: verifyToken, fields } = generateSignupLinkArtifacts()
+    Object.assign(user, fields)
+    await user.save()
+
+    await sendAuthEmail({
+      to: user.email,
+      fullName: user.fullName,
+      token: verifyToken,
+      purpose: 'register',
+    })
+
+    return res.status(200).json({
+      success: true,
+      message: 'A fresh activation link has been sent to your email.',
+      data: {
+        requiresEmailVerification: true,
+        email: user.email,
+        purpose: 'register',
+        resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000,
+      },
+    })
+  }
+
+  const { otp, fields } = generateLoginOtpArtifacts()
   Object.assign(user, fields)
   await user.save()
 
-  await sendAuthOtpEmail({
+  await sendAuthEmail({
     to: user.email,
     fullName: user.fullName,
     otp,
-    verifyToken,
-    purpose,
+    purpose: 'login',
   })
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
-    message: 'A new 6-digit verification code has been sent to your email.',
+    message: 'A new 6-digit OTP has been sent to your email.',
     data: {
       requiresOtp: true,
       email: user.email,
-      purpose,
+      purpose: 'login',
       expiresInSeconds: OTP_TTL_MS / 1000,
       resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000,
     },
+  })
+})
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body || {}
+  const normalizedEmail = validateEmailInput(email)
+
+  const genericMessage =
+    'If an active account exists for this email address, password reset instructions have been sent.'
+
+  const user = await User.findOne({ email: normalizedEmail }).select('+resetResendAfter')
+  if (!user || user.accountStatus !== 'active') {
+    return res.status(200).json({
+      success: true,
+      message: genericMessage,
+      data: { resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000 },
+    })
+  }
+
+  if (user.resetResendAfter && user.resetResendAfter.getTime() > Date.now()) {
+    const secondsLeft = Math.max(1, Math.ceil((user.resetResendAfter.getTime() - Date.now()) / 1000))
+    throw new ApiError(429, `Please wait ${secondsLeft}s before requesting another reset email.`)
+  }
+
+  const { otp, token: resetToken, fields } = generateResetArtifacts()
+  Object.assign(user, fields)
+  await user.save()
+
+  await sendAuthEmail({
+    to: user.email,
+    fullName: user.fullName,
+    otp,
+    token: resetToken,
+    purpose: 'reset',
+  })
+
+  return res.status(200).json({
+    success: true,
+    message: genericMessage,
+    data: { resendCooldownSeconds: RESEND_COOLDOWN_MS / 1000 },
+  })
+})
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, otp, token: rawResetToken, newPassword } = req.body || {}
+  const resetToken = typeof rawResetToken === 'string' ? rawResetToken.trim() : ''
+
+  if (!newPassword) {
+    throw new ApiError(400, 'New password is required.')
+  }
+  validatePasswordStrength(newPassword)
+
+  let user = null
+  if (resetToken) {
+    const tokenHash = sha256Hex(resetToken)
+    user = await User.findOne({ resetTokenHash: tokenHash }).select(
+      '+passwordHash +resetOtpHash +resetTokenHash +resetExpiresAt +resetAttempts +resetResendAfter',
+    )
+    if (!user || !user.resetExpiresAt || user.resetExpiresAt.getTime() < Date.now()) {
+      throw new ApiError(400, 'This password reset link is invalid or has expired.')
+    }
+  } else {
+    const normalizedEmail = validateEmailInput(email)
+    const cleanOtp = validateOtpCode(otp)
+
+    user = await User.findOne({ email: normalizedEmail }).select(
+      '+passwordHash +resetOtpHash +resetTokenHash +resetExpiresAt +resetAttempts +resetResendAfter',
+    )
+    if (!user || !user.resetOtpHash || !user.resetExpiresAt) {
+      throw new ApiError(400, 'No active password reset code found. Request a fresh reset email.')
+    }
+
+    if (user.resetExpiresAt.getTime() < Date.now()) {
+      clearResetFields(user)
+      await user.save()
+      throw new ApiError(400, 'This reset code has expired. Please request a new password reset.')
+    }
+
+    if ((user.resetAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      clearResetFields(user)
+      await user.save()
+      throw new ApiError(429, 'Too many invalid reset attempts. Request a fresh reset email.')
+    }
+
+    if (!safeHashEqual(user.resetOtpHash, sha256Hex(cleanOtp))) {
+      user.resetAttempts = (user.resetAttempts || 0) + 1
+      const left = MAX_OTP_ATTEMPTS - user.resetAttempts
+      if (left <= 0) {
+        clearResetFields(user)
+        await user.save()
+        throw new ApiError(429, 'Too many invalid reset attempts. Request a fresh reset email.')
+      }
+      await user.save()
+      throw new ApiError(401, `Incorrect reset code (${left} ${left === 1 ? 'attempt' : 'attempts'} left).`)
+    }
+  }
+
+  if (user.accountStatus !== 'active') {
+    throw new ApiError(403, `Account is currently ${user.accountStatus}. Contact support.`)
+  }
+
+  user.passwordHash = await User.hashPassword(newPassword)
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1
+  user.isEmailVerified = true
+  clearResetFields(user)
+  clearVerificationFields(user)
+  await user.save()
+
+  return res.status(200).json({
+    success: true,
+    message: 'Password reset successfully. Sign in with your new password.',
   })
 })
 

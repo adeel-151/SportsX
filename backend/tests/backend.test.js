@@ -398,7 +398,7 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
     assert.match(resMissingPhone.body.message, /phone/i)
   })
 
-  it('POST /api/auth/register, /login, /verify-otp enforce mandatory email OTP verification', async () => {
+  it('POST /api/auth/register sends activation link, /login enforces Email OTP, and /forgot-password resets password', async () => {
     clearLastSentAuthEmailForTest()
     const origFindOne = User.findOne
     const origCreate = User.create
@@ -408,7 +408,8 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       const match =
         storedUser &&
         ((query.email && storedUser.email === query.email) ||
-          (query.verifyTokenHash && storedUser.verifyTokenHash === query.verifyTokenHash))
+          (query.verifyTokenHash && storedUser.verifyTokenHash === query.verifyTokenHash) ||
+          (query.resetTokenHash && storedUser.resetTokenHash === query.resetTokenHash))
           ? storedUser
           : null
       const q = Promise.resolve(match)
@@ -435,25 +436,26 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
         },
       })
       assert.equal(regRes.status, 201)
-      assert.equal(regRes.body.data.requiresOtp, true)
+      assert.equal(regRes.body.data.requiresEmailVerification, true)
       assert.equal(regRes.body.data.token, undefined)
       assert.equal(storedUser.isEmailVerified, false)
 
       const sentReg = getLastSentAuthEmailForTest()
-      assert.ok(sentReg && /^\d{6}$/.test(sentReg.otp))
+      assert.ok(sentReg && sentReg.verifyToken && sentReg.verifyToken.length >= 24)
+      assert.match(sentReg.actionUrl, /#\/verify-email\?token=/)
 
-      const wrongOtp = await invokeApp(app, {
+      const unverifiedLogin = await invokeApp(app, {
         method: 'POST',
-        url: '/api/auth/verify-otp',
-        body: { email: 'bilal@sportx.test', otp: sentReg.otp === '000000' ? '111111' : '000000' },
+        url: '/api/auth/login',
+        body: { email: 'bilal@sportx.test', password: 'StrongPassword1' },
       })
-      assert.equal(wrongOtp.status, 401)
-      assert.match(wrongOtp.body.message, /4 attempts left/i)
+      assert.equal(unverifiedLogin.status, 403)
+      assert.equal(unverifiedLogin.body.details.code, 'EMAIL_NOT_VERIFIED')
 
       const verifyRes = await invokeApp(app, {
         method: 'POST',
-        url: '/api/auth/verify-otp',
-        body: { email: 'bilal@sportx.test', otp: sentReg.otp },
+        url: '/api/auth/verify-email',
+        body: { token: sentReg.verifyToken },
       })
       assert.equal(verifyRes.status, 200)
       assert.ok(verifyRes.body.data.token)
@@ -470,6 +472,16 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       assert.equal(loginRes.body.data.token, undefined)
 
       const sentLogin = getLastSentAuthEmailForTest()
+      assert.ok(sentLogin && /^\d{6}$/.test(sentLogin.otp))
+
+      const wrongOtp = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/verify-otp',
+        body: { email: 'bilal@sportx.test', otp: sentLogin.otp === '000000' ? '111111' : '000000' },
+      })
+      assert.equal(wrongOtp.status, 401)
+      assert.match(wrongOtp.body.message, /4 attempts left/i)
+
       const finishLogin = await invokeApp(app, {
         method: 'POST',
         url: '/api/auth/verify-otp',
@@ -477,9 +489,83 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       })
       assert.equal(finishLogin.status, 200)
       assert.ok(finishLogin.body.data.token)
+
+      const prevTokenVersion = storedUser.tokenVersion
+      const forgotUnknown = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/forgot-password',
+        body: { email: 'nobody@sportx.test' },
+      })
+      assert.equal(forgotUnknown.status, 200)
+
+      const forgotRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/forgot-password',
+        body: { email: 'bilal@sportx.test' },
+      })
+      assert.equal(forgotRes.status, 200)
+      const sentReset = getLastSentAuthEmailForTest()
+      assert.equal(sentReset.purpose, 'reset')
+      assert.ok(/^\d{6}$/.test(sentReset.otp) && sentReset.resetToken)
+
+      const resetRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/reset-password',
+        body: {
+          email: 'bilal@sportx.test',
+          otp: sentReset.otp,
+          newPassword: 'BetterPassword2',
+        },
+      })
+      assert.equal(resetRes.status, 200)
+      assert.equal(storedUser.tokenVersion, prevTokenVersion + 1)
+      assert.equal(await storedUser.comparePassword('BetterPassword2'), true)
     } finally {
       User.findOne = origFindOne
       User.create = origCreate
+    }
+  })
+
+  it('sendAuthEmail supports Brevo and Resend with automatic provider fallback', async () => {
+    const origFetch = globalThis.fetch
+    const origBrevo = process.env.BREVO_API_KEY
+    const origResend = process.env.RESEND_API_KEY
+    const origProvider = process.env.EMAIL_PROVIDER
+    const calls = []
+
+    process.env.BREVO_API_KEY = 'xkeysib-test-key'
+    process.env.RESEND_API_KEY = 're_test_key'
+    process.env.EMAIL_PROVIDER = 'brevo'
+
+    globalThis.fetch = async (url) => {
+      calls.push(String(url))
+      if (String(url).includes('brevo.com')) {
+        return new Response('rate limit', { status: 429 })
+      }
+      return new Response(JSON.stringify({ id: 'resend-ok' }), { status: 200 })
+    }
+
+    try {
+      const { sendAuthEmail } = await import('../src/services/email.service.js')
+      const result = await sendAuthEmail({
+        to: 'fallback@sportx.test',
+        fullName: 'Fallback Tester',
+        otp: '654321',
+        purpose: 'login',
+      })
+      assert.equal(result.delivered, true)
+      assert.equal(result.provider, 'resend')
+      assert.equal(calls.length, 2)
+      assert.match(calls[0], /brevo\.com/)
+      assert.match(calls[1], /resend\.com/)
+    } finally {
+      globalThis.fetch = origFetch
+      if (origBrevo === undefined) delete process.env.BREVO_API_KEY
+      else process.env.BREVO_API_KEY = origBrevo
+      if (origResend === undefined) delete process.env.RESEND_API_KEY
+      else process.env.RESEND_API_KEY = origResend
+      if (origProvider === undefined) delete process.env.EMAIL_PROVIDER
+      else process.env.EMAIL_PROVIDER = origProvider
     }
   })
 

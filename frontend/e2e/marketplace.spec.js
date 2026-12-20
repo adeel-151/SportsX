@@ -326,9 +326,9 @@ async function setupApiMocks(page, options = {}) {
       const body = request.postDataJSON() || {}
       return fulfillJson(201, {
         success: true,
-        message: 'Verification code sent.',
+        message: 'Activation link sent to your email.',
         data: {
-          requiresOtp: true,
+          requiresEmailVerification: true,
           email: body.email || 'player@sportx.test',
           purpose: 'register',
           resendCooldownSeconds: 60,
@@ -350,9 +350,9 @@ async function setupApiMocks(page, options = {}) {
       })
     }
 
-    if (path === '/api/auth/verify-otp' && method === 'POST') {
+    if ((path === '/api/auth/verify-otp' || path === '/api/auth/verify-email') && method === 'POST') {
       const body = request.postDataJSON() || {}
-      if (body.otp && body.otp !== '123456') {
+      if (!body.token && body.otp && body.otp !== '123456') {
         return fulfillJson(401, {
           success: false,
           message: 'Incorrect verification code (4 attempts left).',
@@ -364,11 +364,34 @@ async function setupApiMocks(page, options = {}) {
       })
     }
 
-    if (path === '/api/auth/resend-otp' && method === 'POST') {
+    if ((path === '/api/auth/resend-otp' || path === '/api/auth/resend-verification') && method === 'POST') {
       return fulfillJson(200, {
         success: true,
-        message: 'New 6-digit OTP sent.',
+        message: 'Fresh verification email sent.',
         data: { requiresOtp: true, resendCooldownSeconds: 60 },
+      })
+    }
+
+    if (path === '/api/auth/forgot-password' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      return fulfillJson(200, {
+        success: true,
+        message: 'If an account matches that email, a reset link and 6-digit code have been sent.',
+        data: { email: body.email || 'amina@sportx.test', expiresInSeconds: 900 },
+      })
+    }
+
+    if (path === '/api/auth/reset-password' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      if (!body.token && body.otp && body.otp !== '123456') {
+        return fulfillJson(401, {
+          success: false,
+          message: 'Incorrect reset code (4 attempts left).',
+        })
+      }
+      return fulfillJson(200, {
+        success: true,
+        message: 'Password reset successfully. Sign in with your new password.',
       })
     }
 
@@ -739,18 +762,37 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
     const mockTracker = await setupApiMocks(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    // Sign Up validation (inline errors, phone required, password rules & confirm mismatch)
+    // Sign Up validation + Email Activation Link screen
     await page.goto('/#/signup')
-    await page.getByRole('button', { name: 'Continue & Verify Email' }).click()
+    await page.getByRole('button', { name: 'Create Account & Send Link' }).click()
     await expect(page.getByText('Full name is required.')).toBeVisible()
     await expect(page.getByText('Mobile or phone number is required.')).toBeVisible()
     await expect(page.getByText('Email address is required.')).toBeVisible()
+
+    await page.locator('input[name="fullName"]').fill('Amina Tariq')
+    await page.locator('input[name="phone"]').fill('+92 300 1234567')
+    await page.locator('input[name="email"]').fill('amina@sportx.test')
+    await page.locator('input[name="password"]').fill('StrongPass123')
+    await page.locator('input[name="confirmPassword"]').fill('StrongPass123')
+    await page.getByRole('button', { name: 'Create Account & Send Link' }).click()
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+
+    // Forgot & Reset Password flow
+    await page.goto('/#/forgot-password')
+    await page.locator('input[name="email"]').fill('amina@sportx.test')
+    await page.getByRole('button', { name: 'Send Reset Code & Link' }).click()
+    await expect(page.locator('input[name="otp"]')).toBeVisible()
+    await page.locator('input[name="otp"]').fill('123456')
+    await page.locator('input[name="newPassword"]').fill('StrongPass123')
+    await page.locator('input[name="confirmNewPassword"]').fill('StrongPass123')
+    await page.locator('form button[type="submit"]').click()
+    await expect(page.getByRole('heading', { name: 'Password updated' })).toBeVisible()
 
     // Sign In with mandatory 6-digit Email OTP verification
     await page.goto('/#/signin')
     await page.locator('input[name="email"]').fill('amina@sportx.test')
     await page.locator('input[name="password"]').fill('StrongPass123')
-    await page.getByRole('button', { name: 'Continue & Get OTP' }).click()
+    await page.locator('form button[type="submit"]').click()
     await expect(page.getByRole('heading', { name: 'Enter verification code' })).toBeVisible()
     await page.locator('input[name="otp"]').fill('123456')
     await page.getByRole('button', { name: 'Verify & Sign In' }).click()

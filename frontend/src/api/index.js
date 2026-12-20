@@ -4,7 +4,12 @@ export const authApi = {
   register: (payload) => apiFetch('/api/auth/register', { method: 'POST', body: payload, auth: false }),
   login: (payload) => apiFetch('/api/auth/login', { method: 'POST', body: payload, auth: false }),
   verifyOtp: (payload) => apiFetch('/api/auth/verify-otp', { method: 'POST', body: payload, auth: false }),
+  verifyEmail: (payload) => apiFetch('/api/auth/verify-email', { method: 'POST', body: payload, auth: false }),
   resendOtp: (payload) => apiFetch('/api/auth/resend-otp', { method: 'POST', body: payload, auth: false }),
+  forgotPassword: (payload) =>
+    apiFetch('/api/auth/forgot-password', { method: 'POST', body: payload, auth: false }),
+  resetPassword: (payload) =>
+    apiFetch('/api/auth/reset-password', { method: 'POST', body: payload, auth: false }),
   changePassword: (payload) => apiFetch('/api/auth/change-password', { method: 'PUT', body: payload }),
   logoutAll: () => apiFetch('/api/auth/logout-all', { method: 'POST' }),
 }
