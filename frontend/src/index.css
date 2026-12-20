@@ -68,47 +68,41 @@
   .sx-text-link { @apply inline-flex items-center gap-2 text-sm font-bold text-sx-primary transition-colors hover:text-sx-primary-hover; }
 
   .sx-hero { @apply overflow-hidden bg-sx-ink py-14 text-white md:py-20; }
-  .sx-hero-grid { @apply grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-14; }
+  .sx-hero-grid { @apply grid items-center gap-10 lg:grid-cols-[1.08fr_.92fr] lg:gap-14; }
   .sx-hero-content { @apply relative z-10; }
-  .sx-hero-eyebrow { @apply mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
+  .sx-hero-eyebrow { @apply mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
   .sx-hero-dot { @apply h-2 w-2 bg-sx-accent; }
-  .sx-hero-title { @apply m-0 font-display text-5xl font-extrabold leading-[.98] tracking-[-.06em] text-white sm:text-6xl lg:text-7xl; }
+  .sx-hero-title { @apply m-0 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.25rem]; }
   .sx-hero-title span { @apply text-sx-accent; }
-  .sx-hero-subtitle { @apply mt-6 max-w-xl text-base leading-7 text-white/70 md:text-lg; }
-  .sx-hero-search { @apply mt-8 flex min-h-14 items-center gap-3 border border-white/20 bg-white px-4 text-sx-muted; }
-  .sx-hero-search input { @apply min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:ring-0; }
-  .sx-hero-search-btn { @apply h-10 bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:bg-sx-primary-hover; }
-  .sx-hero-actions { @apply mt-5 flex flex-wrap gap-3; }
+  .sx-hero-subtitle { @apply mt-5 max-w-lg text-base leading-7 text-white/75 md:text-[1.0625rem]; }
+  .sx-hero-actions { @apply mt-8 flex flex-wrap gap-3.5; }
   .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 border px-5 text-sm font-bold transition-colors; }
   .sx-btn-lime { @apply border-sx-accent bg-sx-accent text-sx-ink hover:border-sx-accent-hover hover:bg-sx-accent-hover; }
   .sx-btn-ghost-dark { @apply border-white/30 bg-transparent text-white hover:border-white hover:bg-white/10; }
   .sx-btn-dark { @apply border-sx-ink bg-sx-ink text-white hover:border-sx-primary hover:bg-sx-primary; }
   .sx-btn-outline { @apply border-sx-border bg-transparent text-sx-ink hover:border-sx-primary hover:text-sx-primary; }
-  .sx-hero-meta { @apply mt-8 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/15 pt-5; }
+  .sx-hero-meta { @apply mt-10 flex flex-wrap gap-x-9 gap-y-4 border-t border-white/15 pt-6; }
   .sx-hero-stat { @apply flex flex-col gap-1; }
   .sx-hero-stat strong { @apply text-base font-bold text-white; }
   .sx-hero-stat span { @apply text-xs text-white/55; }
   .sx-hero-visual { @apply relative; }
-  .sx-hero-photo-frame { @apply relative aspect-[1.15/1] overflow-hidden border border-white/10 bg-sx-primary-deep; }
+  .sx-hero-photo-frame { @apply relative aspect-[1.15/1] overflow-hidden border border-white/15 bg-sx-primary-deep; }
   .sx-hero-photo { @apply h-full w-full object-cover; }
   .sx-hero-photo-overlay { @apply pointer-events-none absolute inset-0 bg-gradient-to-t from-sx-ink/35 via-transparent to-transparent; }
 
   .sx-categories-section, .sx-catalog-section, .sx-seller-section, .sx-trust-section { @apply py-16 md:py-20; }
-  .sx-categories-section { @apply bg-white; }
-  .sx-category-grid { @apply grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6; }
-  .sx-category-card { @apply relative flex min-h-44 flex-col justify-between overflow-hidden border border-sx-border bg-sx-soft p-4 text-left transition-colors hover:border-sx-primary; }
-  .sx-category-card.has-image { @apply text-white; }
-  .sx-category-img { @apply absolute inset-0 h-full w-full object-cover transition-transform duration-500; }
-  .sx-category-card:hover .sx-category-img { @apply scale-105; }
-  .sx-category-fallback { @apply absolute inset-0 bg-sx-primary/10; }
-  .sx-category-scrim { @apply absolute inset-0 bg-gradient-to-t from-sx-ink/85 via-sx-ink/15 to-sx-ink/10; }
-  .sx-category-top, .sx-category-bottom { @apply relative z-10 flex items-center justify-between gap-2; }
-  .sx-category-icon { @apply inline-flex h-9 w-9 items-center justify-center border border-white/30 bg-white/10; }
-  .sx-category-arrow { @apply inline-flex h-8 w-8 items-center justify-center border border-white/30; }
-  .sx-category-bottom { @apply items-end; }
-  .sx-category-bottom strong { @apply text-base font-bold; }
-  .sx-category-bottom span { @apply text-xs opacity-75; }
-  .sx-category-card.is-selected { @apply outline outline-2 outline-sx-primary outline-offset-2; }
+  .sx-categories-section { @apply border-b border-sx-border bg-white; }
+  .sx-category-grid { @apply grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5; }
+  .sx-category-card { @apply relative flex min-h-40 flex-col justify-between border border-sx-border bg-sx-canvas p-5 text-left text-sx-ink transition-all hover:border-sx-primary hover:bg-white hover:shadow-md; }
+  .sx-category-top { @apply flex items-start justify-between gap-2; }
+  .sx-category-icon { @apply inline-flex h-12 w-12 items-center justify-center border border-sx-border bg-white text-sx-primary transition-colors; }
+  .sx-category-card:hover .sx-category-icon { @apply border-sx-primary bg-sx-primary text-white; }
+  .sx-category-arrow { @apply inline-flex h-8 w-8 items-center justify-center text-sx-subtle transition-all; }
+  .sx-category-card:hover .sx-category-arrow { @apply translate-x-0.5 -translate-y-0.5 text-sx-primary; }
+  .sx-category-bottom { @apply mt-5 flex flex-col gap-0.5; }
+  .sx-category-bottom strong { @apply font-display text-base font-bold tracking-tight text-sx-ink; }
+  .sx-category-bottom span { @apply text-xs font-medium text-sx-muted; }
+  .sx-category-card.is-selected { @apply border-sx-primary bg-white outline outline-2 outline-sx-primary outline-offset-2; }
 
   .sx-catalog-head { @apply flex-wrap; }
   .sx-catalog-head-actions { @apply flex flex-wrap items-center gap-5; }
@@ -185,17 +179,17 @@
 
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
-    .sx-hero { @apply py-12; }
+    .sx-hero { @apply py-11; }
     .sx-hero-grid { @apply gap-8; }
-    .sx-hero-title { @apply text-5xl; }
+    .sx-hero-title { @apply text-4xl sm:text-5xl; }
     .sx-hero-photo-frame { @apply aspect-[1.2/1]; }
-    .sx-hero-meta { @apply gap-x-5; }
+    .sx-hero-meta { @apply mt-8 gap-x-5 pt-5; }
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
     .sx-filter-panel { @apply hidden; }
     .sx-mobile-filter-bar { @apply flex; }
     .sx-product-grid { @apply grid-cols-2 gap-2; }
-    .sx-category-card { @apply min-h-36 p-3; }
+    .sx-category-card { @apply min-h-32 p-4; }
     .sx-seller-grid { @apply gap-7; }
     .sx-trust-panel { @apply p-5; }
     .sx-cta-panel { @apply p-6; }

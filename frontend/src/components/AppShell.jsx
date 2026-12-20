@@ -147,7 +147,16 @@ export default function AppShell({
             <img className="block h-8 w-auto md:h-9" src="/sportx-logo-primary.svg" alt="SportX" />
           </a>
 
-          <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Primary navigation">
+            <a
+              href="#/"
+              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/' || page === '/marketplace' ? 'text-sx-primary' : 'text-sx-muted'
+              }`}
+              onClick={closeMenus}
+            >
+              Home
+            </a>
             <a
               href="#/shop"
               className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
@@ -165,13 +174,6 @@ export default function AppShell({
               Sports Categories
             </a>
             <a
-              href="#how-it-works"
-              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
-              onClick={(event) => handleSectionLink(event, 'how-it-works')}
-            >
-              How It Works
-            </a>
-            <a
               href="#/seller"
               className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
@@ -179,6 +181,13 @@ export default function AppShell({
               onClick={closeMenus}
             >
               Sell Equipment
+            </a>
+            <a
+              href="#how-it-works"
+              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
+              onClick={(event) => handleSectionLink(event, 'how-it-works')}
+            >
+              How It Works
             </a>
           </nav>
 
@@ -399,13 +408,6 @@ export default function AppShell({
                 Sports Categories
               </a>
               <a
-                href="#how-it-works"
-                className="flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink"
-                onClick={(event) => handleSectionLink(event, 'how-it-works')}
-              >
-                How It Works
-              </a>
-              <a
                 href="#/seller"
                 className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
                   page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
@@ -413,6 +415,13 @@ export default function AppShell({
                 onClick={closeMenus}
               >
                 Sell Equipment
+              </a>
+              <a
+                href="#how-it-works"
+                className="flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink"
+                onClick={(event) => handleSectionLink(event, 'how-it-works')}
+              >
+                How It Works
               </a>
             </div>
 
