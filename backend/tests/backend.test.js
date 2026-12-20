@@ -20,6 +20,9 @@ const {
   UserInteraction,
   Wishlist,
 } = await import('../src/models/index.js')
+const { getLastSentAuthEmailForTest, clearLastSentAuthEmailForTest } = await import(
+  '../src/services/email.service.js'
+)
 const { DEFAULT_SPORT_CATEGORIES } = await import('../src/seeds/categories.seed.js')
 const { signAccessToken, verifyAccessToken } = await import('../src/utils/jwt.js')
 const { requireRole } = await import('../src/middleware/auth.middleware.js')
@@ -362,12 +365,122 @@ describe('3. Express HTTP API Pipeline Tests (In-Process)', () => {
       body: {
         fullName: 'Hacker',
         email: 'hacker@example.com',
+        phone: '+92 300 0000000',
         password: 'ValidPassword123',
         role: 'admin',
       },
     })
     assert.equal(res3.status, 400)
     assert.match(res3.body.message, /buyer.*seller/i)
+
+    const resDisposable = await invokeApp(app, {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: {
+        fullName: 'Temp User',
+        email: 'fake@mailinator.com',
+        phone: '+92 300 0000000',
+        password: 'ValidPassword123',
+      },
+    })
+    assert.equal(resDisposable.status, 400)
+
+    const resMissingPhone = await invokeApp(app, {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: {
+        fullName: 'No Phone User',
+        email: 'realplayer@example.com',
+        password: 'ValidPassword123',
+      },
+    })
+    assert.equal(resMissingPhone.status, 400)
+    assert.match(resMissingPhone.body.message, /phone/i)
+  })
+
+  it('POST /api/auth/register, /login, /verify-otp enforce mandatory email OTP verification', async () => {
+    clearLastSentAuthEmailForTest()
+    const origFindOne = User.findOne
+    const origCreate = User.create
+    let storedUser = null
+
+    User.findOne = (query) => {
+      const match =
+        storedUser &&
+        ((query.email && storedUser.email === query.email) ||
+          (query.verifyTokenHash && storedUser.verifyTokenHash === query.verifyTokenHash))
+          ? storedUser
+          : null
+      const q = Promise.resolve(match)
+      q.select = () => Promise.resolve(match)
+      return q
+    }
+
+    User.create = async (payload) => {
+      storedUser = new User({ ...payload, _id: oid() })
+      storedUser.save = async () => storedUser
+      return storedUser
+    }
+
+    try {
+      const regRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/register',
+        body: {
+          fullName: 'Bilal Ahmed',
+          email: 'bilal@sportx.test',
+          phone: '+92 321 5556677',
+          password: 'StrongPassword1',
+          role: 'buyer',
+        },
+      })
+      assert.equal(regRes.status, 201)
+      assert.equal(regRes.body.data.requiresOtp, true)
+      assert.equal(regRes.body.data.token, undefined)
+      assert.equal(storedUser.isEmailVerified, false)
+
+      const sentReg = getLastSentAuthEmailForTest()
+      assert.ok(sentReg && /^\d{6}$/.test(sentReg.otp))
+
+      const wrongOtp = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/verify-otp',
+        body: { email: 'bilal@sportx.test', otp: sentReg.otp === '000000' ? '111111' : '000000' },
+      })
+      assert.equal(wrongOtp.status, 401)
+      assert.match(wrongOtp.body.message, /4 attempts left/i)
+
+      const verifyRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/verify-otp',
+        body: { email: 'bilal@sportx.test', otp: sentReg.otp },
+      })
+      assert.equal(verifyRes.status, 200)
+      assert.ok(verifyRes.body.data.token)
+      assert.equal(storedUser.isEmailVerified, true)
+
+      const loginRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/login',
+        body: { email: 'bilal@sportx.test', password: 'StrongPassword1' },
+      })
+      assert.equal(loginRes.status, 200)
+      assert.equal(loginRes.body.data.requiresOtp, true)
+      assert.equal(loginRes.body.data.purpose, 'login')
+      assert.equal(loginRes.body.data.token, undefined)
+
+      const sentLogin = getLastSentAuthEmailForTest()
+      const finishLogin = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/auth/verify-otp',
+        body: { email: 'bilal@sportx.test', otp: sentLogin.otp },
+      })
+      assert.equal(finishLogin.status, 200)
+      assert.ok(finishLogin.body.data.token)
+    } finally {
+      User.findOne = origFindOne
+      User.create = origCreate
+    }
   })
 
   it('POST /api/auth/login rejects missing credentials with 400', async () => {

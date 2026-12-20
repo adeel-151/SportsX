@@ -52,6 +52,46 @@ const userSchema = new mongoose.Schema(
       enum: ['active', 'suspended', 'deleted'],
       default: 'active',
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: true,
+    },
+    otpHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    otpPurpose: {
+      type: String,
+      enum: ['', 'register', 'login'],
+      default: '',
+      select: false,
+    },
+    otpExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    otpResendAfter: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    verifyTokenHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    verifyTokenExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     location: {
       type: locationSchema,
       default: () => ({}),

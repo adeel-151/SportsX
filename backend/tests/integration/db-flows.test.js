@@ -9,6 +9,7 @@ process.env.NODE_ENV = 'test'
 
 const { default: app } = await import('../../src/app.js')
 const { connectDatabase, disconnectDatabase } = await import('../../src/config/db.js')
+const { getLastSentAuthEmailForTest } = await import('../../src/services/email.service.js')
 const {
   Category,
   Conversation,
@@ -113,20 +114,29 @@ describe('MongoDB Replica-Set Integration Flows (AUTO-DB)', { skip: skipReason }
   })
 
   it('executes full catalog, city filter, AI price guide, personalized recs, atomic order transactions, and password rotation', async () => {
-    // 1. Seed admin + register seller & buyer
+    // 1. Seed admin + register seller & buyer with mandatory email OTP verification
     const adminRes = await invokeApp(app, {
       method: 'POST',
       url: '/api/auth/register',
       body: {
         fullName: 'Integration Seller',
         email: 'seller-int@example.com',
+        phone: '+92 300 1112233',
         password: 'StrongPassword1',
         role: 'seller',
         location: { city: 'Lahore' },
       },
     })
     assert.equal(adminRes.status, 201)
-    const sellerToken = adminRes.body.data.token
+    assert.equal(adminRes.body.data.requiresOtp, true)
+    const sellerOtp = getLastSentAuthEmailForTest().otp
+    const sellerVerify = await invokeApp(app, {
+      method: 'POST',
+      url: '/api/auth/verify-otp',
+      body: { email: 'seller-int@example.com', otp: sellerOtp },
+    })
+    assert.equal(sellerVerify.status, 200)
+    const sellerToken = sellerVerify.body.data.token
 
     const buyerReg = await invokeApp(app, {
       method: 'POST',
@@ -134,13 +144,22 @@ describe('MongoDB Replica-Set Integration Flows (AUTO-DB)', { skip: skipReason }
       body: {
         fullName: 'Integration Buyer',
         email: 'buyer-int@example.com',
+        phone: '+92 300 4445566',
         password: 'StrongPassword1',
         role: 'buyer',
         location: { city: 'Lahore' },
       },
     })
     assert.equal(buyerReg.status, 201)
-    let buyerToken = buyerReg.body.data.token
+    assert.equal(buyerReg.body.data.requiresOtp, true)
+    const buyerOtp = getLastSentAuthEmailForTest().otp
+    const buyerVerify = await invokeApp(app, {
+      method: 'POST',
+      url: '/api/auth/verify-otp',
+      body: { email: 'buyer-int@example.com', otp: buyerOtp },
+    })
+    assert.equal(buyerVerify.status, 200)
+    let buyerToken = buyerVerify.body.data.token
 
     // Promote a test category directly so we test Seller -> Buyer -> Order transactions cleanly
     const cricketCategory = await Category.create({

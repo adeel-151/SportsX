@@ -40,6 +40,10 @@ services:
         sync: false
       - key: AI_SERVICE_API_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
 
   - type: web
     name: sportx-ai

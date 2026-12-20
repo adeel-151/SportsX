@@ -319,11 +319,25 @@ export default function App() {
   const orderId = route.startsWith('/orders/') ? route.slice('/orders/'.length).trim() : ''
   const storefrontId = route.startsWith('/sellers/') ? route.slice('/sellers/'.length).trim() : ''
 
+  const verifyEmailToken =
+    route === '/verify-email'
+      ? new URLSearchParams(hashLoc.search || '').get('token')?.trim() || ''
+      : ''
+
   let page
   if (!authReady) {
     page = <PageLoader label="Restoring your SportX session" />
-  } else if (route === '/signin' || route === '/signup') {
-    page = <AuthPage mode={route === '/signup' ? 'register' : 'login'} onAuthenticated={handleAuthenticated} />
+  } else if (route === '/signin' || route === '/signup' || route === '/verify-email') {
+    page = (
+      <AuthPage
+        key={`${route}:${verifyEmailToken}`}
+        mode={
+          route === '/signup' ? 'register' : route === '/verify-email' ? 'verify' : 'login'
+        }
+        verifyToken={verifyEmailToken}
+        onAuthenticated={handleAuthenticated}
+      />
+    )
   } else if (route === '/' || route === '/marketplace') {
     page = (
       <MarketplacePage

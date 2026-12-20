@@ -322,10 +322,53 @@ async function setupApiMocks(page, options = {}) {
       return fulfillJson(200, { success: true, data: { product: found } })
     }
 
+    if (path === '/api/auth/register' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      return fulfillJson(201, {
+        success: true,
+        message: 'Verification code sent.',
+        data: {
+          requiresOtp: true,
+          email: body.email || 'player@sportx.test',
+          purpose: 'register',
+          resendCooldownSeconds: 60,
+        },
+      })
+    }
+
     if (path === '/api/auth/login' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      return fulfillJson(200, {
+        success: true,
+        message: 'Enter the 6-digit verification code sent to your email.',
+        data: {
+          requiresOtp: true,
+          email: body.email || 'amina@sportx.test',
+          purpose: 'login',
+          resendCooldownSeconds: 60,
+        },
+      })
+    }
+
+    if (path === '/api/auth/verify-otp' && method === 'POST') {
+      const body = request.postDataJSON() || {}
+      if (body.otp && body.otp !== '123456') {
+        return fulfillJson(401, {
+          success: false,
+          message: 'Incorrect verification code (4 attempts left).',
+        })
+      }
       return fulfillJson(200, {
         success: true,
         data: { token: 'mock-jwt-token-v1', user: ADMIN_USER },
+      })
+    }
+
+    if (path === '/api/auth/resend-otp' && method === 'POST') {
+      return fulfillJson(200, {
+        success: true,
+        message: 'New 6-digit OTP sent.',
+        data: { requiresOtp: true, resendCooldownSeconds: 60 },
       })
     }
 
@@ -696,11 +739,21 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
     const mockTracker = await setupApiMocks(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/#/signin')
+    // Sign Up validation (inline errors, phone required, password rules & confirm mismatch)
+    await page.goto('/#/signup')
+    await page.getByRole('button', { name: 'Continue & Verify Email' }).click()
+    await expect(page.getByText('Full name is required.')).toBeVisible()
+    await expect(page.getByText('Mobile or phone number is required.')).toBeVisible()
+    await expect(page.getByText('Email address is required.')).toBeVisible()
 
+    // Sign In with mandatory 6-digit Email OTP verification
+    await page.goto('/#/signin')
     await page.locator('input[name="email"]').fill('amina@sportx.test')
     await page.locator('input[name="password"]').fill('StrongPass123')
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('button', { name: 'Continue & Get OTP' }).click()
+    await expect(page.getByRole('heading', { name: 'Enter verification code' })).toBeVisible()
+    await page.locator('input[name="otp"]').fill('123456')
+    await page.getByRole('button', { name: 'Verify & Sign In' }).click()
 
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
 
