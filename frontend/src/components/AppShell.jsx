@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatDate, formatTime, getInitials } from '../utils/formatters'
+import { formatDate, formatTime } from '../utils/formatters'
 import Icon from './Icon'
 
 const COPYRIGHT_YEAR = new Date().getFullYear()
@@ -48,7 +48,6 @@ export default function AppShell({
   const profileEmail = user?.email || ''
   const isAdmin = user?.role === 'admin'
   const canSell = user?.role === 'seller' || isAdmin
-  const initials = getInitials(profileName)
 
   const accountLinks = [
     ['/profile', 'Profile'],
@@ -359,17 +358,19 @@ export default function AppShell({
               <div className="relative hidden md:block" ref={profileMenuRef}>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 border border-sx-border bg-white px-2 text-sm font-semibold text-sx-ink transition-colors hover:border-sx-primary"
+                  className={`inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
+                    profileMenuOpen || page === '/profile' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
+                  }`}
                   aria-haspopup="menu"
                   aria-expanded={profileMenuOpen}
                   aria-label="Account menu"
-                  onClick={() => setProfileMenuOpen((open) => !open)}
+                  title={`${profileName} · Account menu`}
+                  onClick={() => {
+                    setNotifOpen(false)
+                    setProfileMenuOpen((open) => !open)
+                  }}
                 >
-                  <span className="inline-flex h-7 w-7 items-center justify-center bg-sx-primary text-xs font-bold text-white">
-                    {initials}
-                  </span>
-                  <span className="hidden max-w-28 truncate sm:inline">{profileName}</span>
-                  <Icon name="chevronDown" size={14} />
+                  <Icon name="user" size={18} />
                 </button>
                 {profileMenuOpen && (
                   <div
