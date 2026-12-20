@@ -167,9 +167,11 @@ export default function AppShell({
               Browse Equipment
             </a>
             <a
-              href="#categories"
-              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
-              onClick={(event) => handleSectionLink(event, 'categories')}
+              href="#/categories"
+              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/categories' ? 'text-sx-primary' : 'text-sx-muted'
+              }`}
+              onClick={closeMenus}
             >
               Sports Categories
             </a>
@@ -401,9 +403,11 @@ export default function AppShell({
                 Browse Equipment
               </a>
               <a
-                href="#categories"
-                className="flex items-center justify-between px-2 py-3 text-sm font-semibold text-sx-muted hover:bg-sx-canvas hover:text-sx-ink"
-                onClick={(event) => handleSectionLink(event, 'categories')}
+                href="#/categories"
+                className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                  page === '/categories' ? 'text-sx-primary' : 'text-sx-muted'
+                }`}
+                onClick={closeMenus}
               >
                 Sports Categories
               </a>
@@ -545,8 +549,7 @@ export default function AppShell({
               </a>
               <a
                 className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#categories"
-                onClick={(event) => handleSectionLink(event, 'categories')}
+                href="#/categories"
               >
                 Available Categories
               </a>

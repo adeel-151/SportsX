@@ -519,8 +519,15 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         .toBe(true)
     }
 
-    // Click Cricket logo category card on landing page -> routes to filtered #/shop catalog
-    await page.locator('.sx-category-card', { hasText: 'Cricket' }).click()
+    // Open Sports Categories Directory page (#/categories) via navbar
+    await page.locator('nav[aria-label="Primary navigation"]').getByRole('link', { name: 'Sports Categories' }).click()
+    await expect(page.getByRole('heading', { name: 'Sports Categories' })).toBeVisible()
+    await expect(page.getByText('Match Willow, Tape-Ball Bats & Protective Gear')).toBeVisible()
+    await page.getByRole('button', { name: 'Racket & Court' }).click()
+    await expect(page.getByRole('heading', { name: 'Badminton' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Cricket' })).toBeHidden()
+    await page.getByRole('button', { name: 'All Sports' }).click()
+    await page.getByRole('link', { name: 'Explore Cricket' }).click()
     await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
@@ -567,20 +574,19 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.locator('.sx-shop-search button[type="submit"]').click()
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
-    // Open and close product modal + verify Similar Gear rail
+    // Open Product Detail Page (#/products/:id) + verify specs, reviews, Similar Gear, share & back link
     await page.locator('#catalog').getByRole('button', { name: /View Details/i }).first().click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
-    await expect(dialog.getByText('Similar gear to compare')).toBeVisible()
-    await expect(dialog.getByText('English Willow Cricket Bat')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Copy listing link' }).click()
-    await expect(dialog.getByText('Copied link')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Close product details' }).click()
-    await expect(dialog).toBeHidden()
+    await expect(page).toHaveURL(/#\/products\/prod-2$/)
+    await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
+    await expect(page.getByText('Equipment Specifications')).toBeVisible()
+    await expect(page.getByText('Similar gear to compare')).toBeVisible()
+    await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+    await page.getByRole('button', { name: 'Copy listing link' }).click()
+    await expect(page.getByText('Copied link')).toBeVisible()
+    await page.getByRole('link', { name: /Back to Browse Equipment/i }).click()
+    await expect(page).toHaveURL(/#\/shop$/)
 
     // Personalized AI Recommendations & Recently Viewed shelf on #/shop
-    await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.locator('#recently-viewed')).toBeVisible()
     await expect(page.locator('#recently-viewed').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.locator('#recommended-equipment')).toBeVisible()
@@ -611,10 +617,10 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.keyboard.press('/')
     await expect(shopSearch).toBeFocused()
 
-    // Deep-link shareable listing route (#/products/:id) + URL-synced filters (#/shop?category=cricket)
+    // Deep-link shareable Product Detail Page (#/products/:id) + URL-synced filters (#/shop?category=cricket)
     await page.goto('/#/products/prod-2')
-    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Carbon Badminton Racket' })).toBeVisible()
-    await page.getByRole('button', { name: 'Close product details' }).click()
+    await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
+    await page.getByRole('link', { name: /Back to Browse Equipment/i }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
 
     await page.goto('/#/shop?category=cricket&sort=price_asc')
@@ -650,6 +656,20 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
       expect(shopOverflow, `Horizontal overflow on shop page at ${vp.width}px`).toBe(false)
+
+      await page.goto('/#/categories')
+      await expect(page.getByRole('heading', { name: 'Sports Categories' })).toBeVisible()
+      const categoriesOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(categoriesOverflow, `Horizontal overflow on categories page at ${vp.width}px`).toBe(false)
+
+      await page.goto('/#/products/prod-2')
+      await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
+      const detailOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(detailOverflow, `Horizontal overflow on product detail page at ${vp.width}px`).toBe(false)
     }
 
     // Mobile nav drawer on landing and filter drawer on shop at 390px
