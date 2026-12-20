@@ -614,7 +614,7 @@ export default function MarketplacePage({
                       Choose a sport below to filter active listings and find equipment suited to your game.
                     </p>
                   </div>
-                  <a className="sx-text-link" href="#/shop">
+                  <a className="sx-text-link" href="#/categories">
                     <span>View All Categories</span>
                     <Icon name="arrowUpRight" size={15} />
                   </a>

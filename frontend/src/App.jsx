@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { categoriesApi, messagesApi, usersApi, wishlistApi } from './api/index.js'
 import { getAuthToken, setAuthToken, setUnauthorizedHandler } from './api/client.js'
 import AppShell from './components/AppShell'
-import ProductDialog from './components/ProductDialog'
 import { PageLoader } from './components/Skeletons'
 import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
@@ -11,9 +10,11 @@ import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
 // Secondary routes are code-split so the initial bundle stays focused on the
 // marketplace, shared shell, and core purchase flow.
 const AdminPage = lazy(() => import('./pages/AdminPage'))
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage'))
 const MessagesPage = lazy(() => import('./pages/MessagesPage'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
 const OrdersPage = lazy(() => import('./pages/OrdersPage'))
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'))
 const SellListingPage = lazy(() => import('./pages/SellListingPage'))
@@ -225,15 +226,18 @@ export default function App() {
     loadUserBadges()
   }
 
-  const handleCloseProduct = useCallback(() => {
-    setSelectedProduct(null)
-    if (window.location.hash.startsWith('#/products/')) {
-      window.location.hash = '#/shop'
+  const handleSelectProduct = useCallback((product) => {
+    setSelectedProduct(product)
+    if (product?.id) {
+      setRecentProducts(recordRecentProduct(product))
+      const nextHash = `#/products/${product.id}`
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash
+      }
     }
   }, [])
 
-  const handleSelectProduct = useCallback((product) => {
-    setSelectedProduct(product)
+  const handleViewedProduct = useCallback((product) => {
     if (product?.id) {
       setRecentProducts(recordRecentProduct(product))
     }
@@ -338,10 +342,18 @@ export default function App() {
         onRequireAuth={requireSignIn}
       />
     )
-  } else if (route === '/shop' || productRouteId) {
+  } else if (route === '/categories') {
+    page = (
+      <CategoriesPage
+        categories={categories}
+        categoryError={categoryError}
+        onRetryCategories={loadCategories}
+      />
+    )
+  } else if (route === '/shop') {
     page = (
       <MarketplacePage
-        key={`shop:${productRouteId ? '' : hashLoc.search}`}
+        key={`shop:${hashLoc.search}`}
         categories={categories}
         categoryError={categoryError}
         onRetryCategories={loadCategories}
@@ -350,11 +362,34 @@ export default function App() {
         user={user}
         refreshKey={catalogRefreshKey}
         routeBase="/shop"
-        routeSearch={productRouteId ? '' : hashLoc.search}
+        routeSearch={hashLoc.search}
         onToggleSave={handleToggleWishlist}
         onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
         browseOnly
+      />
+    )
+  } else if (productRouteId) {
+    page = (
+      <ProductDetailPage
+        key={productRouteId}
+        productId={productRouteId}
+        initialProduct={
+          selectedProduct && String(selectedProduct.id) === String(productRouteId)
+            ? selectedProduct
+            : null
+        }
+        user={user}
+        wishlistIds={wishlistIds}
+        onSelectProduct={handleSelectProduct}
+        onViewedProduct={handleViewedProduct}
+        onToggleSave={handleToggleWishlist}
+        onMessage={handleStartConversation}
+        onRequireAuth={requireSignIn}
+        onOrderPlaced={() => {
+          setCatalogRefreshKey((k) => k + 1)
+          setToast('Order placed!')
+        }}
       />
     )
   } else if (route === '/wishlist') {
@@ -406,7 +441,7 @@ export default function App() {
         sellerId={storefrontId}
         wishlistIds={wishlistIds}
         onToggleSave={handleToggleWishlist}
-        onSelect={setSelectedProduct}
+        onSelect={handleSelectProduct}
       />
     )
   } else if (route === '/trust-safety') {
@@ -485,31 +520,6 @@ export default function App() {
       <Suspense fallback={<PageLoader label="Loading SportX page" />}>
         {page}
       </Suspense>
-
-      <ProductDialog
-        key={selectedProduct?.id || productRouteId || 'product-dialog'}
-        product={
-          selectedProduct ||
-          (productRouteId
-            ? { id: productRouteId, name: 'Loading listing...', price: 0, condition: '', category: '' }
-            : null)
-        }
-        user={user}
-        saved={
-          (selectedProduct?.id || productRouteId)
-            ? wishlistIds.includes(selectedProduct?.id || productRouteId)
-            : false
-        }
-        onClose={handleCloseProduct}
-        onSelectProduct={handleSelectProduct}
-        onToggleSave={handleToggleWishlist}
-        onMessage={handleStartConversation}
-        onRequireAuth={requireSignIn}
-        onOrderPlaced={() => {
-          setCatalogRefreshKey((k) => k + 1)
-          setToast('Order placed!')
-        }}
-      />
     </AppShell>
   )
 }
