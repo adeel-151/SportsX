@@ -15,9 +15,10 @@ export async function seedAdmin() {
 
   const existing = await User.findOne({ email })
   if (existing) {
-    if (existing.role !== 'admin' || existing.accountStatus !== 'active') {
+    if (existing.role !== 'admin' || existing.accountStatus !== 'active' || existing.isEmailVerified === false) {
       existing.role = 'admin'
       existing.accountStatus = 'active'
+      existing.isEmailVerified = true
       await existing.save()
       return { action: 'promoted', email }
     }
@@ -31,6 +32,7 @@ export async function seedAdmin() {
     passwordHash,
     role: 'admin',
     accountStatus: 'active',
+    isEmailVerified: true,
   })
 
   return { action: 'created', email }
