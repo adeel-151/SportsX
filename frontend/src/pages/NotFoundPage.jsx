@@ -10,10 +10,10 @@ const QUICK_ROUTES = [
     icon: 'bag',
   },
   {
-    hash: '#/categories',
-    label: 'Sports Categories',
-    detail: 'Explore cricket, football, badminton, tennis, fitness, and more.',
-    icon: 'sliders',
+    hash: '#/wishlist',
+    label: 'Saved Equipment',
+    detail: 'Revisit sports equipment you bookmarked to compare later.',
+    icon: 'heart',
   },
   {
     hash: '#/seller/new',

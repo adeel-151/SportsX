@@ -614,8 +614,8 @@ export default function MarketplacePage({
                       Choose a sport below to filter active listings and find equipment suited to your game.
                     </p>
                   </div>
-                  <a className="sx-text-link" href="#/categories">
-                    <span>View All Categories</span>
+                  <a className="sx-text-link" href="#/shop">
+                    <span>Explore All Categories</span>
                     <Icon name="arrowUpRight" size={15} />
                   </a>
                 </div>
@@ -769,6 +769,102 @@ export default function MarketplacePage({
                     ))}
                   </div>
                 </div>
+              )}
+
+              {browseOnly && categories.length > 0 && (
+                <section
+                  id="shop-categories"
+                  aria-label="Browse equipment by sport category"
+                  className="mb-4 border border-sx-border bg-white p-3.5 sm:p-4"
+                >
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                        Sports Categories
+                      </span>
+                      <span className="border border-sx-border bg-sx-canvas px-2 py-0.5 text-[11px] font-semibold text-sx-ink">
+                        {activeCategoryObj ? activeCategoryObj.name : 'All Sports'}
+                      </span>
+                    </div>
+                    {activeCategory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory('')
+                          setPage(1)
+                        }}
+                        className="text-xs font-bold text-sx-primary hover:underline"
+                      >
+                        Show all sports
+                      </button>
+                    )}
+                  </div>
+
+                  <div
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6"
+                    role="group"
+                    aria-label="Sports categories directory"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCategory('')
+                        setPage(1)
+                      }}
+                      aria-pressed={!activeCategory}
+                      className={`flex items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                        !activeCategory
+                          ? 'border-sx-primary bg-sx-primary text-white'
+                          : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                          !activeCategory
+                            ? 'border-white/25 bg-white/15 text-sx-accent'
+                            : 'border-sx-border bg-white text-sx-primary'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <SportIcon name="trophy" size={15} />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">All Sports</span>
+                    </button>
+
+                    {categories.map((cat) => {
+                      const isActive = activeCategory === cat.slug
+                      return (
+                        <button
+                          key={cat._id || cat.slug}
+                          type="button"
+                          onClick={() => {
+                            setActiveCategory(isActive ? '' : cat.slug)
+                            setPage(1)
+                          }}
+                          aria-pressed={isActive}
+                          title={cat.name}
+                          className={`flex items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                            isActive
+                              ? 'border-sx-primary bg-sx-primary text-white'
+                              : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
+                          }`}
+                        >
+                          <span
+                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                              isActive
+                                ? 'border-white/25 bg-white/15 text-sx-accent'
+                                : 'border-sx-border bg-white text-sx-primary'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{cat.name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
               )}
 
               {browseOnly && (

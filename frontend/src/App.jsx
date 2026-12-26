@@ -17,7 +17,6 @@ import { connectUserSocket, disconnectUserSocket } from './utils/socket'
 // Secondary routes are code-split so the initial bundle stays focused on the
 // marketplace, shared shell, and core purchase flow.
 const AdminPage = lazy(() => import('./pages/AdminPage'))
-const CategoriesPage = lazy(() => import('./pages/CategoriesPage'))
 const MessagesPage = lazy(() => import('./pages/MessagesPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
@@ -438,14 +437,6 @@ export default function App() {
         onToggleSave={handleToggleWishlist}
         onSelect={handleSelectProduct}
         onRequireAuth={requireSignIn}
-      />
-    )
-  } else if (route === '/categories') {
-    page = (
-      <CategoriesPage
-        categories={categories}
-        categoryError={categoryError}
-        onRetryCategories={loadCategories}
       />
     )
   } else if (route === '/shop') {

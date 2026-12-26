@@ -191,15 +191,6 @@ export default function AppShell({
               Browse Equipment
             </a>
             <a
-              href="#/categories"
-              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
-                page === '/categories' ? 'text-sx-primary' : 'text-sx-muted'
-              }`}
-              onClick={closeMenus}
-            >
-              Sports Categories
-            </a>
-            <a
               href="#/seller"
               className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
@@ -525,15 +516,6 @@ export default function AppShell({
                 Browse Equipment
               </a>
               <a
-                href="#/categories"
-                className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
-                  page === '/categories' ? 'text-sx-primary' : 'text-sx-muted'
-                }`}
-                onClick={closeMenus}
-              >
-                Sports Categories
-              </a>
-              <a
                 href="#/seller"
                 className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
                   page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
@@ -671,9 +653,9 @@ export default function AppShell({
               </a>
               <a
                 className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/categories"
+                href="#/shop"
               >
-                Available Categories
+                Browse Equipment
               </a>
             </div>
 

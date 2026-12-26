@@ -745,7 +745,6 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     expect(primaryNavLabels.map((s) => s.trim())).toEqual([
       'Home',
       'Browse Equipment',
-      'Sports Categories',
       'Sell Equipment',
       'How It Works',
     ])
@@ -767,15 +766,12 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         .toBe(true)
     }
 
-    // Open Sports Categories Directory page (#/categories) via navbar
-    await page.locator('nav[aria-label="Primary navigation"]').getByRole('link', { name: 'Sports Categories' }).click()
-    await expect(page.getByRole('heading', { name: 'Sports Categories' })).toBeVisible()
-    await expect(page.getByText('Match Willow, Tape-Ball Bats & Protective Gear')).toBeVisible()
-    await page.getByRole('button', { name: 'Racket & Court' }).click()
-    await expect(page.getByRole('heading', { name: 'Badminton' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Cricket' })).toBeHidden()
-    await page.getByRole('button', { name: 'All Sports' }).click()
-    await page.getByRole('link', { name: 'Explore Cricket' }).click()
+    // Open Browse Equipment (#/shop) via navbar and test integrated Sports Categories
+    await page.locator('nav[aria-label="Primary navigation"]').getByRole('link', { name: 'Browse Equipment' }).click()
+    await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
+    await expect(page.locator('#shop-categories')).toBeVisible()
+    expect(await page.locator('#shop-categories svg').count()).toBeGreaterThanOrEqual(10)
+    await page.locator('#shop-categories').getByRole('button', { name: 'Cricket' }).click()
     await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
@@ -927,17 +923,11 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
       await page.goto('/#/shop')
       await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
+      await expect(page.locator('#shop-categories')).toBeVisible()
       const shopOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
       expect(shopOverflow, `Horizontal overflow on shop page at ${vp.width}px`).toBe(false)
-
-      await page.goto('/#/categories')
-      await expect(page.getByRole('heading', { name: 'Sports Categories' })).toBeVisible()
-      const categoriesOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth,
-      )
-      expect(categoriesOverflow, `Horizontal overflow on categories page at ${vp.width}px`).toBe(false)
 
       await page.goto('/#/products/prod-2')
       await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
