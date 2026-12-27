@@ -150,9 +150,9 @@ export default function AppShell({
   const iconBtnBase =
     'relative hidden h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
   const sellCtaClass =
-    'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-sx-ink px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-sx-ink bg-sx-ink px-3 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary xl:px-4'
   const signInBtnClass =
-    'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-sx-ink bg-white px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary xl:px-4'
 
   return (
     <div className="min-h-screen bg-sx-canvas">
@@ -160,14 +160,14 @@ export default function AppShell({
         id="sx-top-bar"
         className="border-b border-white/10 bg-sx-ink text-white/85"
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-[11px] font-medium tracking-wide sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-center text-[10px] font-medium tracking-wide sm:justify-between sm:px-6 sm:text-left sm:text-[11px] lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
           <div className="flex items-center gap-2 font-semibold text-white">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
             <span>SportX Equipment Marketplace</span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-white/75">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-white/75 sm:justify-end">
             <span>Pakistan Player-to-Player Network</span>
-            <span className="text-white/30" aria-hidden="true">
+            <span className="hidden text-white/30 min-[420px]:inline" aria-hidden="true">
               |
             </span>
             <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
@@ -180,7 +180,7 @@ export default function AppShell({
           isScrolled ? 'shadow-md' : ''
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 md:h-[74px] lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-[74px] lg:px-8 xl:gap-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
           <a
             className="inline-flex shrink-0 items-center"
             href="#/"
@@ -190,10 +190,10 @@ export default function AppShell({
             <img className="block h-8 w-auto md:h-9" src="/sportx-logo-primary.svg" alt="SportX" />
           </a>
 
-          <nav className="hidden items-center gap-6 lg:flex xl:gap-8 2xl:gap-10" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-4 lg:flex xl:gap-7 2xl:gap-10" aria-label="Primary navigation">
             <a
               href="#/"
-              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/' || page === '/marketplace' ? 'text-sx-primary' : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -202,7 +202,7 @@ export default function AppShell({
             </a>
             <a
               href="#/shop"
-              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/shop' ? 'text-sx-primary' : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -211,7 +211,7 @@ export default function AppShell({
             </a>
             <a
               href="#/seller"
-              className={`py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -220,7 +220,7 @@ export default function AppShell({
             </a>
             <a
               href="#how-it-works"
-              className="py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
+              className="whitespace-nowrap py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
               onClick={(event) => handleSectionLink(event, 'how-it-works')}
             >
               How It Works

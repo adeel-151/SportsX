@@ -71,8 +71,8 @@
 
   .sx-hero { @apply relative isolate flex min-h-[580px] items-center overflow-hidden bg-sx-ink py-16 text-white md:min-h-[calc(100vh-110px)] md:py-24 2xl:max-h-[960px]; }
   .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full scale-[1.02] object-cover object-center; }
-  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-sx-ink/95 via-sx-ink/80 to-sx-ink/35; }
-  .sx-hero-content { @apply relative z-10 max-w-2xl; }
+  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-sx-ink/95 via-sx-ink/90 to-sx-ink/60 md:via-sx-ink/80 md:to-sx-ink/35; }
+  .sx-hero-content { @apply relative z-10 max-w-2xl min-[2400px]:max-w-3xl; }
   .sx-hero-eyebrow { @apply mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
   .sx-hero-dot { @apply h-2 w-2 rounded-full bg-sx-accent; }
   .sx-hero-title { @apply m-0 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.25rem] 2xl:text-[4.75rem] min-[2400px]:text-[5.25rem]; }
@@ -114,13 +114,13 @@
   .sx-sport-pills button.is-active { @apply border-sx-primary bg-sx-primary text-white; }
   .sx-active-filters { @apply mb-4 flex flex-wrap gap-2; }
   .sx-active-chip { @apply inline-flex items-center gap-1.5 rounded-full border border-sx-border bg-white px-3 py-1.5 text-xs font-medium text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink; }
-  .sx-product-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
+  .sx-product-grid { @apply grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
   .sx-pagination { @apply mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-sx-border pt-5; }
   .sx-pagination button { @apply inline-flex h-9 min-w-9 items-center justify-center rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:cursor-not-allowed disabled:opacity-45; }
   .sx-pagination button.is-current { @apply border-sx-primary bg-sx-primary text-white hover:text-white; }
   .sx-error-wrap { @apply py-5; }
   .sx-horizontal-track { @apply flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
-  .sx-horizontal-card { @apply w-[264px] shrink-0 snap-start sm:w-[292px] lg:w-[304px]; }
+  .sx-horizontal-card { @apply w-[264px] shrink-0 snap-start sm:w-[292px] lg:w-[304px] 2xl:w-[320px]; }
   .sx-carousel-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
   .sx-filter-field { @apply block text-xs font-semibold text-sx-muted; }
@@ -153,7 +153,7 @@
   .sx-trust-section { @apply bg-white; }
   .sx-trust-panel { @apply rounded-2xl border border-sx-border bg-sx-canvas p-6 md:p-10; }
   .sx-trust-header { @apply max-w-3xl; }
-  .sx-trust-grid { @apply mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-4; }
+  .sx-trust-grid { @apply mt-8 grid gap-4 md:grid-cols-3; }
   .sx-trust-card { @apply rounded-2xl border border-sx-border bg-white p-5; }
   .sx-trust-card-top { @apply flex items-center justify-between; }
   .sx-trust-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sx-primary-soft text-sx-primary; }
@@ -174,7 +174,6 @@
     .sx-hero-meta { @apply mt-8 gap-x-5 pt-5; }
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
-    .sx-product-grid { @apply grid-cols-2 gap-2.5; }
     .sx-category-card { @apply min-h-32 p-4; }
     .sx-seller-grid { @apply gap-7; }
     .sx-trust-panel { @apply p-5; }
@@ -186,10 +185,7 @@
 .sx-shop-page .sx-shop-search { @apply mb-2 mt-0 flex min-h-14 items-center gap-3 rounded-2xl border border-sx-border bg-white px-4 text-sx-muted shadow-sm; }
 .sx-shop-page .sx-shop-search input { @apply min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-sx-ink outline-none focus:ring-0; }
 .sx-shop-page .sx-shop-search button { @apply min-h-10 rounded-xl bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:bg-sx-primary-hover; }
-.sx-shop-page .sx-product-grid { @apply grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
-@media (max-width: 767px) {
-  .sx-shop-page .sx-product-grid { @apply grid-cols-2 gap-2.5; }
-}
+.sx-shop-page .sx-product-grid { @apply grid-cols-1 gap-3.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

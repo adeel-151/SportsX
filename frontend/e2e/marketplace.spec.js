@@ -910,14 +910,16 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     expect(errors).toEqual([])
   })
 
-  test('responsive acceptance: zero horizontal overflow and aligned containers across 3840px (4K), 2560px, 1440px, 1024px, 768px, 390px, and 360px', async ({ page }) => {
+  test('responsive acceptance: zero horizontal overflow and aligned containers across 3840px (4K), 2560px, 1440px, 1280px, 1024px, 768px, 640px, 390px, and 360px', async ({ page }) => {
     await setupApiMocks(page)
     const viewports = [
       { width: 3840, height: 2160 },
       { width: 2560, height: 1440 },
       { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
       { width: 1024, height: 768 },
       { width: 768, height: 1024 },
+      { width: 640, height: 900 },
       { width: 390, height: 844 },
       { width: 360, height: 780 },
     ]
@@ -927,17 +929,30 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       await page.goto('/#/')
       await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
       const landingLayout = await page.evaluate(() => {
+        const topBarBox = document.querySelector('#sx-top-bar > div')?.getBoundingClientRect()
+        const headerEl = document.querySelector('header')
         const headerBox = document.querySelector('header > div')?.getBoundingClientRect()
         const heroBox = document.querySelector('.sx-hero .sx-container')?.getBoundingClientRect()
+        const navLinks = Array.from(document.querySelectorAll('nav[aria-label="Primary navigation"] a'))
+        const maxNavHeight = navLinks.reduce((m, el) => Math.max(m, el.getBoundingClientRect().height), 0)
         return {
           overflow: document.documentElement.scrollWidth > window.innerWidth,
+          headerPosition: headerEl ? getComputedStyle(headerEl).position : '',
+          topBarLeft: Math.round(topBarBox?.left || 0),
+          topBarWidth: Math.round(topBarBox?.width || 0),
           headerLeft: Math.round(headerBox?.left || 0),
           headerWidth: Math.round(headerBox?.width || 0),
           heroLeft: Math.round(heroBox?.left || 0),
           heroWidth: Math.round(heroBox?.width || 0),
+          maxNavHeight: Math.round(maxNavHeight),
         }
       })
       expect(landingLayout.overflow, `Horizontal overflow on landing page at ${vp.width}px`).toBe(false)
+      expect(landingLayout.headerPosition, `Sticky header at ${vp.width}px`).toBe('sticky')
+      expect(
+        Math.abs(landingLayout.topBarLeft - landingLayout.headerLeft),
+        `Top bar/header left alignment at ${vp.width}px`,
+      ).toBeLessThanOrEqual(2)
       expect(
         Math.abs(landingLayout.headerLeft - landingLayout.heroLeft),
         `Header/hero left edge alignment at ${vp.width}px`,
@@ -946,6 +961,9 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         Math.abs(landingLayout.headerWidth - landingLayout.heroWidth),
         `Header/hero container width match at ${vp.width}px`,
       ).toBeLessThanOrEqual(2)
+      if (vp.width >= 1024) {
+        expect(landingLayout.maxNavHeight, `Single-line desktop nav links at ${vp.width}px`).toBeLessThanOrEqual(44)
+      }
       if (vp.width >= 2400) {
         expect(landingLayout.heroWidth, `Ultra-wide scaling at ${vp.width}px`).toBeGreaterThanOrEqual(1500)
       }
@@ -953,10 +971,13 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       await page.goto('/#/shop')
       await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
       await expect(page.locator('#shop-categories')).toBeVisible()
+      await page.locator('#sx-filters-toggle').click()
+      await expect(page.locator('#sx-expandable-filters')).toBeVisible()
       const shopOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
-      expect(shopOverflow, `Horizontal overflow on shop page at ${vp.width}px`).toBe(false)
+      expect(shopOverflow, `Horizontal overflow on shop page (with filters expanded) at ${vp.width}px`).toBe(false)
+      await page.locator('#sx-filters-toggle').click()
 
       await page.goto('/#/products/prod-2')
       await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
@@ -1053,6 +1074,23 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.locator('main').getByRole('button', { name: 'Sign In', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
     await expect(page.locator('header').getByRole('link', { name: /Messages/i })).toBeVisible()
+
+    // Verify signed-in navbar stays single-line with zero overflow even at tight 1024px tablet-landscape
+    await page.setViewportSize({ width: 1024, height: 768 })
+    const signedIn1024 = await page.evaluate(() => {
+      const headerRect = document.querySelector('header')?.getBoundingClientRect()
+      const navLinks = Array.from(document.querySelectorAll('nav[aria-label="Primary navigation"] a'))
+      const maxNavHeight = navLinks.reduce((m, el) => Math.max(m, el.getBoundingClientRect().height), 0)
+      return {
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        maxNavHeight: Math.round(maxNavHeight),
+        headerHeight: Math.round(headerRect?.height || 0),
+      }
+    })
+    expect(signedIn1024.overflow).toBe(false)
+    expect(signedIn1024.maxNavHeight).toBeLessThanOrEqual(44)
+    expect(signedIn1024.headerHeight).toBeLessThanOrEqual(80)
+    await page.setViewportSize({ width: 1280, height: 800 })
 
     // Orders + Order Detail
     await page.goto('/#/orders')
