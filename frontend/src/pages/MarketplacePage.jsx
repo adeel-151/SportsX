@@ -749,30 +749,45 @@ export default function MarketplacePage({
                 <div className="sx-hero-actions">
                   <a className="sx-btn-lime" href="#/shop">
                     <span>Browse Equipment</span>
-                    <Icon name="arrowUpRight" size={16} />
+                    <Icon name="arrowRight" size={16} />
                   </a>
                   <a className="sx-btn-ghost-dark" href="#/seller/new">
                     <span>Sell Your Equipment</span>
-                    <Icon name="arrowUpRight" size={16} />
+                    <Icon name="arrowRight" size={16} />
                   </a>
                 </div>
 
                 <div className="sx-hero-meta" aria-label="Marketplace highlights">
                   {categories.length > 0 && (
                     <div className="sx-hero-stat">
-                      <strong>{categories.length}</strong>
-                      <span>Sport Categories</span>
+                      <span className="sx-hero-stat-icon" aria-hidden="true">
+                        <SportIcon name="trophy" size={22} />
+                      </span>
+                      <div>
+                        <strong>{categories.length}</strong>
+                        <span>Sport Categories</span>
+                      </div>
                     </div>
                   )}
                   {!loading && !error && (
                     <div className="sx-hero-stat">
-                      <strong>{pagination.total}</strong>
-                      <span>{pagination.total === 1 ? 'Active Listing' : 'Active Listings'}</span>
+                      <span className="sx-hero-stat-icon" aria-hidden="true">
+                        <Icon name="zap" size={22} />
+                      </span>
+                      <div>
+                        <strong>{pagination.total > 0 ? `${pagination.total}+` : pagination.total}</strong>
+                        <span>{pagination.total === 1 ? 'Active Listing' : 'Active Listings'}</span>
+                      </div>
                     </div>
                   )}
                   <div className="sx-hero-stat">
-                    <strong>Meetup &amp; COD</strong>
-                    <span>Flexible Handover</span>
+                    <span className="sx-hero-stat-icon" aria-hidden="true">
+                      <Icon name="users" size={22} />
+                    </span>
+                    <div>
+                      <strong>Meetup &amp; COD</strong>
+                      <span>Flexible Handover</span>
+                    </div>
                   </div>
                 </div>
               </div>

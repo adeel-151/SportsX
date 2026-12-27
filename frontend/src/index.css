@@ -69,9 +69,9 @@
   .sx-section-head { @apply mb-8 flex items-end justify-between gap-6; }
   .sx-text-link { @apply inline-flex items-center gap-2 rounded-md border border-sx-primary/25 bg-sx-primary-soft px-4 py-2 text-sm font-bold text-sx-primary no-underline transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
-  .sx-hero { @apply relative isolate flex min-h-[580px] items-center overflow-hidden bg-sx-ink py-16 text-white md:min-h-[calc(100vh-110px)] md:py-24 2xl:max-h-[960px]; }
-  .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full scale-[1.02] object-cover object-center; }
-  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-sx-ink/95 via-sx-ink/90 to-sx-ink/60 md:via-sx-ink/80 md:to-sx-ink/35; }
+  .sx-hero { @apply relative isolate flex min-h-[540px] items-center overflow-hidden bg-sx-ink py-16 text-white md:min-h-[600px] md:py-20 lg:min-h-[640px] 2xl:min-h-[700px]; }
+  .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[center_45%]; }
+  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0A1320]/95 via-[#0A1320]/80 to-[#0A1320]/35 md:via-[#0A1320]/75 md:to-[#0A1320]/25; }
   .sx-hero-content { @apply relative z-10 max-w-2xl min-[2400px]:max-w-3xl; }
   .sx-hero-eyebrow { @apply mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
   .sx-hero-dot { @apply h-2 w-2 rounded-full bg-sx-accent; }
@@ -81,12 +81,14 @@
   .sx-hero-actions { @apply mt-8 flex flex-wrap gap-3.5; }
   .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-5 text-sm font-bold transition-colors; }
   .sx-btn-lime { @apply border-sx-accent bg-sx-accent text-sx-ink hover:border-sx-accent-hover hover:bg-sx-accent-hover; }
-  .sx-btn-ghost-dark { @apply border-white/35 bg-sx-ink/40 text-white backdrop-blur-sm hover:border-white hover:bg-white/15; }
+  .sx-btn-ghost-dark { @apply border-white/30 bg-sx-ink/45 text-white backdrop-blur-sm hover:border-white hover:bg-white/15; }
   .sx-btn-dark { @apply border-sx-ink bg-sx-ink text-white hover:border-sx-primary hover:bg-sx-primary; }
   .sx-btn-outline { @apply border-sx-border bg-transparent text-sx-ink hover:border-sx-primary hover:text-sx-primary; }
-  .sx-hero-meta { @apply mt-10 flex flex-wrap gap-x-9 gap-y-4 border-t border-white/20 pt-6; }
-  .sx-hero-stat { @apply flex flex-col gap-1; }
-  .sx-hero-stat strong { @apply text-base font-bold text-white; }
+  .sx-hero-meta { @apply mt-10 flex flex-wrap items-center gap-x-10 gap-y-5; }
+  .sx-hero-stat { @apply flex items-center gap-3; }
+  .sx-hero-stat-icon { @apply inline-flex shrink-0 items-center justify-center text-sx-accent; }
+  .sx-hero-stat > div { @apply flex flex-col gap-0.5; }
+  .sx-hero-stat strong { @apply text-base font-bold leading-tight text-white; }
   .sx-hero-stat span { @apply text-xs text-white/70; }
 
   .sx-categories-section, .sx-catalog-section, .sx-seller-section, .sx-trust-section { @apply py-16 md:py-20 2xl:py-24; }
@@ -163,9 +165,9 @@
 
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
-    .sx-hero { @apply min-h-[500px] py-12; }
+    .sx-hero { @apply min-h-[480px] py-12; }
     .sx-hero-title { @apply text-4xl sm:text-5xl; }
-    .sx-hero-meta { @apply mt-8 gap-x-5 pt-5; }
+    .sx-hero-meta { @apply mt-8 gap-x-6 gap-y-4; }
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
     .sx-category-card { @apply min-h-32 p-4; }
