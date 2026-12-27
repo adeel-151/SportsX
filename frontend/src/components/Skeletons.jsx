@@ -35,7 +35,7 @@ export function PageLoader({ label = 'Loading SportX' }) {
 export function ProductCardSkeleton() {
   return (
     <article
-      className="flex animate-sx-skeleton flex-col overflow-hidden rounded-lg border border-sx-border bg-sx-surface"
+      className="flex animate-sx-skeleton flex-col overflow-hidden rounded-xl border border-sx-border bg-sx-surface"
       role="status"
       aria-label="Loading product listing"
     >

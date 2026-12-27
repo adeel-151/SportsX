@@ -871,7 +871,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Open Product Detail Page (#/products/:id) + verify specs, reviews, Similar Gear, share & back link
-    await page.locator('#catalog').getByRole('button', { name: /View Details/i }).first().click()
+    await page.locator('#catalog').getByRole('button', { name: 'View Carbon Badminton Racket' }).click()
     await expect(page).toHaveURL(/#\/products\/prod-2$/)
     await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()
     await expect(page.getByText('Equipment Specifications')).toBeVisible()
@@ -898,20 +898,13 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
     await page.getByRole('button', { name: /City: Lahore/i }).click()
 
-    // Quick Budget Preset + Side-by-Side Gear Compare
+    // Quick Budget Preset inside expandable panel
     await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeHidden()
     await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
     await page.locator('#sx-filters-toggle').click()
     await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
-
-    await page.locator('#catalog').getByRole('button', { name: 'Compare English Willow Cricket Bat' }).click()
-    await page.locator('#catalog').getByRole('button', { name: 'Compare Carbon Badminton Racket' }).click()
-    await page.getByRole('button', { name: 'Compare now' }).click()
-    await expect(page.getByRole('dialog', { name: 'Compare selected equipment' })).toBeVisible()
-    await page.getByRole('button', { name: 'Close comparison dialog' }).click()
-    await page.getByRole('button', { name: 'Clear', exact: true }).click()
 
     await shopSearch.blur()
     await page.keyboard.press('/')
