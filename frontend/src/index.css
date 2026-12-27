@@ -123,6 +123,7 @@
   .sx-error-wrap { @apply py-5; }
   .sx-horizontal-track { @apply flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .sx-horizontal-card { @apply w-[264px] shrink-0 snap-start sm:w-[292px] lg:w-[304px] 2xl:w-[320px]; }
+  .sx-category-strip { @apply flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth pb-1; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .sx-carousel-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
   .sx-filter-field { @apply block text-xs font-semibold text-sx-muted; }

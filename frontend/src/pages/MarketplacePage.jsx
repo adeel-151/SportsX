@@ -946,17 +946,12 @@ export default function MarketplacePage({
                 <section
                   id="shop-categories"
                   aria-label="Browse equipment by sport category"
-                  className="mb-4 rounded-lg bg-white p-3.5 sm:p-4"
+                  className="mb-3 rounded-lg bg-white px-3 py-2.5 sm:px-4"
                 >
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
-                        Sports Categories
-                      </span>
-                      <span className="rounded-full border border-sx-border bg-sx-canvas px-2.5 py-0.5 text-[11px] font-semibold text-sx-ink">
-                        {activeCategoryObj ? activeCategoryObj.name : 'All Sports'}
-                      </span>
-                    </div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                      Sports Categories
+                    </span>
                     {activeCategory && (
                       <button
                         type="button"
@@ -964,7 +959,7 @@ export default function MarketplacePage({
                           setActiveCategory('')
                           setPage(1)
                         }}
-                        className="rounded-md bg-sx-primary-soft px-2.5 py-1 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
+                        className="rounded-md bg-sx-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
                       >
                         Show all sports
                       </button>
@@ -972,7 +967,7 @@ export default function MarketplacePage({
                   </div>
 
                   <div
-                    className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6"
+                    className="sx-category-strip"
                     role="group"
                     aria-label="Sports categories directory"
                   >
@@ -983,23 +978,18 @@ export default function MarketplacePage({
                         setPage(1)
                       }}
                       aria-pressed={!activeCategory}
-                      className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-bold transition-colors ${
                         !activeCategory
                           ? 'border-sx-primary bg-sx-primary text-white'
                           : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                       }`}
                     >
-                      <span
-                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
-                          !activeCategory
-                            ? 'border-white/25 bg-white/15 text-sx-accent'
-                            : 'border-sx-border bg-white text-sx-primary'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        <SportIcon name="trophy" size={15} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">All Sports</span>
+                      <SportIcon
+                        name="trophy"
+                        size={14}
+                        className={!activeCategory ? 'text-sx-accent' : 'text-sx-primary'}
+                      />
+                      <span>All Sports</span>
                     </button>
 
                     {categories.map((cat) => {
@@ -1014,23 +1004,18 @@ export default function MarketplacePage({
                           }}
                           aria-pressed={isActive}
                           title={cat.name}
-                          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-bold transition-colors ${
                             isActive
                               ? 'border-sx-primary bg-sx-primary text-white'
                               : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                           }`}
                         >
-                          <span
-                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
-                              isActive
-                                ? 'border-white/25 bg-white/15 text-sx-accent'
-                                : 'border-sx-border bg-white text-sx-primary'
-                            }`}
-                            aria-hidden="true"
-                          >
-                            <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1 truncate">{cat.name}</span>
+                          <SportIcon
+                            name={getSportIconName(cat.icon || cat.slug)}
+                            size={14}
+                            className={isActive ? 'text-sx-accent' : 'text-sx-primary'}
+                          />
+                          <span>{cat.name}</span>
                         </button>
                       )
                     })}

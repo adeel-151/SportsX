@@ -819,6 +819,13 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
     await expect(page.locator('#shop-categories')).toBeVisible()
     expect(await page.locator('#shop-categories svg').count()).toBeGreaterThanOrEqual(10)
+    const stripSingleLine = await page.evaluate(() => {
+      const strip = document.querySelector('#shop-categories .sx-category-strip')
+      if (!strip) return false
+      const btns = Array.from(strip.querySelectorAll('button'))
+      return btns.length > 0 && btns.every((b) => Math.abs(b.getBoundingClientRect().top - btns[0].getBoundingClientRect().top) <= 2)
+    })
+    expect(stripSingleLine).toBe(true)
     await page.locator('#shop-categories').getByRole('button', { name: 'Cricket' }).click()
     await expect(page.getByRole('heading', { name: 'Cricket Equipment' })).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
