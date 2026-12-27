@@ -1,6 +1,6 @@
 export default function PageHeader({ eyebrow, title, description, action }) {
   return (
-    <header className="relative mb-7 overflow-hidden rounded-2xl border border-sx-ink bg-sx-ink px-6 py-7 text-white md:px-8 md:py-9">
+    <header className="relative mb-7 overflow-hidden rounded-lg border border-sx-ink bg-sx-ink px-6 py-7 text-white md:px-8 md:py-9">
       <div className="absolute inset-y-0 left-0 w-1 bg-sx-accent" aria-hidden="true" />
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">

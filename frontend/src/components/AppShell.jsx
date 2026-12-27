@@ -148,11 +148,11 @@ export default function AppShell({
   }
 
   const iconBtnBase =
-    'relative hidden h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
+    'relative hidden h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
   const sellCtaClass =
-    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-sx-ink bg-sx-ink px-3 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary xl:px-4'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-ink bg-sx-ink px-3 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary xl:px-4'
   const signInBtnClass =
-    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-sx-ink bg-white px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary xl:px-4'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-ink bg-white px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary xl:px-4'
 
   return (
     <div className="min-h-screen bg-sx-canvas">
@@ -257,7 +257,7 @@ export default function AppShell({
 
           <div className="flex items-center gap-2">
             <a
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
                 page === '/shop' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
               }`}
               href="#/shop"
@@ -320,7 +320,7 @@ export default function AppShell({
               <div className="relative" ref={notifMenuRef}>
                 <button
                   type="button"
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   aria-haspopup="menu"
                   aria-expanded={notifOpen}
                   aria-label={
@@ -347,7 +347,7 @@ export default function AppShell({
 
                 {notifOpen && (
                   <div
-                    className="absolute right-0 top-12 z-50 w-80 max-w-[92vw] overflow-hidden rounded-2xl border border-sx-border bg-white shadow-xl"
+                    className="absolute right-0 top-12 z-50 w-80 max-w-[92vw] overflow-hidden rounded-lg border border-sx-border bg-white shadow-xl"
                     role="dialog"
                     aria-label="Live notifications"
                   >
@@ -416,7 +416,7 @@ export default function AppShell({
               <div className="relative hidden md:block" ref={profileMenuRef}>
                 <button
                   type="button"
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
                     profileMenuOpen || page === '/profile' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
                   }`}
                   aria-haspopup="menu"
@@ -432,7 +432,7 @@ export default function AppShell({
                 </button>
                 {profileMenuOpen && (
                   <div
-                    className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-2xl border border-sx-border bg-white shadow-xl"
+                    className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-lg border border-sx-border bg-white shadow-xl"
                     role="menu"
                   >
                     <div className="border-b border-sx-border px-4 py-4">
@@ -521,7 +521,7 @@ export default function AppShell({
             <button
               ref={mobileToggleRef}
               type="button"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary lg:hidden"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary lg:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="sx-mobile-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -541,7 +541,7 @@ export default function AppShell({
         >
           <nav
             id="sx-mobile-drawer"
-            className="ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto rounded-l-2xl bg-white p-5 shadow-2xl"
+            className="ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto rounded-l-lg bg-white p-5 shadow-2xl"
             aria-label="Mobile navigation"
             onClick={(event) => event.stopPropagation()}
           >
@@ -549,7 +549,7 @@ export default function AppShell({
               <img className="block h-8 w-auto" src="/sportx-logo-primary.svg" alt="SportX" />
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 aria-label="Close navigation menu"
                 onClick={() => {
                   setMobileMenuOpen(false)

@@ -177,7 +177,7 @@ function LandingCarouselSection({
               <Icon name="arrowRight" size={17} />
             </button>
             <a
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-sx-ink bg-sx-ink px-4 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-sx-ink bg-sx-ink px-4 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
               href={viewAllHref}
             >
               <span>View All</span>
@@ -191,7 +191,7 @@ function LandingCarouselSection({
             {Array.from({ length: 4 }, (_, idx) => (
               <div
                 key={idx}
-                className="sx-horizontal-card h-80 animate-sx-skeleton rounded-2xl border border-sx-border bg-white"
+                className="sx-horizontal-card h-80 animate-sx-skeleton rounded-lg border border-sx-border bg-white"
               />
             ))}
           </div>
@@ -834,7 +834,7 @@ export default function MarketplacePage({
             products={recentlyListed}
             loading={loading}
             isPreview={usingPreviewData}
-            surfaceClass="bg-sx-canvas"
+            surfaceClass="bg-white"
             wishlistIds={wishlistIds}
             compareItems={compareItems}
             onToggleSave={onToggleSave}
@@ -852,7 +852,7 @@ export default function MarketplacePage({
             products={trendingItems}
             loading={loading}
             isPreview={usingPreviewData}
-            surfaceClass="border-y border-sx-border bg-white"
+            surfaceClass="bg-white"
             wishlistIds={wishlistIds}
             compareItems={compareItems}
             onToggleSave={onToggleSave}
@@ -931,7 +931,7 @@ export default function MarketplacePage({
                 <section
                   id="shop-categories"
                   aria-label="Browse equipment by sport category"
-                  className="mb-4 rounded-2xl border border-sx-border bg-white p-3.5 shadow-sm sm:p-4"
+                  className="mb-4 rounded-lg bg-white p-3.5 sm:p-4"
                 >
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -949,7 +949,7 @@ export default function MarketplacePage({
                           setActiveCategory('')
                           setPage(1)
                         }}
-                        className="rounded-lg bg-sx-primary-soft px-2.5 py-1 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
+                        className="rounded-md bg-sx-primary-soft px-2.5 py-1 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
                       >
                         Show all sports
                       </button>
@@ -968,14 +968,14 @@ export default function MarketplacePage({
                         setPage(1)
                       }}
                       aria-pressed={!activeCategory}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                      className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
                         !activeCategory
                           ? 'border-sx-primary bg-sx-primary text-white'
                           : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                       }`}
                     >
                       <span
-                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
                           !activeCategory
                             ? 'border-white/25 bg-white/15 text-sx-accent'
                             : 'border-sx-border bg-white text-sx-primary'
@@ -999,14 +999,14 @@ export default function MarketplacePage({
                           }}
                           aria-pressed={isActive}
                           title={cat.name}
-                          className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
                             isActive
                               ? 'border-sx-primary bg-sx-primary text-white'
                               : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                           }`}
                         >
                           <span
-                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
                               isActive
                                 ? 'border-white/25 bg-white/15 text-sx-accent'
                                 : 'border-sx-border bg-white text-sx-primary'
@@ -1027,14 +1027,14 @@ export default function MarketplacePage({
                 <>
                   {/* Unified Expandable Filter & Tools Bar */}
                   <div className="mb-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sx-border bg-white p-3 shadow-sm sm:px-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 sm:px-4">
                       <button
                         id="sx-filters-toggle"
                         type="button"
                         aria-expanded={filtersOpen}
                         aria-controls="sx-expandable-filters"
                         onClick={() => setFiltersOpen((open) => !open)}
-                        className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-xl border px-4 text-sm font-bold transition-all duration-200 ${
+                        className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-md border px-4 text-sm font-bold transition-all duration-200 ${
                           filtersOpen
                             ? 'w-full border-sx-ink bg-sx-ink text-white shadow-sm sm:w-auto sm:min-w-[240px]'
                             : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white hover:text-sx-primary'
@@ -1517,7 +1517,7 @@ export default function MarketplacePage({
                         key={item.id}
                         type="button"
                         onClick={() => onSelect(item)}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-sx-border bg-white p-3.5 text-left shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-surface"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-sx-border bg-white p-3.5 text-left shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-surface"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-sx-ink">{item.name}</p>
@@ -1600,10 +1600,10 @@ export default function MarketplacePage({
           </section>
 
           {/* PHASE 6 — FOR SPORTX SELLERS CONVERSION CARD (BEFORE TRUST & SAFETY) */}
-          <section className="bg-white pt-16 md:pt-20 2xl:pt-24" id="sell-equipment">
+          <section className="bg-white py-16 md:py-20 2xl:py-24" id="sell-equipment">
             <div className="sx-container">
-              <div className="grid overflow-hidden rounded-2xl border border-sx-border bg-white shadow-sm lg:grid-cols-[1.05fr_0.95fr]">
-                <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+              <div className="grid overflow-hidden rounded-lg bg-white lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+                <div className="flex flex-col justify-center py-4 lg:py-8">
                   <p className="sx-eyebrow">For SportX Sellers</p>
                   <h2 className="sx-section-title">
                     Your Gear Deserves Another Game.
@@ -1629,14 +1629,14 @@ export default function MarketplacePage({
 
                   <div className="mt-8 flex flex-wrap gap-3">
                     <a
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-sx-ink px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-sx-ink bg-sx-ink px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
                       href="#/seller/new"
                     >
                       <span>List Your Equipment</span>
                       <Icon name="arrowUpRight" size={16} />
                     </a>
                     <a
-                      className="inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      className="inline-flex h-11 items-center justify-center rounded-md border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                       href="#/seller"
                     >
                       <span>Open Seller Hub</span>
@@ -1644,7 +1644,7 @@ export default function MarketplacePage({
                   </div>
                 </div>
 
-                <div className="relative min-h-[280px] overflow-hidden bg-sx-ink sm:min-h-[340px] lg:min-h-full">
+                <div className="relative min-h-[280px] overflow-hidden rounded-lg bg-sx-ink sm:min-h-[340px] lg:min-h-full">
                   <img
                     className="absolute inset-0 h-full w-full object-cover"
                     src={getCategoryImage('cycling')}
@@ -1704,39 +1704,11 @@ export default function MarketplacePage({
               </div>
             </div>
           </section>
-
-          {/* PHASE 9 — FINAL CONVERSION CTA */}
-          <section className="sx-cta-section">
-            <div className="sx-container">
-              <div className="sx-cta-panel">
-                <div className="sx-cta-copy">
-                  <p className="sx-eyebrow sx-eyebrow-lime">SportX Marketplace</p>
-                  <h2 className="sx-section-title sx-title-light">
-                    Find the Gear That Moves You.
-                  </h2>
-                  <p className="sx-section-desc sx-desc-light">
-                    Explore sports equipment, discover new opportunities, and connect with players through SportX.
-                  </p>
-                </div>
-
-                <div className="sx-cta-actions">
-                  <a className="sx-btn-lime" href="#/shop">
-                    <span>Browse Equipment</span>
-                    <Icon name="arrowUpRight" size={16} />
-                  </a>
-                  <a className="sx-btn-ghost-dark" href="#/seller/new">
-                    <span>List Your Equipment</span>
-                    <Icon name="arrowUpRight" size={16} />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </section>
         </>
       )}
       {compareItems.length > 0 && (
         <div
-          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
           role="region"
           aria-label="Equipment comparison tray"
         >
@@ -1786,7 +1758,7 @@ export default function MarketplacePage({
           onClick={() => setCompareModalOpen(false)}
         >
           <section
-            className="w-full max-w-2xl rounded-2xl border border-sx-border bg-white p-6 shadow-2xl"
+            className="w-full max-w-2xl rounded-lg border border-sx-border bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-label="Compare selected equipment"
@@ -1813,7 +1785,7 @@ export default function MarketplacePage({
 
             <div className="grid grid-cols-2 gap-4">
               {compareItems.map((item) => (
-                <div key={item.id} className="flex flex-col gap-2 rounded-2xl border border-sx-border bg-sx-canvas p-4">
+                <div key={item.id} className="flex flex-col gap-2 rounded-lg border border-sx-border bg-sx-canvas p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-sx-primary">
                     {item.category}
                   </p>

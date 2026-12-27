@@ -78,10 +78,10 @@ export default function ShopFilterSidebar({
   }
 
   return (
-    <div className="rounded-2xl border border-sx-border bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-lg bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border pb-3.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-sx-primary-soft text-sx-primary">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary">
             <Icon name="sliders" size={16} />
           </span>
           <div>
@@ -293,7 +293,7 @@ export default function ShopFilterSidebar({
 
         {/* Column 4: AI Fair Price Estimator */}
         <section
-          className="rounded-2xl border border-sx-border bg-sx-canvas p-3.5"
+          className="rounded-lg border border-sx-border bg-sx-canvas p-3.5"
           aria-label="AI Market Price Estimator"
         >
           <button

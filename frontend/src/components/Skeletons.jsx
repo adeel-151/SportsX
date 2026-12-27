@@ -35,7 +35,7 @@ export function PageLoader({ label = 'Loading SportX' }) {
 export function ProductCardSkeleton() {
   return (
     <article
-      className="flex animate-sx-skeleton flex-col overflow-hidden rounded-2xl border border-sx-border bg-sx-surface"
+      className="flex animate-sx-skeleton flex-col overflow-hidden rounded-lg border border-sx-border bg-sx-surface"
       role="status"
       aria-label="Loading product listing"
     >
@@ -69,7 +69,7 @@ export function ProductGridSkeleton({ count = 8, label = 'Loading listings' }) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="flex animate-sx-skeleton flex-col gap-4 rounded-2xl border border-sx-border bg-sx-surface p-5">
+    <div className="flex animate-sx-skeleton flex-col gap-4 rounded-lg border border-sx-border bg-sx-surface p-5">
       <span className="h-3 w-1/3 bg-slate-300/70" />
       <span className="h-8 w-1/4 bg-slate-300/70" />
       <span className="h-3 w-2/3 bg-slate-300/70" />

@@ -774,12 +774,28 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
 
     await expect(page.locator('#sell-equipment').getByText('For SportX Sellers')).toBeVisible()
     await expect(page.locator('#sell-equipment').getByText('Post gear in under 2 minutes.')).toBeVisible()
-    const sellerBeforeTrust = await page.evaluate(() => {
+    await expect(page.locator('.sx-cta-section')).toHaveCount(0)
+    const trustAndSellerChecks = await page.evaluate(() => {
       const sellRect = document.querySelector('#sell-equipment')?.getBoundingClientRect()
-      const trustRect = document.querySelector('#trust-and-safety')?.getBoundingClientRect()
-      return Boolean(sellRect && trustRect && sellRect.bottom <= trustRect.top + 4)
+      const trustEl = document.querySelector('#trust-and-safety')
+      const trustRect = trustEl?.getBoundingClientRect()
+      const panelEl = document.querySelector('.sx-trust-panel')
+      const trustBg = trustEl ? getComputedStyle(trustEl).backgroundColor : ''
+      const panelBg = panelEl ? getComputedStyle(panelEl).backgroundColor : ''
+      const panelBorder = panelEl ? getComputedStyle(panelEl).borderTopWidth : ''
+      return {
+        sellerBeforeTrust: Boolean(sellRect && trustRect && sellRect.bottom <= trustRect.top + 4),
+        trustFullWidth: Boolean(trustRect && Math.round(trustRect.width) === window.innerWidth),
+        trustBg,
+        panelBg,
+        panelBorder,
+      }
     })
-    expect(sellerBeforeTrust).toBe(true)
+    expect(trustAndSellerChecks.sellerBeforeTrust).toBe(true)
+    expect(trustAndSellerChecks.trustFullWidth).toBe(true)
+    expect(trustAndSellerChecks.trustBg).toBe('rgb(255, 255, 255)')
+    expect(trustAndSellerChecks.panelBg).toBe('rgb(255, 255, 255)')
+    expect(trustAndSellerChecks.panelBorder).toBe('0px')
 
     await expect(page.locator('footer').getByRole('heading', { name: 'Explore' })).toBeVisible()
     await expect(page.locator('footer').getByRole('heading', { name: 'Sell' })).toBeVisible()

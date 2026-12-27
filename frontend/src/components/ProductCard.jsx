@@ -24,7 +24,7 @@ export default function ProductCard({
   const conditionTone = CONDITION_BADGE_CLASSES[product.conditionRaw] || 'text-sx-ink'
 
   return (
-    <article className="group min-w-0 overflow-hidden rounded-2xl border border-sx-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-sx-primary/40 hover:shadow-lg">
+    <article className="group min-w-0 overflow-hidden rounded-lg border border-sx-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-sx-primary/40 hover:shadow-lg">
       <div className="relative aspect-[4/3] overflow-hidden bg-sx-soft">
         <button
           type="button"
@@ -155,7 +155,7 @@ export default function ProductCard({
             )}
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-xl bg-sx-primary-soft px-2.5 py-1.5 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
+              className="inline-flex items-center gap-1 rounded-md bg-sx-primary-soft px-2.5 py-1.5 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
               onClick={() => onSelect(product)}
             >
               <span>View Details</span>

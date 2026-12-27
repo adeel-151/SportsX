@@ -50,8 +50,8 @@
   }
 
   a { text-decoration: none; }
-  a[class*="inline-flex"][class*="border"] { border-radius: 0.75rem; }
-  button, input, select, textarea { font: inherit; border-radius: 0.75rem; }
+  a[class*="inline-flex"][class*="border"] { border-radius: 0.375rem; }
+  button, input, select, textarea { font: inherit; border-radius: 0.375rem; }
   button, a, select { cursor: pointer; }
   button { border: 0; text-decoration: none; }
   :focus-visible { outline: 2px solid var(--sx-primary); outline-offset: 3px; }
@@ -59,7 +59,7 @@
 
 @layer components {
   .sx-container { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12; }
-  .sx-home-page, .sx-shop-page, .sx-wishlist-page { @apply bg-sx-canvas text-sx-ink; }
+  .sx-home-page, .sx-shop-page, .sx-wishlist-page { @apply bg-white text-sx-ink; }
   .sx-eyebrow { @apply mb-3 text-xs font-bold uppercase tracking-[.16em] text-sx-primary; }
   .sx-eyebrow-lime { @apply text-sx-accent; }
   .sx-section-title { @apply m-0 font-display text-3xl font-bold leading-tight tracking-[-.035em] text-sx-ink md:text-4xl; }
@@ -67,7 +67,7 @@
   .sx-title-light { @apply text-white; }
   .sx-desc-light { @apply text-white/70; }
   .sx-section-head { @apply mb-8 flex items-end justify-between gap-6; }
-  .sx-text-link { @apply inline-flex items-center gap-2 rounded-xl border border-sx-primary/25 bg-sx-primary-soft px-4 py-2 text-sm font-bold text-sx-primary no-underline transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
+  .sx-text-link { @apply inline-flex items-center gap-2 rounded-md border border-sx-primary/25 bg-sx-primary-soft px-4 py-2 text-sm font-bold text-sx-primary no-underline transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
   .sx-hero { @apply relative isolate flex min-h-[580px] items-center overflow-hidden bg-sx-ink py-16 text-white md:min-h-[calc(100vh-110px)] md:py-24 2xl:max-h-[960px]; }
   .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full scale-[1.02] object-cover object-center; }
@@ -79,7 +79,7 @@
   .sx-hero-title span { @apply text-sx-accent; }
   .sx-hero-subtitle { @apply mt-5 max-w-lg text-base leading-7 text-white/80 md:text-[1.0625rem] min-[2400px]:max-w-xl min-[2400px]:text-lg; }
   .sx-hero-actions { @apply mt-8 flex flex-wrap gap-3.5; }
-  .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold transition-colors; }
+  .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-5 text-sm font-bold transition-colors; }
   .sx-btn-lime { @apply border-sx-accent bg-sx-accent text-sx-ink hover:border-sx-accent-hover hover:bg-sx-accent-hover; }
   .sx-btn-ghost-dark { @apply border-white/35 bg-sx-ink/40 text-white backdrop-blur-sm hover:border-white hover:bg-white/15; }
   .sx-btn-dark { @apply border-sx-ink bg-sx-ink text-white hover:border-sx-primary hover:bg-sx-primary; }
@@ -90,11 +90,11 @@
   .sx-hero-stat span { @apply text-xs text-white/70; }
 
   .sx-categories-section, .sx-catalog-section, .sx-seller-section, .sx-trust-section { @apply py-16 md:py-20 2xl:py-24; }
-  .sx-categories-section { @apply border-b border-sx-border bg-white; }
+  .sx-categories-section { @apply bg-white; }
   .sx-category-grid { @apply grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5 2xl:gap-5; }
-  .sx-category-card { @apply relative flex min-h-40 flex-col justify-between rounded-2xl border border-sx-border bg-sx-canvas p-5 text-left text-sx-ink transition-all hover:-translate-y-0.5 hover:border-sx-primary hover:bg-white hover:shadow-md 2xl:min-h-44 min-[2400px]:min-h-48; }
+  .sx-category-card { @apply relative flex min-h-40 flex-col justify-between rounded-lg border border-sx-border bg-sx-canvas p-5 text-left text-sx-ink transition-all hover:-translate-y-0.5 hover:border-sx-primary hover:bg-white hover:shadow-md 2xl:min-h-44 min-[2400px]:min-h-48; }
   .sx-category-top { @apply flex items-start justify-between gap-2; }
-  .sx-category-icon { @apply inline-flex h-12 w-12 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-primary transition-colors; }
+  .sx-category-icon { @apply inline-flex h-12 w-12 items-center justify-center rounded-md border border-sx-border bg-white text-sx-primary transition-colors; }
   .sx-category-card:hover .sx-category-icon { @apply border-sx-primary bg-sx-primary text-white; }
   .sx-category-arrow { @apply inline-flex h-8 w-8 items-center justify-center text-sx-subtle transition-all; }
   .sx-category-card:hover .sx-category-arrow { @apply translate-x-0.5 -translate-y-0.5 text-sx-primary; }
@@ -106,8 +106,8 @@
   .sx-catalog-head { @apply flex-wrap; }
   .sx-catalog-head-actions { @apply flex flex-wrap items-center gap-5; }
   .sx-sort-control { @apply flex items-center gap-2 text-xs font-semibold text-sx-muted; }
-  .sx-sort-control select, .sx-filter-field select, .sx-filter-field input { @apply mt-2 h-11 w-full rounded-xl border border-sx-border bg-white px-3 text-sm text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary; }
-  .sx-shop-search { @apply mb-4 flex items-center gap-3 rounded-2xl border border-sx-border bg-white px-4 py-2 text-sx-muted shadow-sm; }
+  .sx-sort-control select, .sx-filter-field select, .sx-filter-field input { @apply mt-2 h-11 w-full rounded-md border border-sx-border bg-white px-3 text-sm text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary; }
+  .sx-shop-search { @apply mb-4 flex items-center gap-3 rounded-lg border border-sx-border bg-white px-4 py-2 text-sx-muted shadow-sm; }
   .sx-shop-search input { @apply min-w-0 flex-1 border-0 bg-transparent py-2 text-sm text-sx-ink outline-none focus:ring-0; }
   .sx-sport-pills { @apply mb-5 flex gap-2 overflow-x-auto pb-2; }
   .sx-sport-pills button { @apply shrink-0 rounded-full border border-sx-border bg-white px-4 py-2 text-xs font-semibold text-sx-muted hover:border-sx-primary hover:text-sx-primary; }
@@ -116,12 +116,12 @@
   .sx-active-chip { @apply inline-flex items-center gap-1.5 rounded-full border border-sx-border bg-white px-3 py-1.5 text-xs font-medium text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink; }
   .sx-product-grid { @apply grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
   .sx-pagination { @apply mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-sx-border pt-5; }
-  .sx-pagination button { @apply inline-flex h-9 min-w-9 items-center justify-center rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:cursor-not-allowed disabled:opacity-45; }
+  .sx-pagination button { @apply inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:cursor-not-allowed disabled:opacity-45; }
   .sx-pagination button.is-current { @apply border-sx-primary bg-sx-primary text-white hover:text-white; }
   .sx-error-wrap { @apply py-5; }
   .sx-horizontal-track { @apply flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .sx-horizontal-card { @apply w-[264px] shrink-0 snap-start sm:w-[292px] lg:w-[304px] 2xl:w-[320px]; }
-  .sx-carousel-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
+  .sx-carousel-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
   .sx-filter-field { @apply block text-xs font-semibold text-sx-muted; }
   .sx-result-count { @apply text-sm text-sx-muted; }
@@ -130,30 +130,25 @@
   .sx-workflow-section { @apply bg-sx-ink py-16 text-white md:py-20 2xl:py-24; }
   .sx-workflow-head { @apply max-w-3xl; }
   .sx-workflow-track { @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4; }
-  .sx-workflow-step { @apply rounded-2xl border border-white/15 bg-white/[.04] p-5; }
+  .sx-workflow-step { @apply rounded-lg border border-white/15 bg-white/[.04] p-5; }
   .sx-workflow-top { @apply mb-6 flex items-center justify-between; }
-  .sx-step-badge { @apply inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sx-accent text-sm font-extrabold text-sx-ink; }
+  .sx-step-badge { @apply inline-flex h-9 w-9 items-center justify-center rounded-md bg-sx-accent text-sm font-extrabold text-sx-ink; }
   .sx-step-icon { @apply text-sx-accent; }
   .sx-workflow-step h3 { @apply text-lg font-bold text-white; }
   .sx-workflow-step p { @apply mt-2 text-sm leading-6 text-white/65; }
-  .sx-step-link { @apply mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-sx-accent no-underline transition-colors hover:border-sx-accent hover:bg-sx-accent hover:text-sx-ink; }
+  .sx-step-link { @apply mt-4 inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-sx-accent no-underline transition-colors hover:border-sx-accent hover:bg-sx-accent hover:text-sx-ink; }
 
   .sx-trust-section { @apply bg-white; }
-  .sx-trust-panel { @apply rounded-2xl border border-sx-border bg-sx-canvas p-6 md:p-10; }
+  .sx-trust-panel { @apply bg-white p-0; }
   .sx-trust-header { @apply max-w-3xl; }
   .sx-trust-grid { @apply mt-8 grid gap-4 md:grid-cols-3; }
-  .sx-trust-card { @apply rounded-2xl border border-sx-border bg-white p-5; }
+  .sx-trust-card { @apply rounded-lg border border-sx-border bg-white p-5 shadow-sm; }
   .sx-trust-card-top { @apply flex items-center justify-between; }
-  .sx-trust-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sx-primary-soft text-sx-primary; }
+  .sx-trust-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary; }
   .sx-trust-num { @apply text-xs font-bold text-sx-subtle; }
   .sx-trust-card h3 { @apply mt-5 font-bold; }
   .sx-trust-card p { @apply mt-2 text-sm leading-6 text-sx-muted; }
-  .sx-trust-footer { @apply mt-6 border-t border-sx-border pt-5; }
-
-  .sx-cta-section { @apply bg-white pb-16 2xl:pb-24; }
-  .sx-cta-panel { @apply flex flex-col justify-between gap-8 rounded-2xl bg-sx-ink p-7 md:flex-row md:items-center md:p-10; }
-  .sx-cta-copy { @apply max-w-2xl; }
-  .sx-cta-actions { @apply flex shrink-0 flex-wrap gap-3; }
+  .sx-trust-footer { @apply mt-8; }
 
   @keyframes sx-marquee {
     0% { transform: translateX(0); }
@@ -174,15 +169,13 @@
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
     .sx-category-card { @apply min-h-32 p-4; }
-    .sx-trust-panel { @apply p-5; }
-    .sx-cta-panel { @apply p-6; }
   }
 }
 
-.sx-shop-page .sx-catalog-section { @apply bg-sx-canvas py-8 md:py-10; }
-.sx-shop-page .sx-shop-search { @apply mb-2 mt-0 flex min-h-14 items-center gap-3 rounded-2xl border border-sx-border bg-white px-4 text-sx-muted shadow-sm; }
+.sx-shop-page .sx-catalog-section { @apply bg-white py-8 md:py-10; }
+.sx-shop-page .sx-shop-search { @apply mb-2 mt-0 flex min-h-14 items-center gap-3 rounded-lg border border-sx-border bg-white px-4 text-sx-muted shadow-sm; }
 .sx-shop-page .sx-shop-search input { @apply min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-sx-ink outline-none focus:ring-0; }
-.sx-shop-page .sx-shop-search button { @apply min-h-10 rounded-xl bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:bg-sx-primary-hover; }
+.sx-shop-page .sx-shop-search button { @apply min-h-10 rounded-md bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:bg-sx-primary-hover; }
 .sx-shop-page .sx-product-grid { @apply grid-cols-1 gap-3.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5 min-[2400px]:grid-cols-5; }
 
 @media (prefers-reduced-motion: reduce) {

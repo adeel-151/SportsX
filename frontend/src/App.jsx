@@ -601,14 +601,14 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-[9999] flex max-w-sm items-center gap-3 rounded-2xl border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
+          className="fixed bottom-5 right-5 z-[9999] flex max-w-sm items-center gap-3 rounded-lg border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
         >
           <span>{toast}</span>
           {toast.toLowerCase().includes('saved to wishlist') && (
             <a
               href="#/wishlist"
               onClick={() => setToast('')}
-              className="shrink-0 rounded-lg bg-sx-accent/15 px-2.5 py-1 text-xs font-extrabold text-sx-lime transition-colors hover:bg-sx-accent hover:text-sx-ink"
+              className="shrink-0 rounded bg-sx-accent/15 px-2.5 py-1 text-xs font-extrabold text-sx-lime transition-colors hover:bg-sx-accent hover:text-sx-ink"
             >
               View Saved
             </a>
@@ -617,7 +617,7 @@ export default function App() {
             type="button"
             aria-label="Dismiss notification"
             onClick={() => setToast('')}
-            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:bg-white/10 hover:text-white"
           >
             ×
           </button>
