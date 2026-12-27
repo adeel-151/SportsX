@@ -240,17 +240,17 @@ export default function ProductDialog({
   }
 
   const inputClass =
-    'mt-1.5 w-full border border-sx-border bg-white px-3 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+    'rounded-md mt-1.5 w-full border border-sx-border bg-white px-3 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
+      className="rounded-lg fixed inset-0 z-50 grid place-items-center bg-sx-ink/60 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={onClose}
     >
       <section
         ref={dialogRef}
-        className="relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-y-auto border border-sx-border bg-white shadow-2xl md:grid-cols-[0.92fr_1.08fr] md:overflow-hidden"
+        className="rounded-lg relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-y-auto border border-sx-border bg-white shadow-2xl md:grid-cols-[0.92fr_1.08fr] md:overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-title"
@@ -259,7 +259,7 @@ export default function ProductDialog({
         <button
           ref={closeButtonRef}
           type="button"
-          className="absolute right-3.5 top-3.5 z-20 inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-ink hover:text-white"
+          className="rounded-md absolute right-3.5 top-3.5 z-20 inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-ink hover:text-white"
           onClick={onClose}
           aria-label="Close product details"
         >
@@ -267,12 +267,12 @@ export default function ProductDialog({
         </button>
 
         <div
-          className="relative grid min-h-[280px] place-items-center overflow-hidden bg-sx-soft md:min-h-[460px]"
+          className="rounded-lg relative grid min-h-[280px] place-items-center overflow-hidden bg-sx-soft md:min-h-[460px]"
           style={{ backgroundColor: current.color }}
         >
           {!activeImage && (
             <div className="flex flex-col items-center gap-3 text-sx-primary">
-              <span className="inline-flex h-20 w-20 items-center justify-center border border-sx-primary/20 bg-white">
+              <span className="rounded-md inline-flex h-20 w-20 items-center justify-center border border-sx-primary/20 bg-white">
                 <SportIcon name={current.sportIcon} size={44} />
               </span>
               <span className="text-xs font-bold uppercase tracking-widest text-sx-muted">
@@ -292,7 +292,7 @@ export default function ProductDialog({
                 type="button"
                 aria-label="Zoom product photo"
                 onClick={() => setZoomOpen(true)}
-                className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 border border-white/50 bg-sx-ink/75 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-sx-ink"
+                className="rounded-md absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 border border-white/50 bg-sx-ink/75 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-sx-ink"
               >
                 <Icon name="search" size={13} />
                 <span>Zoom</span>
@@ -303,7 +303,7 @@ export default function ProductDialog({
             <>
               <button
                 type="button"
-                className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
+                className="rounded-md absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 aria-label="Show previous product photo"
                 onClick={() => {
                   const index = activeImageIndex < 0 ? 0 : activeImageIndex
@@ -315,7 +315,7 @@ export default function ProductDialog({
               </button>
               <button
                 type="button"
-                className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
+                className="rounded-md absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 aria-label="Show next product photo"
                 onClick={() => {
                   const index = activeImageIndex < 0 ? 0 : activeImageIndex
@@ -345,7 +345,7 @@ export default function ProductDialog({
                 ))}
               </div>
               <span
-                className="pointer-events-none absolute bottom-3.5 right-3 z-10 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white"
+                className="rounded-full pointer-events-none absolute bottom-3.5 right-3 z-10 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white"
                 aria-live="polite"
               >
                 {Math.max(activeImageIndex + 1, 1)} / {galleryImages.length}
@@ -375,13 +375,13 @@ export default function ProductDialog({
           )}
           {detailError && (
             <div
-              className="mt-3 flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+              className="rounded-md mt-3 flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
               role="alert"
             >
               <span>{detailError} Showing the available listing information.</span>
               <button
                 type="button"
-                className="shrink-0 border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
+                className="rounded-md shrink-0 border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
                 onClick={retryDetails}
               >
                 Try again
@@ -411,10 +411,10 @@ export default function ProductDialog({
                   `Quality ${current.condition.toLowerCase()} gear from ${current.brand}.`}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-3.5">
+              <div className="rounded-md mt-4 flex flex-wrap items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className="grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-extrabold text-sx-lime"
+                    className="rounded-md grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-extrabold text-sx-lime"
                     aria-hidden="true"
                   >
                     {getInitials(current.seller)}
@@ -560,13 +560,13 @@ export default function ProductDialog({
                   </div>
                 ) : reviewsError ? (
                   <div
-                    className="flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                    className="rounded-md flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
                     role="alert"
                   >
                     <span>{reviewsError}</span>
                     <button
                       type="button"
-                      className="border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink"
+                      className="rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink"
                       onClick={retryDetails}
                     >
                       Retry
@@ -609,7 +609,7 @@ export default function ProductDialog({
                         key={sim.id}
                         type="button"
                         onClick={() => onSelectProduct?.(sim)}
-                        className="flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas px-3 py-2 text-left transition-colors hover:border-sx-primary hover:bg-white"
+                        className="rounded-md flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas px-3 py-2 text-left transition-colors hover:border-sx-primary hover:bg-white"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-sx-surface text-sx-primary">
@@ -718,7 +718,7 @@ export default function ProductDialog({
               </label>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 <button
-                  className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
@@ -727,7 +727,7 @@ export default function ProductDialog({
                     : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
-                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -761,14 +761,14 @@ export default function ProductDialog({
               </label>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 <button
-                  className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
                   {submitting ? 'Submitting...' : 'Submit report'}
                 </button>
                 <button
-                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -793,7 +793,7 @@ export default function ProductDialog({
         >
           <button
             type="button"
-            className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-white transition-colors hover:bg-sx-primary"
+            className="rounded-md absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-white transition-colors hover:bg-sx-primary"
             aria-label="Close photo zoom"
             onClick={() => setZoomOpen(false)}
           >

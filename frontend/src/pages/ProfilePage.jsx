@@ -94,7 +94,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -193,7 +193,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
   }
 
   const inputClass =
-    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary disabled:bg-sx-canvas disabled:text-sx-muted'
+    'rounded-md mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary disabled:bg-sx-canvas disabled:text-sx-muted'
 
   return (
     <PageFrame narrow>
@@ -203,9 +203,9 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
         description="Keep your contact, location, and role settings up to date for smoother handovers."
       />
 
-      <section className="mb-6 border border-sx-border bg-white p-6 md:p-8">
-        <div className="mb-6 flex items-center gap-4 border-b border-sx-border pb-6">
-          <span className="grid h-14 w-14 shrink-0 place-items-center bg-sx-ink font-display text-lg font-extrabold text-white">
+      <section className="rounded-lg mb-6 border border-sx-border bg-white p-6 md:p-8 shadow-sm">
+        <div className="rounded-lg mb-6 flex items-center gap-4 border-b border-sx-border pb-6">
+          <span className="rounded-md grid h-14 w-14 shrink-0 place-items-center bg-sx-ink font-display text-lg font-extrabold text-white">
             {getInitials(fullName || user.fullName)}
           </span>
           <div className="min-w-0">
@@ -287,7 +287,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
 
           <button
-            className="mt-2 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+            className="rounded-md mt-2 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
             type="submit"
             disabled={saving}
           >
@@ -308,13 +308,13 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           )}
         </form>
 
-        <div className="mt-6 flex items-center justify-between gap-4 border-t border-sx-border pt-5">
+        <div className="rounded-lg mt-6 flex items-center justify-between gap-4 border-t border-sx-border pt-5">
           <span className="text-xs text-sx-muted">
             Revoke active sessions across browsers and devices.
           </span>
           <button
             type="button"
-            className="shrink-0 border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
+            className="rounded-md shrink-0 border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
             onClick={handleLogoutAll}
           >
             Sign out of all devices
@@ -322,7 +322,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
         </div>
       </section>
 
-      <section className="mb-6 overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg mb-6 overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Account security</h2>
           <p className="mt-1 text-xs text-sx-muted">
@@ -371,7 +371,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             </label>
           </div>
           <button
-            className="mt-1 inline-flex h-11 w-full items-center justify-center border border-sx-ink bg-sx-ink px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50 sm:w-auto sm:self-start"
+            className="rounded-md mt-1 inline-flex h-11 w-full items-center justify-center border border-sx-ink bg-sx-ink px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50 sm:w-auto sm:self-start"
             type="submit"
             disabled={changingPassword}
           >
@@ -392,7 +392,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
         </form>
       </section>
 
-      <section className="overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
             <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
@@ -404,7 +404,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
           <button
             type="button"
-            className="border border-sx-border bg-white px-3.5 py-2 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+            className="rounded-md border border-sx-border bg-white px-3.5 py-2 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
             onClick={loadReports}
             disabled={reportsLoading}
           >
@@ -414,13 +414,13 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
 
         {reportsError ? (
           <div
-            className="m-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+            className="rounded-lg m-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
             role="alert"
           >
             <span>{reportsError}</span>
             <button
               type="button"
-              className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+              className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
               onClick={loadReports}
             >
               Try again
@@ -486,7 +486,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
         )}
       </section>
 
-      <section className="mt-6 overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg mt-6 overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
             <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
@@ -498,7 +498,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
           <button
             type="button"
-            className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
             onClick={loadLoginHistory}
           >
             Refresh

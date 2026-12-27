@@ -26,7 +26,7 @@ export default function TrustSafetyPage() {
         description="Practical guidance for buying and selling sports equipment on SportX. Read the payment and handover details before placing an order."
       />
 
-      <div className="mb-6 grid grid-cols-[24px_minmax(0,1fr)] gap-3.5 border border-sx-primary/25 bg-sx-primary-soft p-5 text-sx-ink">
+      <div className="rounded-lg mb-6 grid grid-cols-[24px_minmax(0,1fr)] gap-3.5 border border-sx-primary/25 bg-sx-primary-soft p-5 text-sx-ink">
         <Icon name="shield" size={22} className="mt-0.5 text-sx-primary" />
         <div>
           <strong className="block font-display text-sm font-extrabold text-sx-ink">
@@ -41,7 +41,7 @@ export default function TrustSafetyPage() {
         </div>
       </div>
 
-      <section className="mb-6 overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg mb-6 overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
             Before you agree to a handover
@@ -67,7 +67,7 @@ export default function TrustSafetyPage() {
         </div>
       </section>
 
-      <section className="mb-6 overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg mb-6 overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
             Payment and delivery expectations
@@ -77,14 +77,14 @@ export default function TrustSafetyPage() {
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 md:p-6">
-          <article className="border border-sx-border bg-sx-canvas p-5">
+          <article className="rounded-lg border border-sx-border bg-sx-canvas p-5">
             <h3 className="m-0 font-display text-base font-bold text-sx-ink">Cash at meetup</h3>
             <p className="mt-2 text-sm leading-6 text-sx-muted">
               Meet in person, inspect the equipment, and pay the seller directly only if you are
               comfortable proceeding.
             </p>
           </article>
-          <article className="border border-sx-border bg-sx-canvas p-5">
+          <article className="rounded-lg border border-sx-border bg-sx-canvas p-5">
             <h3 className="m-0 font-display text-base font-bold text-sx-ink">Cash on delivery</h3>
             <p className="mt-2 text-sm leading-6 text-sx-muted">
               The order form records this as the selected option, but SportX does not arrange a
@@ -93,13 +93,13 @@ export default function TrustSafetyPage() {
             </p>
           </article>
         </div>
-        <p className="mx-5 mb-5 border-l-2 border-sx-accent bg-sx-ink px-4 py-3 text-xs leading-6 text-white/85 md:mx-6 md:mb-6">
+        <p className="rounded-md mx-5 mb-5 border-l-2 border-sx-accent bg-sx-ink px-4 py-3 text-xs leading-6 text-white/85 md:mx-6 md:mb-6">
           An order status in SportX is a record of the transaction workflow, not proof that money
           was collected or that an item was delivered.
         </p>
       </section>
 
-      <section className="overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
             See something concerning?
@@ -121,7 +121,7 @@ export default function TrustSafetyPage() {
           </p>
           <div className="pt-2">
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Browse listings

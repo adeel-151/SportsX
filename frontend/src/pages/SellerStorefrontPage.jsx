@@ -75,7 +75,7 @@ export default function SellerStorefrontPage({
       <PageFrame narrow>
         <PageHeader eyebrow="Seller storefront" title="Storefront unavailable" />
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          className="rounded-lg mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
           role="alert"
         >
           <div>
@@ -84,14 +84,14 @@ export default function SellerStorefrontPage({
           </div>
           <button
             type="button"
-            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+            className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
             onClick={() => setAttempt((value) => value + 1)}
           >
             Try again
           </button>
         </div>
         <a
-          className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
           href="#/"
         >
           Back to marketplace
@@ -122,7 +122,7 @@ export default function SellerStorefrontPage({
           description="This profile may no longer be available."
           action={
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Browse marketplace
@@ -146,7 +146,7 @@ export default function SellerStorefrontPage({
         description="Browse this seller's active sports equipment listings and public buyer feedback."
         action={
           <a
-            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            className="rounded-md inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
             href="#/"
           >
             Browse marketplace
@@ -154,9 +154,9 @@ export default function SellerStorefrontPage({
         }
       />
 
-      <section className="mb-8 flex flex-col items-start gap-4 border border-sx-border bg-white p-5 sm:flex-row sm:items-center sm:gap-5 md:p-6">
+      <section className="rounded-lg mb-8 flex flex-col items-start gap-4 border border-sx-border bg-white p-5 sm:flex-row sm:items-center sm:gap-5 md:p-6 shadow-sm">
         <div
-          className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden border border-sx-primary/20 bg-sx-primary-soft font-display text-xl font-extrabold text-sx-primary sm:h-[72px] sm:w-[72px]"
+          className="rounded-lg grid h-16 w-16 shrink-0 place-items-center overflow-hidden border border-sx-primary/20 bg-sx-primary-soft font-display text-xl font-extrabold text-sx-primary sm:h-[72px] sm:w-[72px]"
           aria-hidden="true"
         >
           {avatar ? (
@@ -200,7 +200,7 @@ export default function SellerStorefrontPage({
       ) : (
         <>
           <section className="mb-8">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-sx-border pb-4">
+            <div className="rounded-lg mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-sx-border pb-4">
               <div>
                 <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-sx-primary">
                   Available now
@@ -216,7 +216,7 @@ export default function SellerStorefrontPage({
 
             {listingError ? (
               <div
-                className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+                className="rounded-lg flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
                 role="alert"
               >
                 <div>
@@ -225,7 +225,7 @@ export default function SellerStorefrontPage({
                 </div>
                 <button
                   type="button"
-                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+                  className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
                   onClick={() => setAttempt((value) => value + 1)}
                 >
                   Try again
@@ -257,7 +257,7 @@ export default function SellerStorefrontPage({
               <div className="mt-6 flex items-center justify-center gap-3" aria-label="Listing pages">
                 <button
                   type="button"
-                  className="h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
+                  className="rounded-md h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((value) => Math.max(1, value - 1))}
                 >
@@ -269,7 +269,7 @@ export default function SellerStorefrontPage({
                 </span>
                 <button
                   type="button"
-                  className="h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
+                  className="rounded-md h-10 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary disabled:opacity-45"
                   disabled={page >= pagination.totalPages || loading}
                   onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}
                 >
@@ -279,7 +279,7 @@ export default function SellerStorefrontPage({
             )}
           </section>
 
-          <section className="overflow-hidden border border-sx-border bg-white">
+          <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
             <div className="border-b border-sx-border px-5 py-4 md:px-6">
               <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Buyer reviews</h2>
               <p className="mt-1 text-xs text-sx-muted">
@@ -293,7 +293,7 @@ export default function SellerStorefrontPage({
                 <span>{reviewsError}</span>
                 <button
                   type="button"
-                  className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+                  className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
                   onClick={() => setAttempt((value) => value + 1)}
                 >
                   Retry
@@ -303,7 +303,7 @@ export default function SellerStorefrontPage({
               <div className="grid grid-cols-1 divide-y divide-sx-border md:grid-cols-2 md:divide-y-0">
                 {reviews.map((review) => (
                   <article
-                    className="border-b border-sx-border p-5 md:odd:border-r"
+                    className="rounded-lg border-b border-sx-border p-5 md:odd:border-r"
                     key={review._id}
                   >
                     <div className="flex items-center justify-between gap-3">

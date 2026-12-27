@@ -426,9 +426,9 @@ export default function AuthPage({
 
   return (
     <main className="bg-sx-canvas px-3.5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10 2xl:px-10">
-      <div className="mx-auto grid max-w-[1180px] border border-sx-border bg-white md:min-h-[650px] md:grid-cols-[minmax(0,1.08fr)_minmax(390px,0.92fr)] 2xl:min-h-[700px] 2xl:max-w-[1320px] min-[2400px]:min-h-[740px] min-[2400px]:max-w-[1440px]">
+      <div className="rounded-lg mx-auto grid max-w-[1180px] border border-sx-border bg-white md:min-h-[650px] md:grid-cols-[minmax(0,1.08fr)_minmax(390px,0.92fr)] 2xl:min-h-[700px] 2xl:max-w-[1320px] min-[2400px]:min-h-[740px] min-[2400px]:max-w-[1440px] shadow-sm">
         <section
-          className="relative min-h-[235px] overflow-hidden bg-sx-ink text-white md:min-h-[650px] 2xl:min-h-[700px] min-[2400px]:min-h-[740px]"
+          className="rounded-lg relative min-h-[235px] overflow-hidden bg-sx-ink text-white md:min-h-[650px] 2xl:min-h-[700px] min-[2400px]:min-h-[740px]"
           aria-label="SportX marketplace"
         >
           <img
@@ -491,13 +491,13 @@ export default function AuthPage({
                     <div className="mt-6 flex flex-wrap gap-3">
                       <a
                         href="#/signin"
-                        className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover"
                       >
                         Go to Sign In
                       </a>
                       <a
                         href="#/signup"
-                        className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                       >
                         Register Again
                       </a>
@@ -524,7 +524,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
                     role="status"
                   >
                     {statusNote}
@@ -545,7 +545,7 @@ export default function AuthPage({
                     type="button"
                     disabled={resendCooldown > 0 || submitting}
                     onClick={() => handleResendAuthEmail(pendingActivationEmail)}
-                    className="flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-xs font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-md flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-xs font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {resendCooldown > 0
                       ? `Resend activation link in ${resendCooldown}s`
@@ -558,7 +558,7 @@ export default function AuthPage({
                       setStatusNote('')
                       setServerError('')
                     }}
-                    className="flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="rounded-md flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   >
                     Back to {isSignUp ? 'Sign Up' : 'Sign In'}
                   </button>
@@ -583,7 +583,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
                     role="status"
                   >
                     {statusNote}
@@ -620,7 +620,7 @@ export default function AuthPage({
                   </label>
 
                   <button
-                    className="mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
+                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
                     type="submit"
                     disabled={submitting}
                   >
@@ -680,7 +680,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
                     role="status"
                   >
                     {statusNote}
@@ -699,7 +699,7 @@ export default function AuthPage({
                 {resetDone ? (
                   <a
                     href="#/signin"
-                    className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover"
+                    className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover"
                   >
                     <span>Sign In with New Password</span>
                     <Icon name="arrowRight" size={16} />
@@ -721,7 +721,7 @@ export default function AuthPage({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                      className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
                     >
                       <span>{submitting ? 'Sending reset email…' : 'Send Reset Code & Link'}</span>
                       <Icon name="arrowRight" size={16} />
@@ -790,7 +790,7 @@ export default function AuthPage({
                       </div>
                     </label>
 
-                    <div className="border border-sx-border bg-sx-canvas p-3" aria-label="Password requirements">
+                    <div className="rounded-md border border-sx-border bg-sx-canvas p-3" aria-label="Password requirements">
                       <ul className="m-0 grid grid-cols-1 gap-1 p-0 sm:grid-cols-2">
                         {passwordChecks.map((rule) => (
                           <li
@@ -1022,7 +1022,7 @@ export default function AuthPage({
                       </label>
 
                       <div
-                        className="border border-sx-border bg-sx-canvas p-3"
+                        className="rounded-md border border-sx-border bg-sx-canvas p-3"
                         aria-label="Password requirements"
                       >
                         <p className="m-0 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sx-muted">
@@ -1046,7 +1046,7 @@ export default function AuthPage({
                   )}
 
                   {!isSignUp && (
-                    <div className="border border-sx-border bg-sx-canvas p-3">
+                    <div className="rounded-md border border-sx-border bg-sx-canvas p-3">
                       <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold text-sx-ink">
                         <input
                           type="checkbox"
@@ -1070,7 +1070,7 @@ export default function AuthPage({
                   )}
 
                   <button
-                    className="mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
+                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
                     type="submit"
                     disabled={submitting}
                   >

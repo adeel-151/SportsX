@@ -106,7 +106,7 @@ export function AdminSystemAuditPanel() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-semibold text-sx-ink">
+          <label className="rounded-md inline-flex cursor-pointer items-center gap-1.5 border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-semibold text-sx-ink">
             <input
               type="checkbox"
               checked={autoRefresh}
@@ -118,21 +118,21 @@ export function AdminSystemAuditPanel() {
           <button
             type="button"
             onClick={loadAudit}
-            className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
           >
             Refresh
           </button>
           <button
             type="button"
             onClick={() => handleExport('csv')}
-            className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
           >
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => handleExport('json')}
-            className="border border-sx-primary bg-sx-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-sx-primary-hover"
+            className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-sx-primary-hover"
           >
             Export JSON
           </button>
@@ -140,7 +140,7 @@ export function AdminSystemAuditPanel() {
       </div>
 
       {error && (
-        <p className="border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs font-medium text-sx-danger" role="alert">
+        <p className="rounded-lg border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs font-medium text-sx-danger" role="alert">
           {error}
         </p>
       )}
@@ -168,7 +168,7 @@ export function AdminSystemAuditPanel() {
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="border border-sx-border bg-sx-canvas p-4">
+            <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 API Speed (Avg / P95)
               </span>
@@ -180,7 +180,7 @@ export function AdminSystemAuditPanel() {
               </small>
             </div>
 
-            <div className="border border-sx-border bg-sx-canvas p-4">
+            <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Traffic &amp; Errors
               </span>
@@ -192,7 +192,7 @@ export function AdminSystemAuditPanel() {
               </small>
             </div>
 
-            <div className="border border-sx-border bg-sx-canvas p-4">
+            <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Database &amp; AI Ping
               </span>
@@ -207,7 +207,7 @@ export function AdminSystemAuditPanel() {
               </small>
             </div>
 
-            <div className="border border-sx-border bg-sx-canvas p-4">
+            <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Runtime &amp; Sockets
               </span>
@@ -221,8 +221,8 @@ export function AdminSystemAuditPanel() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="border border-sx-border bg-white">
-              <div className="border-b border-sx-border bg-sx-canvas px-4 py-3">
+            <div className="rounded-md border border-sx-border bg-white">
+              <div className="rounded-md border-b border-sx-border bg-sx-canvas px-4 py-3">
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   Slowest Endpoints (Rolling Window)
                 </h3>
@@ -255,8 +255,8 @@ export function AdminSystemAuditPanel() {
               )}
             </div>
 
-            <div className="border border-sx-border bg-white">
-              <div className="border-b border-sx-border bg-sx-canvas px-4 py-3">
+            <div className="rounded-md border border-sx-border bg-white">
+              <div className="rounded-md border-b border-sx-border bg-sx-canvas px-4 py-3">
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   Admin Action Audit Trail
                 </h3>
@@ -347,7 +347,7 @@ export function AdminLoginLogsPanel() {
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search email, name, or IP…"
-            className="border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
           />
           <select
             aria-label="Filter login status"
@@ -356,7 +356,7 @@ export function AdminLoginLogsPanel() {
               setPage(1)
               setStatusFilter(e.target.value)
             }}
-            className="border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
           >
             <option value="all">All statuses</option>
             <option value="success">Success</option>
@@ -370,7 +370,7 @@ export function AdminLoginLogsPanel() {
               setPage(1)
               setRoleFilter(e.target.value)
             }}
-            className="border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
           >
             <option value="all">All roles</option>
             <option value="buyer">Buyer</option>
@@ -380,14 +380,14 @@ export function AdminLoginLogsPanel() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="flex-1 border border-sx-primary bg-sx-primary px-3 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
+              className="rounded-md flex-1 border border-sx-primary bg-sx-primary px-3 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
             >
               Apply
             </button>
             <button
               type="button"
               onClick={loadLogs}
-              className="border border-sx-border bg-white px-3 py-2 text-xs font-bold text-sx-ink hover:border-sx-primary"
+              className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs font-bold text-sx-ink hover:border-sx-primary"
             >
               Refresh
             </button>
@@ -396,7 +396,7 @@ export function AdminLoginLogsPanel() {
       </div>
 
       {error && (
-        <p className="m-5 border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs text-sx-danger" role="alert">
+        <p className="rounded-lg m-5 border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs text-sx-danger" role="alert">
           {error}
         </p>
       )}
@@ -462,7 +462,7 @@ export function AdminLoginLogsPanel() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="border border-sx-border bg-white px-3 py-1 font-bold text-sx-ink disabled:opacity-45"
+                  className="rounded-md border border-sx-border bg-white px-3 py-1 font-bold text-sx-ink disabled:opacity-45"
                 >
                   Previous
                 </button>
@@ -470,7 +470,7 @@ export function AdminLoginLogsPanel() {
                   type="button"
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="border border-sx-border bg-white px-3 py-1 font-bold text-sx-ink disabled:opacity-45"
+                  className="rounded-md border border-sx-border bg-white px-3 py-1 font-bold text-sx-ink disabled:opacity-45"
                 >
                   Next
                 </button>
@@ -537,13 +537,13 @@ export function AdminOrdersPanel() {
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search order #SX-... or item title"
-            className="border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
           />
           <select
             aria-label="Filter order status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
           >
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
@@ -553,7 +553,7 @@ export function AdminOrdersPanel() {
           </select>
           <button
             type="submit"
-            className="border border-sx-primary bg-sx-primary px-4 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
+            className="rounded-md border border-sx-primary bg-sx-primary px-4 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
           >
             Filter Orders
           </button>
@@ -561,7 +561,7 @@ export function AdminOrdersPanel() {
       </div>
 
       {error && (
-        <p className="m-5 border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs text-sx-danger" role="alert">
+        <p className="rounded-lg m-5 border-l-2 border-sx-danger bg-red-50 px-3.5 py-2.5 text-xs text-sx-danger" role="alert">
           {error}
         </p>
       )}
@@ -604,7 +604,7 @@ export function AdminOrdersPanel() {
                   <td className="px-5 py-4">
                     <a
                       href={`#/orders/${ord._id}`}
-                      className="inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                     >
                       Inspect
                     </a>
@@ -673,17 +673,17 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-sx-ink/60 p-4"
+      className="rounded-lg fixed inset-0 z-50 flex items-center justify-center bg-sx-ink/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Manage user account"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-sx-border bg-white p-6 shadow-2xl"
+        className="rounded-lg max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-sx-border bg-white p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-sx-border pb-4">
+        <div className="rounded-lg flex items-start justify-between gap-4 border-b border-sx-border pb-4">
           <div>
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
               User Governance
@@ -695,14 +695,14 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
           <button
             type="button"
             onClick={onClose}
-            className="border border-sx-border px-3 py-1 text-xs font-bold text-sx-ink hover:border-sx-primary"
+            className="rounded-md border border-sx-border px-3 py-1 text-xs font-bold text-sx-ink hover:border-sx-primary"
           >
             Close
           </button>
         </div>
 
         {notice && (
-          <p className="mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-hover">
+          <p className="rounded-lg mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-hover">
             {notice}
           </p>
         )}
@@ -713,7 +713,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
           </div>
         ) : (
           <div className="mt-4 space-y-5 text-xs">
-            <dl className="grid grid-cols-2 gap-3 border border-sx-border bg-sx-canvas p-4 sm:grid-cols-3">
+            <dl className="rounded-lg grid grid-cols-2 gap-3 border border-sx-border bg-sx-canvas p-4 sm:grid-cols-3">
               <div>
                 <dt className="font-bold uppercase tracking-wider text-sx-muted">Email</dt>
                 <dd className="mt-1 font-semibold text-sx-ink">{target.email}</dd>
@@ -747,13 +747,13 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
             </dl>
 
             {target.suspensionReason && (
-              <p className="border-l-2 border-sx-danger bg-red-50 px-3.5 py-2 text-sx-danger">
+              <p className="rounded-lg border-l-2 border-sx-danger bg-red-50 px-3.5 py-2 text-sx-danger">
                 <strong>Suspension reason:</strong> {target.suspensionReason}
               </p>
             )}
 
             {!isSelf && (
-              <div className="space-y-3 border border-sx-border p-4">
+              <div className="rounded-lg space-y-3 border border-sx-border p-4">
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -764,7 +764,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                         'All active sessions & trusted devices revoked.',
                       )
                     }
-                    className="border border-sx-border bg-white px-3 py-1.5 font-bold text-sx-ink hover:border-sx-primary"
+                    className="rounded-md border border-sx-border bg-white px-3 py-1.5 font-bold text-sx-ink hover:border-sx-primary"
                   >
                     Revoke Sessions &amp; Devices
                   </button>
@@ -778,7 +778,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                           'Account email marked verified.',
                         )
                       }
-                      className="border border-sx-primary bg-sx-primary px-3 py-1.5 font-bold text-white hover:bg-sx-primary-hover"
+                      className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 font-bold text-white hover:bg-sx-primary-hover"
                     >
                       Verify Email Manually
                     </button>
@@ -792,7 +792,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                       value={suspendReason}
                       onChange={(e) => setSuspendReason(e.target.value)}
                       placeholder="Optional suspension reason…"
-                      className="flex-1 border border-sx-border px-3 py-1.5 text-xs text-sx-ink outline-none focus:border-sx-primary"
+                      className="rounded-md flex-1 border border-sx-border px-3 py-1.5 text-xs text-sx-ink outline-none focus:border-sx-primary"
                     />
                     <button
                       type="button"
@@ -808,7 +808,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                           'Account suspended & sessions revoked.',
                         )
                       }
-                      className="border border-red-200 bg-red-50 px-3 py-1.5 font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                      className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
                     >
                       Suspend Account
                     </button>
@@ -823,7 +823,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                         'Account reactivated.',
                       )
                     }
-                    className="border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
+                    className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
                   >
                     Reactivate Account
                   </button>

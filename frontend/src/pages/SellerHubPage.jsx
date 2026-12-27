@@ -51,7 +51,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -71,7 +71,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
           description="Switch your account type to Seller in your Profile to publish and manage listings."
           action={
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/profile"
             >
               Open Profile
@@ -123,7 +123,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
         description="Manage your gear, edit details, update availability, and track your seller activity."
         action={
           <a
-            className="inline-flex h-11 items-center justify-center gap-2 border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
+            className="rounded-md inline-flex h-11 items-center justify-center gap-2 border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
             href="#/seller/new"
           >
             <Icon name="plus" size={16} />
@@ -136,7 +136,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
         <StatGridSkeleton label="Loading seller metrics" />
       ) : (
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="flex flex-col border border-sx-border bg-white p-5">
+          <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
               Total listings
             </span>
@@ -145,7 +145,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
             </strong>
             <small className="mt-1 text-xs text-sx-subtle">Across your storefront</small>
           </div>
-          <div className="flex flex-col border border-sx-border bg-white p-5">
+          <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
               Active
             </span>
@@ -154,7 +154,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
             </strong>
             <small className="mt-1 text-xs text-sx-subtle">Live in marketplace</small>
           </div>
-          <div className="flex flex-col border border-sx-border bg-white p-5">
+          <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
               Reserved / Sold
             </span>
@@ -163,7 +163,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
             </strong>
             <small className="mt-1 text-xs text-sx-subtle">Orders in progress or done</small>
           </div>
-          <div className="flex flex-col border border-sx-border bg-white p-5">
+          <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
               Seller rating
             </span>
@@ -181,7 +181,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
       )}
 
       <div
-        className="mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
+        className="rounded-md mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
         role="tablist"
         aria-label="Filter listings by status"
       >
@@ -205,14 +205,14 @@ export default function SellerHubPage({ user, onRequireAuth }) {
 
       {notice && (
         <p
-          className="mb-4 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm font-medium text-sx-danger"
+          className="rounded-lg mb-4 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm font-medium text-sx-danger"
           role="alert"
         >
           {notice}
         </p>
       )}
 
-      <section className="overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
             <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Manage listings</h2>
@@ -245,7 +245,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                       <div className="flex min-w-[230px] items-center gap-3">
                         {item.image && (
                           <img
-                            className="h-11 w-11 shrink-0 border border-sx-border bg-sx-soft object-cover"
+                            className="rounded-md h-11 w-11 shrink-0 border border-sx-border bg-sx-soft object-cover"
                             src={item.image}
                             alt=""
                           />
@@ -273,7 +273,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                       {item.statusRaw !== 'flagged' && item.statusRaw !== 'removed' ? (
                         <div className="flex items-center gap-1.5">
                           <a
-                            className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                            className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                             href={`#/seller/edit/${item.id}`}
                           >
                             Edit
@@ -281,7 +281,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw !== 'active' && (
                             <button
                               type="button"
-                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusChange(item.id, 'active')}
                             >
                               Set active
@@ -290,7 +290,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw === 'active' && (
                             <button
                               type="button"
-                              className="border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
+                              className="rounded-md border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
                               onClick={() => handleStatusChange(item.id, 'reserved')}
                             >
                               Mark reserved
@@ -299,7 +299,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw !== 'sold' && (
                             <button
                               type="button"
-                              className="border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
+                              className="rounded-md border border-sx-border bg-sx-canvas px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-ink"
                               onClick={() => handleStatusChange(item.id, 'sold')}
                             >
                               Mark sold
@@ -307,7 +307,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           )}
                           <button
                             type="button"
-                            className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
+                            className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
                             onClick={() => handleRemove(item)}
                           >
                             Remove
@@ -330,7 +330,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
               description="Publish your first item to start your SportX storefront."
               action={
                 <a
-                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   href="#/seller/new"
                 >
                   Create a listing

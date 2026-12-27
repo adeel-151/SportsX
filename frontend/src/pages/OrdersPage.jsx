@@ -48,7 +48,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -78,7 +78,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
         description="Open any order for its status timeline, item and handover details. Confirm handovers and leave verified reviews."
         action={
           <a
-            className="inline-flex h-11 items-center justify-center border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
+            className="rounded-md inline-flex h-11 items-center justify-center border border-sx-accent bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
             href="#/shop"
           >
             Browse equipment
@@ -87,7 +87,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
       />
 
       <div
-        className="mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
+        className="rounded-md mb-5 inline-flex flex-wrap gap-1 border border-sx-border bg-white p-1"
         role="tablist"
         aria-label="Order role filter"
       >
@@ -126,7 +126,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
         </p>
       )}
 
-      <section className="overflow-hidden border border-sx-border bg-white">
+      <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border px-5 py-4 md:px-6">
           <div>
             <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Order history</h2>
@@ -203,7 +203,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'pending' && isSeller && (
                             <button
                               type="button"
-                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'confirmed')}
                             >
                               Confirm
@@ -212,7 +212,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'confirmed' && (
                             <button
                               type="button"
-                              className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'completed')}
                             >
                               Mark completed
@@ -221,7 +221,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {(order.orderStatus === 'pending' || order.orderStatus === 'confirmed') && (
                             <button
                               type="button"
-                              className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
+                              className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white"
                               onClick={() => handleStatusUpdate(order._id, 'cancelled')}
                             >
                               Cancel
@@ -229,7 +229,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           )}
                           {order.orderStatus === 'completed' && (
                             <a
-                              className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                              className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                               href="#/reviews"
                             >
                               Leave review
@@ -251,7 +251,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
               description="Browse the marketplace and place an order on any available item."
               action={
                 <a
-                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   href="#/"
                 >
                   Browse gear
@@ -262,7 +262,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
         )}
       </section>
 
-      <div className="mt-5 flex flex-col gap-1 border-l-2 border-sx-primary bg-sx-primary-soft px-5 py-4 text-xs leading-relaxed text-sx-ink">
+      <div className="rounded-lg mt-5 flex flex-col gap-1 border-l-2 border-sx-primary bg-sx-primary-soft px-5 py-4 text-xs leading-relaxed text-sx-ink">
         <strong className="font-bold uppercase tracking-wider text-sx-primary-hover">
           Marketplace safety
         </strong>

@@ -62,7 +62,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -112,7 +112,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
 
   const eligibleOrders = completedOrders.filter((o) => !reviewedOrderIds.includes(o._id))
   const inputClass =
-    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+    'rounded-md mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
 
   return (
     <PageFrame>
@@ -126,7 +126,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
         <ReviewsSkeleton />
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[0.85fr_1.15fr]">
-          <section className="overflow-hidden border border-sx-border bg-white">
+          <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
             <div className="border-b border-sx-border px-5 py-4 md:px-6">
               <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
                 Leave a verified review
@@ -179,7 +179,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                 </label>
 
                 <button
-                  className="inline-flex h-11 w-full items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 w-full items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
@@ -207,7 +207,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                   description="Once an order is marked Completed, it will appear here so you can submit a verified review."
                   action={
                     <a
-                      className="inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                       href="#/orders"
                     >
                       View orders
@@ -218,7 +218,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
             )}
           </section>
 
-          <section className="overflow-hidden border border-sx-border bg-white">
+          <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
             <div className="border-b border-sx-border px-5 py-4 md:px-6">
               <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Reviews about you</h2>
               <p className="mt-1 text-xs text-sx-muted">

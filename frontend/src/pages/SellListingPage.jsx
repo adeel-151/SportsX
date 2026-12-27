@@ -168,7 +168,7 @@ export default function SellListingPage({
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -188,7 +188,7 @@ export default function SellListingPage({
           description="Your account is currently set to Buyer. Switch to Seller in your profile to publish listings."
           action={
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/profile"
             >
               Go to Profile
@@ -352,7 +352,7 @@ export default function SellListingPage({
   }
 
   const inputClass =
-    'mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+    'rounded-md mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
 
   return (
     <PageFrame narrow>
@@ -366,14 +366,14 @@ export default function SellListingPage({
         }
         action={
           <a
-            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            className="rounded-md inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
             href="#/seller"
           >
             Back to Seller hub
           </a>
         }
       />
-      <section className="border border-sx-border bg-white p-6 md:p-8">
+      <section className="rounded-lg border border-sx-border bg-white p-6 md:p-8 shadow-sm">
         {loadingListing ? (
           <TableSkeleton rows={6} cols={2} label="Loading listing details" />
         ) : (
@@ -390,7 +390,7 @@ export default function SellListingPage({
               const percent = Math.round((doneCount / checks.length) * 100)
               return (
                 <div
-                  className="border border-sx-border bg-sx-canvas p-3.5"
+                  className="rounded-md border border-sx-border bg-sx-canvas p-3.5"
                   aria-label="Listing completeness meter"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -415,7 +415,7 @@ export default function SellListingPage({
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden bg-sx-border">
                     <div
-                      className="h-full bg-sx-primary transition-all duration-300"
+                      className="rounded-md h-full bg-sx-primary transition-all duration-300"
                       style={{ width: `${percent}%` }}
                     />
                   </div>
@@ -481,7 +481,7 @@ export default function SellListingPage({
 
             {(classifyingPhoto || photoSuggestion || classifyError || selectedFiles.length > 0) && (
               <div
-                className="border border-sx-border bg-sx-canvas p-3.5"
+                className="rounded-md border border-sx-border bg-sx-canvas p-3.5"
                 aria-label="Photo sport classifier"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -512,7 +512,7 @@ export default function SellListingPage({
                         <button
                           type="button"
                           onClick={() => setCategoryId(photoSuggestion.suggestedCategoryId)}
-                          className="inline-flex h-8 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                          className="rounded-md inline-flex h-8 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                         >
                           Apply {photoSuggestion.suggestedCategoryName}
                         </button>
@@ -522,7 +522,7 @@ export default function SellListingPage({
                         type="button"
                         disabled={classifyingPhoto}
                         onClick={() => classifyPhoto(selectedFiles[0])}
-                        className="inline-flex h-8 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+                        className="rounded-md inline-flex h-8 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
                       >
                         {classifyingPhoto ? 'Detecting...' : 'Detect sport'}
                       </button>
@@ -547,7 +547,7 @@ export default function SellListingPage({
                         type="button"
                         disabled={!alt.categoryId}
                         onClick={() => alt.categoryId && setCategoryId(alt.categoryId)}
-                        className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink disabled:opacity-60"
+                        className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-ink disabled:opacity-60"
                       >
                         {alt.name} ({Math.round((alt.confidence || 0) * 100)}%)
                       </button>
@@ -591,7 +591,7 @@ export default function SellListingPage({
             </div>
 
             <div
-              className="border border-sx-border bg-sx-canvas p-4"
+              className="rounded-lg border border-sx-border bg-sx-canvas p-4"
               aria-label="Market price guide"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -621,7 +621,7 @@ export default function SellListingPage({
                     <button
                       type="button"
                       onClick={() => setPrice(String(priceEstimate.suggestedPrice))}
-                      className="inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                      className="rounded-md inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     >
                       Apply PKR {Number(priceEstimate.suggestedPrice).toLocaleString()}
                     </button>
@@ -630,7 +630,7 @@ export default function SellListingPage({
                     type="button"
                     disabled={estimatingPrice}
                     onClick={requestPriceEstimate}
-                    className="inline-flex h-9 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+                    className="rounded-md inline-flex h-9 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
                   >
                     {estimatingPrice ? 'Estimating...' : 'Estimate price'}
                   </button>
@@ -731,7 +731,7 @@ export default function SellListingPage({
                           }`}
                         />
                         {idx === 0 && (
-                          <span className="absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                          <span className="rounded-md absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
                             Primary
                           </span>
                         )}
@@ -740,7 +740,7 @@ export default function SellListingPage({
                         {idx > 0 && (
                           <button
                             type="button"
-                            className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                             onClick={() => makeExistingPrimary(idx)}
                           >
                             Set cover
@@ -748,7 +748,7 @@ export default function SellListingPage({
                         )}
                         <button
                           type="button"
-                          className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                          className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
                           onClick={() => removeExistingImage(idx)}
                         >
                           Remove
@@ -780,7 +780,7 @@ export default function SellListingPage({
                     : 'Drag & drop or browse product photos (up to 6 · JPEG, PNG, WebP · max 5 MB each)'}
                 </span>
                 <input
-                  className="mt-2.5 w-full border border-sx-border bg-white p-2 text-xs text-sx-muted"
+                  className="rounded-md mt-2.5 w-full border border-sx-border bg-white p-2 text-xs text-sx-muted"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
@@ -804,7 +804,7 @@ export default function SellListingPage({
                           }`}
                         />
                         {isPrimary && (
-                          <span className="absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                          <span className="rounded-md absolute left-1 top-1 bg-sx-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
                             Primary
                           </span>
                         )}
@@ -813,7 +813,7 @@ export default function SellListingPage({
                         {existingImages.length === 0 && index > 0 && (
                           <button
                             type="button"
-                            className="border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                             onClick={() => makePreviewPrimary(index)}
                           >
                             Set cover
@@ -821,7 +821,7 @@ export default function SellListingPage({
                         )}
                         <button
                           type="button"
-                          className="border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                          className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
                           onClick={() => removePreview(index)}
                         >
                           Remove
@@ -847,7 +847,7 @@ export default function SellListingPage({
             )}
 
             <button
-              className="mt-1 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              className="rounded-md mt-1 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
               type="submit"
               disabled={submitting}
             >

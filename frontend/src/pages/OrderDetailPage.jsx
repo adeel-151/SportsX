@@ -69,7 +69,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -126,7 +126,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
       <PageFrame narrow>
         <PageHeader eyebrow="Order details" title="Order unavailable" />
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          className="rounded-lg mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
           role="alert"
         >
           <div>
@@ -135,14 +135,14 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           </div>
           <button
             type="button"
-            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-ink"
+            className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-ink"
             onClick={loadOrder}
           >
             Try again
           </button>
         </div>
         <a
-          className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
           href="#/orders"
         >
           Back to orders
@@ -160,7 +160,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           description="This order may no longer be available."
           action={
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
               href="#/orders"
             >
               Back to orders
@@ -188,7 +188,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
         description="Review the order status, item, participants, and agreed handover information."
         action={
           <a
-            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            className="rounded-md inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
             href="#/orders"
           >
             Back to orders
@@ -198,13 +198,13 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
 
       {error && (
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          className="rounded-lg mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
           role="alert"
         >
           <span>{error}</span>
           <button
             type="button"
-            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+            className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
             onClick={loadOrder}
           >
             Reload order
@@ -213,15 +213,15 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
       )}
       {notice && (
         <p
-          className="mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-hover"
+          className="rounded-lg mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-hover"
           role="status"
         >
           {notice}
         </p>
       )}
 
-      <section className="mb-5 border border-sx-border bg-white">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sx-border px-5 py-5 md:px-6">
+      <section className="rounded-md mb-5 border border-sx-border bg-white">
+        <div className="rounded-lg flex flex-wrap items-start justify-between gap-4 border-b border-sx-border px-5 py-5 md:px-6">
           <div className="flex flex-col items-start gap-2">
             <span
               className={`inline-flex items-center border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${getStatusBadgeClasses(order.orderStatus)}`}
@@ -238,12 +238,12 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
         <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-4 px-5 py-5 sm:grid-cols-[96px_minmax(0,1fr)] md:px-6">
           {order.productSnapshot?.imageUrl ? (
             <img
-              className="h-[76px] w-[76px] border border-sx-border bg-sx-soft object-cover sm:h-24 sm:w-24"
+              className="rounded-md h-[76px] w-[76px] border border-sx-border bg-sx-soft object-cover sm:h-24 sm:w-24"
               src={resolveMediaUrl(order.productSnapshot.imageUrl)}
               alt=""
             />
           ) : (
-            <span className="grid h-[76px] w-[76px] place-items-center border border-sx-border bg-sx-primary-soft text-sx-primary sm:h-24 sm:w-24">
+            <span className="rounded-md grid h-[76px] w-[76px] place-items-center border border-sx-border bg-sx-primary-soft text-sx-primary sm:h-24 sm:w-24">
               <Icon name="bag" size={24} />
             </span>
           )}
@@ -266,7 +266,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
         </div>
       </section>
 
-      <section className="mb-5 border border-sx-border bg-white">
+      <section className="rounded-md mb-5 border border-sx-border bg-white">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Status timeline</h2>
           <p className="mt-1 text-xs text-sx-muted">
@@ -318,7 +318,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
         </ol>
       </section>
 
-      <section className="mb-5 border border-sx-border bg-white">
+      <section className="rounded-md mb-5 border border-sx-border bg-white">
         <div className="border-b border-sx-border px-5 py-4 md:px-6">
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">Handover details</h2>
           <p className="mt-1 text-xs text-sx-muted">
@@ -385,7 +385,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
             </div>
           )}
         </dl>
-        <p className="mx-5 mb-5 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-xs leading-relaxed text-sx-ink md:mx-6">
+        <p className="rounded-lg mx-5 mb-5 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-xs leading-relaxed text-sx-ink md:mx-6">
           SportX records the order and chosen payment arrangement; it does not process or hold
           payment for this order. Inspect the item and agree the handover directly before paying.
         </p>
@@ -396,7 +396,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           {order.orderStatus === 'pending' && (isSeller || user.role === 'admin') && (
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
               disabled={updating}
               onClick={() => updateStatus('confirmed')}
             >
@@ -406,7 +406,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           {order.orderStatus === 'confirmed' && (
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
               disabled={updating}
               onClick={() => updateStatus('completed')}
             >
@@ -416,7 +416,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           {canCancel && (
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-red-200 bg-red-50 px-5 text-sm font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white disabled:opacity-50"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-red-200 bg-red-50 px-5 text-sm font-bold text-sx-danger transition-colors hover:bg-sx-danger hover:text-white disabled:opacity-50"
               disabled={updating}
               onClick={() => updateStatus('cancelled')}
             >
@@ -425,7 +425,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           )}
           {order.orderStatus === 'completed' && (
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
               href="#/reviews"
             >
               Leave a review

@@ -193,7 +193,7 @@ export default function ProductDetailPage({
           <SkeletonBlock className="h-5 w-64" />
           <SkeletonBlock className="h-10 w-36" />
         </div>
-        <div className="grid grid-cols-1 gap-8 border border-sx-border bg-white p-6 lg:grid-cols-[1.05fr_0.95fr] lg:p-8">
+        <div className="rounded-lg grid grid-cols-1 gap-8 border border-sx-border bg-white p-6 lg:grid-cols-[1.05fr_0.95fr] lg:p-8 shadow-sm">
           <SkeletonBlock className="aspect-[4/3] w-full" />
           <div className="space-y-4">
             <SkeletonBlock className="h-4 w-40" />
@@ -217,7 +217,7 @@ export default function ProductDetailPage({
           action={
             <a
               href="#/shop"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
             >
               Back to Browse Equipment
             </a>
@@ -234,7 +234,7 @@ export default function ProductDetailPage({
   const computedOrderTotal = current.price * clampedQty
 
   const inputClass =
-    'mt-1.5 w-full border border-sx-border bg-white px-3 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+    'rounded-md mt-1.5 w-full border border-sx-border bg-white px-3 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
 
   const handleOrderSubmit = async (event) => {
     event.preventDefault()
@@ -330,7 +330,7 @@ export default function ProductDetailPage({
 
         <a
           href="#/shop"
-          className="inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
         >
           <span aria-hidden="true">←</span>
           <span>Back to Browse Equipment</span>
@@ -339,14 +339,14 @@ export default function ProductDetailPage({
 
       {detailError && (
         <div
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+          className="rounded-lg mb-5 flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
           role="alert"
         >
           <span>{detailError} Showing cached listing details.</span>
           <button
             type="button"
             onClick={retryLoad}
-            className="border border-amber-300 bg-white px-3 py-1 font-bold text-sx-ink"
+            className="rounded-md border border-amber-300 bg-white px-3 py-1 font-bold text-sx-ink"
           >
             Try again
           </button>
@@ -354,16 +354,16 @@ export default function ProductDetailPage({
       )}
 
       {/* Main 2-Column Product Showcase */}
-      <section className="grid grid-cols-1 gap-8 border border-sx-border bg-white p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr] lg:p-8">
+      <section className="rounded-lg grid grid-cols-1 gap-8 border border-sx-border bg-white p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr] lg:p-8 shadow-sm">
         {/* Left Column: Photo Gallery & Specs */}
         <div className="flex flex-col gap-5">
           <div
-            className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden border border-sx-border bg-sx-soft"
+            className="rounded-lg relative grid aspect-[4/3] w-full place-items-center overflow-hidden border border-sx-border bg-sx-soft"
             style={{ backgroundColor: current.color }}
           >
             {!activeImage ? (
               <div className="flex flex-col items-center gap-3 text-sx-primary">
-                <span className="inline-flex h-24 w-24 items-center justify-center border border-sx-primary/20 bg-white">
+                <span className="rounded-md inline-flex h-24 w-24 items-center justify-center border border-sx-primary/20 bg-white">
                   <SportIcon name={current.sportIcon} size={48} />
                 </span>
                 <span className="text-xs font-bold uppercase tracking-widest text-sx-muted">
@@ -382,7 +382,7 @@ export default function ProductDetailPage({
                   type="button"
                   aria-label="Zoom product photo"
                   onClick={() => setZoomOpen(true)}
-                  className="absolute left-3 top-3 inline-flex items-center gap-1.5 border border-white/50 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-sx-ink"
+                  className="rounded-md absolute left-3 top-3 inline-flex items-center gap-1.5 border border-white/50 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-sx-ink"
                 >
                   <Icon name="search" size={13} />
                   <span>Zoom</span>
@@ -399,7 +399,7 @@ export default function ProductDetailPage({
                     const idx = activeImageIndex < 0 ? 0 : activeImageIndex
                     setSelectedImageIndex((idx - 1 + galleryImages.length) % galleryImages.length)
                   }}
-                  className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
+                  className="rounded-md absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 >
                   <span aria-hidden="true">‹</span>
                 </button>
@@ -410,11 +410,11 @@ export default function ProductDetailPage({
                     const idx = activeImageIndex < 0 ? 0 : activeImageIndex
                     setSelectedImageIndex((idx + 1) % galleryImages.length)
                   }}
-                  className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
+                  className="rounded-md absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center border border-white/40 bg-sx-ink/75 text-2xl leading-none text-white transition-colors hover:bg-sx-ink"
                 >
                   <span aria-hidden="true">›</span>
                 </button>
-                <span className="pointer-events-none absolute bottom-3 right-3 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white">
+                <span className="rounded-full pointer-events-none absolute bottom-3 right-3 bg-sx-ink/80 px-2.5 py-1 text-[11px] font-bold text-white">
                   {Math.max(activeImageIndex + 1, 1)} / {galleryImages.length}
                 </span>
               </>
@@ -441,7 +441,7 @@ export default function ProductDetailPage({
           )}
 
           {/* Equipment Specs Table */}
-          <div className="border border-sx-border bg-sx-canvas p-4">
+          <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
             <p className="m-0 mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
               Equipment Specifications
             </p>
@@ -477,13 +477,13 @@ export default function ProductDetailPage({
         {/* Right Column: Title, Price, Seller Trust Card, Order / Message */}
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em]">
-            <span className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-hover">
+            <span className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-hover">
               {current.category}
             </span>
-            <span className="border border-sx-border bg-sx-canvas px-2.5 py-1 text-sx-ink">
+            <span className="rounded-md border border-sx-border bg-sx-canvas px-2.5 py-1 text-sx-ink">
               {current.condition}
             </span>
-            <span className="border border-sx-border bg-white px-2.5 py-1 text-sx-muted">
+            <span className="rounded-md border border-sx-border bg-white px-2.5 py-1 text-sx-muted">
               {current.status}
             </span>
           </div>
@@ -748,14 +748,14 @@ export default function ProductDetailPage({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                 >
                   {submitting ? 'Placing order...' : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 >
                   Back
                 </button>
@@ -790,14 +790,14 @@ export default function ProductDetailPage({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-11 items-center justify-center border border-sx-danger bg-sx-danger px-4 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-danger bg-sx-danger px-4 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:opacity-50"
                 >
                   {submitting ? 'Submitting...' : 'Submit report'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 >
                   Cancel
                 </button>
@@ -808,7 +808,7 @@ export default function ProductDetailPage({
       </section>
 
       {/* Product Reviews Section */}
-      <section className="mt-10 border border-sx-border bg-white p-6 md:p-8" aria-label="Product reviews">
+      <section className="rounded-lg mt-10 border border-sx-border bg-white p-6 md:p-8 shadow-sm" aria-label="Product reviews">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-sx-border pb-3">
           <div>
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
@@ -829,16 +829,16 @@ export default function ProductDetailPage({
             <SkeletonBlock className="h-4 w-2/3" />
           </div>
         ) : reviewsError ? (
-          <div className="flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900" role="alert">
+          <div className="rounded-lg flex items-center justify-between gap-3 border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900" role="alert">
             <span>{reviewsError}</span>
-            <button type="button" onClick={retryLoad} className="border border-amber-300 bg-white px-3 py-1 font-bold text-sx-ink">
+            <button type="button" onClick={retryLoad} className="rounded-md border border-amber-300 bg-white px-3 py-1 font-bold text-sx-ink">
               Retry
             </button>
           </div>
         ) : reviews.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {reviews.map((rev) => (
-              <article key={rev._id} className="border border-sx-border bg-sx-canvas p-4 text-xs">
+              <article key={rev._id} className="rounded-lg border border-sx-border bg-sx-canvas p-4 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-sm text-sx-ink">{rev.reviewerId?.fullName || 'Verified Buyer'}</strong>
                   <span className="font-bold text-amber-600">
@@ -882,7 +882,7 @@ export default function ProductDetailPage({
             {similarProducts.map((sim) => (
               <div key={sim.id} className="flex flex-col gap-2">
                 {sim.recommendationReason && (
-                  <span className="inline-flex w-fit items-center border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
+                  <span className="rounded-full inline-flex w-fit items-center border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
                     {sim.recommendationReason}
                   </span>
                 )}
@@ -901,7 +901,7 @@ export default function ProductDetailPage({
       {/* Lightbox Zoom */}
       {zoomOpen && activeImage && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-sx-ink/90 p-5"
+          className="rounded-lg fixed inset-0 z-50 grid place-items-center bg-sx-ink/90 p-5"
           role="dialog"
           aria-modal="true"
           aria-label={`${current.name} full photo`}
@@ -911,7 +911,7 @@ export default function ProductDetailPage({
             type="button"
             aria-label="Close zoomed photo"
             onClick={() => setZoomOpen(false)}
-            className="fixed right-5 top-5 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-white/10 text-white hover:bg-white hover:text-sx-ink"
+            className="rounded-md fixed right-5 top-5 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-white/10 text-white hover:bg-white hover:text-sx-ink"
           >
             <Icon name="close" size={20} />
           </button>

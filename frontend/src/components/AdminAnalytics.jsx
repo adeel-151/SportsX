@@ -74,11 +74,11 @@ export default function AdminAnalytics({ active, refreshKey }) {
 
   return (
     <section
-      className="mb-6 overflow-hidden border border-sx-border bg-white"
+      className="rounded-lg mb-6 overflow-hidden border border-sx-border bg-white shadow-sm"
       hidden={!active}
       aria-label="Marketplace analytics"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-sx-border px-5 py-4 sm:flex-row sm:items-center md:px-6">
+      <div className="rounded-lg flex flex-col justify-between gap-4 border-b border-sx-border px-5 py-4 sm:flex-row sm:items-center md:px-6">
         <div>
           <h2 className="m-0 font-display text-lg font-bold text-sx-ink">
             Marketplace analytics
@@ -94,7 +94,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
           Time range
           <select
             id="analytics-period"
-            className="h-10 min-w-[160px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
+            className="rounded-md h-10 min-w-[160px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
             value={period}
             onChange={(event) => setPeriod(event.target.value)}
           >
@@ -117,7 +117,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
           <p className="m-0">{error}</p>
           <button
             type="button"
-            className="inline-flex h-10 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink hover:border-sx-primary"
+            className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink hover:border-sx-primary"
             onClick={() => setRetryCount((count) => count + 1)}
           >
             Try again
@@ -130,7 +130,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
-            <article className="min-w-0 border border-sx-border bg-white p-4 md:col-span-2">
+            <article className="rounded-lg min-w-0 border border-sx-border bg-white p-4 md:col-span-2 shadow-sm">
               <div>
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   New users, listings &amp; orders
@@ -194,13 +194,13 @@ export default function AdminAnalytics({ active, refreshKey }) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                <p className="rounded-lg mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
                   No activity data for this period.
                 </p>
               )}
             </article>
 
-            <article className="min-w-0 border border-sx-border bg-white p-4">
+            <article className="rounded-lg min-w-0 border border-sx-border bg-white p-4 shadow-sm">
               <div>
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   Orders by status
@@ -242,13 +242,13 @@ export default function AdminAnalytics({ active, refreshKey }) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                <p className="rounded-lg mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
                   No orders have been recorded yet.
                 </p>
               )}
             </article>
 
-            <article className="min-w-0 border border-sx-border bg-white p-4">
+            <article className="rounded-lg min-w-0 border border-sx-border bg-white p-4 shadow-sm">
               <div>
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   Active listings by sport
@@ -291,13 +291,13 @@ export default function AdminAnalytics({ active, refreshKey }) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
+                <p className="rounded-lg mt-3 grid min-h-[180px] place-items-center bg-sx-canvas text-xs text-sx-muted">
                   No active listings to show.
                 </p>
               )}
             </article>
 
-            <article className="min-w-0 border border-sx-border bg-white p-4 md:col-span-2">
+            <article className="rounded-lg min-w-0 border border-sx-border bg-white p-4 md:col-span-2 shadow-sm">
               <div>
                 <h3 className="m-0 font-display text-sm font-bold text-sx-ink">
                   Open reports by age
@@ -307,19 +307,19 @@ export default function AdminAnalytics({ active, refreshKey }) {
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
+                <div className="rounded-lg flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
                   <strong className="font-display text-2xl font-extrabold text-sx-ink">
                     {formatMetric(analytics.openReportsByAge.last24Hours)}
                   </strong>
                   <span className="text-xs text-sx-muted">Last 24 hours</span>
                 </div>
-                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
+                <div className="rounded-lg flex min-h-[92px] flex-col justify-center gap-1 border border-sx-border bg-sx-canvas p-4">
                   <strong className="font-display text-2xl font-extrabold text-sx-ink">
                     {formatMetric(analytics.openReportsByAge.oneToSevenDays)}
                   </strong>
                   <span className="text-xs text-sx-muted">1–7 days</span>
                 </div>
-                <div className="flex min-h-[92px] flex-col justify-center gap-1 border border-amber-300 bg-amber-50 p-4">
+                <div className="rounded-lg flex min-h-[92px] flex-col justify-center gap-1 border border-amber-300 bg-amber-50 p-4">
                   <strong className="font-display text-2xl font-extrabold text-amber-800">
                     {formatMetric(analytics.openReportsByAge.overSevenDays)}
                   </strong>

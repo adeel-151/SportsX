@@ -145,7 +145,7 @@ export default function MessagesPage({
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -205,7 +205,7 @@ export default function MessagesPage({
         action={
           <button
             type="button"
-            className="inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
+            className="rounded-md inline-flex h-11 items-center justify-center border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/20"
             onClick={() => {
               loadConversations()
               if (activeId) loadMessages(activeId)
@@ -218,13 +218,13 @@ export default function MessagesPage({
 
       {listError && (
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          className="rounded-lg mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
           role="alert"
         >
           <span>{listError}</span>
           <button
             type="button"
-            className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+            className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
             onClick={retryConversations}
           >
             Retry inbox
@@ -233,14 +233,14 @@ export default function MessagesPage({
       )}
       {activeThreadError && (
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
+          className="rounded-lg mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-sx-danger bg-red-50 px-4 py-3 text-sm text-sx-danger"
           role="alert"
         >
           <span>{activeThreadError}</span>
           {activeId && (
             <button
               type="button"
-              className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
+              className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink"
               onClick={retryThread}
             >
               Retry conversation
@@ -249,15 +249,15 @@ export default function MessagesPage({
         </div>
       )}
 
-      <section className="grid min-h-[560px] grid-cols-1 overflow-hidden border border-sx-border bg-white md:grid-cols-[320px_1fr]">
+      <section className="rounded-lg grid min-h-[560px] grid-cols-1 overflow-hidden border border-sx-border bg-white md:grid-cols-[320px_1fr] shadow-sm">
         <aside
           className={`border-b border-sx-border md:border-b-0 md:border-r ${
             showMobileThread ? 'hidden md:block' : 'block'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-sx-border bg-sx-canvas px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-sx-ink">
+          <div className="rounded-md flex items-center justify-between border-b border-sx-border bg-sx-canvas px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-sx-ink">
             <span>Conversations</span>
-            <span className="bg-sx-ink px-2 py-0.5 text-[11px] text-white">{conversations.length}</span>
+            <span className="rounded-full bg-sx-ink px-2 py-0.5 text-[11px] text-white">{conversations.length}</span>
           </div>
           {loadingList ? (
             <ConversationSkeleton count={5} />
@@ -279,7 +279,7 @@ export default function MessagesPage({
                       setMobileThreadOpen(true)
                     }}
                   >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-bold text-white">
+                    <span className="rounded-md grid h-10 w-10 shrink-0 place-items-center bg-sx-ink font-display text-xs font-bold text-white">
                       {getInitials(otherName)}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -292,7 +292,7 @@ export default function MessagesPage({
                       </span>
                     </span>
                     {conversation.unreadCount > 0 && (
-                      <span className="grid h-5 min-w-5 shrink-0 place-items-center bg-sx-accent px-1.5 text-[10px] font-extrabold text-sx-ink">
+                      <span className="rounded-full grid h-5 min-w-5 shrink-0 place-items-center bg-sx-accent px-1.5 text-[10px] font-extrabold text-sx-ink">
                         {conversation.unreadCount}
                       </span>
                     )}
@@ -318,7 +318,7 @@ export default function MessagesPage({
         >
           {active ? (
             <>
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border bg-white px-4 py-3.5 md:px-5">
+              <header className="rounded-md flex flex-wrap items-center justify-between gap-3 border-b border-sx-border bg-white px-4 py-3.5 md:px-5">
                 <div className="flex min-w-0 items-center gap-3">
                   <button
                     type="button"
@@ -329,7 +329,7 @@ export default function MessagesPage({
                     <span aria-hidden="true" className="text-lg leading-none">‹</span>
                     Inbox
                   </button>
-                  <span className="grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
+                  <span className="rounded-md grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
                     {getInitials(active.otherParticipant?.fullName || 'Member')}
                   </span>
                   <span className="flex min-w-0 flex-col">
@@ -343,7 +343,7 @@ export default function MessagesPage({
                 </div>
 
                 {active.productId && (
-                  <div className="flex items-center gap-2.5 border border-sx-border bg-sx-canvas px-2.5 py-1.5">
+                  <div className="rounded-md flex items-center gap-2.5 border border-sx-border bg-sx-canvas px-2.5 py-1.5">
                     {resolveMediaUrl(active.productId.images?.[0]?.url) && (
                       <img
                         src={resolveMediaUrl(active.productId.images[0].url)}
@@ -364,7 +364,7 @@ export default function MessagesPage({
                     {active.productId._id && (
                       <a
                         href={`#/products/${active.productId._id}`}
-                        className="shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                        className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                       >
                         View item
                       </a>
@@ -374,10 +374,10 @@ export default function MessagesPage({
               </header>
 
               <div
-                className="flex flex-1 flex-col items-start gap-3 overflow-y-auto scroll-smooth bg-sx-canvas p-4 md:p-5"
+                className="rounded-lg flex flex-1 flex-col items-start gap-3 overflow-y-auto scroll-smooth bg-sx-canvas p-4 md:p-5"
                 ref={chatScrollRef}
               >
-                <p className="mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-hover">
+                <p className="rounded-md mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-hover">
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
@@ -412,9 +412,9 @@ export default function MessagesPage({
                 ) : null}
               </div>
 
-              <div className="border-t border-sx-border bg-white">
+              <div className="rounded-md border-t border-sx-border bg-white">
                 <div
-                  className="flex gap-1.5 overflow-x-auto border-b border-sx-border/60 bg-sx-canvas/70 px-3 py-2"
+                  className="rounded-md flex gap-1.5 overflow-x-auto border-b border-sx-border/60 bg-sx-canvas/70 px-3 py-2"
                   aria-label="Quick message suggestions"
                 >
                   {QUICK_REPLIES.map((snippet) => (
@@ -422,7 +422,7 @@ export default function MessagesPage({
                       key={snippet}
                       type="button"
                       onClick={() => setDraft(snippet)}
-                      className="shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
                     >
                       {snippet}
                     </button>
@@ -430,14 +430,14 @@ export default function MessagesPage({
                 </div>
                 <form className="flex gap-2 p-3" onSubmit={handleSend}>
                   <input
-                    className="min-w-0 flex-1 border border-sx-border bg-sx-canvas px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:bg-white focus:ring-1 focus:ring-sx-primary"
+                    className="rounded-md min-w-0 flex-1 border border-sx-border bg-sx-canvas px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:bg-white focus:ring-1 focus:ring-sx-primary"
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder="Write a message..."
                     aria-label="Message"
                   />
                   <button
-                    className="inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-md inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     type="submit"
                     disabled={!draft.trim() || sending}
                   >

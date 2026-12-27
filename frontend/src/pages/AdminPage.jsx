@@ -159,7 +159,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           action={
             <button
               type="button"
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -179,7 +179,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           description="Only SportX administrators can view and manage platform moderation tools."
           action={
             <a
-              className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Return to Marketplace
@@ -317,7 +317,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
   }
 
   const inputClass =
-    'mt-1.5 w-full min-w-0 border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
+    'rounded-md mt-1.5 w-full min-w-0 border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary'
 
   return (
     <PageFrame>
@@ -332,7 +332,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       ) : (
         overview && (
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="flex flex-col border border-sx-border bg-white p-5">
+            <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Users
               </span>
@@ -343,7 +343,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                 {overview.users.active} active · {overview.users.suspended} suspended
               </small>
             </div>
-            <div className="flex flex-col border border-sx-border bg-white p-5">
+            <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Products
               </span>
@@ -354,7 +354,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                 {overview.products.active} active · {overview.products.flagged} flagged
               </small>
             </div>
-            <div className="flex flex-col border border-sx-border bg-white p-5">
+            <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Orders
               </span>
@@ -365,7 +365,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                 {overview.orders.completed} completed
               </small>
             </div>
-            <div className="flex flex-col border border-sx-border bg-white p-5">
+            <div className="rounded-lg flex flex-col border border-sx-border bg-white p-5 shadow-sm">
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Open reports
               </span>
@@ -379,7 +379,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       )}
 
       <div
-        className="mb-5 inline-flex w-full flex-wrap gap-1 border border-sx-border bg-white p-1 sm:w-auto"
+        className="rounded-md mb-5 inline-flex w-full flex-wrap gap-1 border border-sx-border bg-white p-1 sm:w-auto"
         role="tablist"
         aria-label="Admin sections"
       >
@@ -422,7 +422,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
       </Suspense>
 
       {activeTab !== 'Overview' && (
-        <section className="overflow-hidden border border-sx-border bg-white">
+        <section className="rounded-lg overflow-hidden border border-sx-border bg-white shadow-sm">
           {loading ? (
             <div className="p-5">
               <TableSkeleton rows={6} cols={5} label="Loading moderation data" />
@@ -462,7 +462,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       value={listingSearch}
                       onChange={(e) => setListingSearch(e.target.value)}
                       placeholder="Filter listings by title, brand, seller…"
-                      className="w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+                      className="rounded-md w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
                     />
                   </div>
                   {filteredListings.length ? (
@@ -522,7 +522,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   {item.status !== 'active' && (
                                     <button
                                       type="button"
-                                      className="border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
+                                      className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
                                       onClick={() => handleModerateListing(item._id, 'active')}
                                     >
                                       Approve
@@ -531,7 +531,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   {item.status !== 'flagged' && (
                                     <button
                                       type="button"
-                                      className="border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
+                                      className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-ink"
                                       onClick={() => handleModerateListing(item._id, 'flagged')}
                                     >
                                       Flag
@@ -540,7 +540,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   {item.status !== 'removed' && (
                                     <button
                                       type="button"
-                                      className="border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
+                                      className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-sx-danger hover:bg-sx-danger hover:text-white"
                                       onClick={() => handleModerateListing(item._id, 'removed')}
                                     >
                                       Remove
@@ -587,7 +587,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Filter users by name, email, role…"
-                      className="w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
+                      className="rounded-md w-full max-w-xs border border-sx-border bg-white px-3 py-2 text-xs text-sx-ink outline-none focus:border-sx-primary"
                     />
                   </div>
                   <div className="w-full overflow-x-auto">
@@ -622,7 +622,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   aria-label={`Role for ${u.fullName}`}
                                   value={u.role}
                                   onChange={(e) => handleRoleChange(u, e.target.value)}
-                                  className="border border-sx-border bg-white px-2.5 py-1 text-xs font-semibold text-sx-ink outline-none focus:border-sx-primary"
+                                  className="rounded-md border border-sx-border bg-white px-2.5 py-1 text-xs font-semibold text-sx-ink outline-none focus:border-sx-primary"
                                 >
                                   <option value="buyer">buyer</option>
                                   <option value="seller">seller</option>
@@ -643,7 +643,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  className="border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                  className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                                   onClick={() => setSelectedUserId(u._id)}
                                 >
                                   Inspect
@@ -711,14 +711,14 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </label>
                       <div className="flex gap-1.5">
                         <button
-                          className="h-[34px] border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                          className="rounded-md h-[34px] border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
                           type="submit"
                         >
                           Search
                         </button>
                         <button
                           type="button"
-                          className="h-[34px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink hover:border-sx-primary"
+                          className="rounded-md h-[34px] border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink hover:border-sx-primary"
                           onClick={() => {
                             setReportSearchText('')
                             setReportQuery('')
@@ -884,10 +884,10 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                   )}
 
                   {reportPagination.totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-3 border-t border-sx-border p-4">
+                    <div className="rounded-lg flex items-center justify-center gap-3 border-t border-sx-border p-4">
                       <button
                         type="button"
-                        className="h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
+                        className="rounded-md h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
                         disabled={!reportPagination.hasPrevPage || reportsLoading}
                         onClick={() => setReportPage((page) => Math.max(1, page - 1))}
                       >
@@ -898,7 +898,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </span>
                       <button
                         type="button"
-                        className="h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
+                        className="rounded-md h-9 border border-sx-border bg-white px-3.5 text-xs font-bold text-sx-ink disabled:opacity-45"
                         disabled={!reportPagination.hasNextPage || reportsLoading}
                         onClick={() => setReportPage((page) => page + 1)}
                       >
@@ -909,7 +909,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
 
                   {selectedReport && (
                     <section
-                      className="m-5 border border-sx-border bg-sx-canvas p-5"
+                      className="rounded-lg m-5 border border-sx-border bg-sx-canvas p-5"
                       aria-labelledby="report-detail-title"
                     >
                       <div className="flex items-center justify-between gap-3">
@@ -926,7 +926,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                         </div>
                         <button
                           type="button"
-                          className="border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-ink"
+                          className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-ink"
                           onClick={() => setSelectedReport(null)}
                         >
                           Close
@@ -1018,7 +1018,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
 
                       {selectedReport.status === 'open' ? (
                         <form
-                          className="flex flex-col gap-4 border-t border-sx-border pt-4"
+                          className="rounded-lg flex flex-col gap-4 border-t border-sx-border pt-4"
                           onSubmit={handleResolveReport}
                         >
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1069,7 +1069,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                           </label>
                           <div className="flex flex-wrap items-center gap-3">
                             <button
-                              className="inline-flex h-10 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover disabled:opacity-50"
+                              className="rounded-md inline-flex h-10 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover disabled:opacity-50"
                               type="submit"
                               disabled={resolutionNote.trim().length < 5}
                             >
@@ -1081,7 +1081,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                           </div>
                         </form>
                       ) : (
-                        <p className="m-0 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs leading-relaxed text-sx-ink">
+                        <p className="rounded-lg m-0 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs leading-relaxed text-sx-ink">
                           {selectedReport.resolutionNote || 'No moderation note was recorded.'}
                         </p>
                       )}
@@ -1100,12 +1100,12 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       Maintain the active sport taxonomy across the marketplace.
                     </p>
                   </div>
-                  <form className="border-b border-sx-border p-5 md:px-6" onSubmit={handleAddCategory}>
+                  <form className="rounded-lg border-b border-sx-border p-5 md:px-6" onSubmit={handleAddCategory}>
                     <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,360px)_auto]">
                       <label className="block text-xs font-bold text-sx-ink">
                         New sport category
                         <input
-                          className="mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
+                          className="rounded-md mt-2 w-full border border-sx-border bg-white px-3.5 py-2.5 text-sm text-sx-ink outline-none placeholder:text-sx-subtle focus:border-sx-primary focus:ring-1 focus:ring-sx-primary"
                           value={categoryName}
                           onChange={(event) => setCategoryName(event.target.value)}
                           placeholder="e.g. Table Tennis, Hockey"
@@ -1114,7 +1114,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </label>
                       <div>
                         <button
-                          className="inline-flex h-[42px] items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                          className="rounded-md inline-flex h-[42px] items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                           type="submit"
                         >
                           Add category
@@ -1139,7 +1139,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                               <strong className="text-sm font-bold text-sx-ink">{cat.name}</strong>
                             </td>
                             <td className="px-5 py-4">
-                              <code className="bg-sx-canvas px-2 py-0.5 text-xs text-sx-ink">
+                              <code className="rounded-full bg-sx-canvas px-2 py-0.5 text-xs text-sx-ink">
                                 {cat.slug}
                               </code>
                             </td>
@@ -1153,7 +1153,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                             <td className="px-5 py-4">
                               <button
                                 type="button"
-                                className="border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
                                 onClick={() => handleDeactivateCategory(cat)}
                               >
                                 {cat.isActive ? 'Deactivate' : 'Reactivate'}
