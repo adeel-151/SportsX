@@ -1,6 +1,7 @@
-import { formatPrice } from '../utils/formatters'
+import { formatPrice, getSportIconName } from '../utils/formatters'
 import { getCategoryImage } from '../utils/categoryMedia'
 import Icon from './Icon'
+import SportIcon from './SportIcon'
 
 const CONDITION_BADGE_CLASSES = {
   new: 'text-sx-primary',
@@ -23,7 +24,7 @@ export default function ProductCard({
   const conditionTone = CONDITION_BADGE_CLASSES[product.conditionRaw] || 'text-sx-ink'
 
   return (
-    <article className="group min-w-0 overflow-hidden border border-sx-border bg-white transition-shadow hover:shadow-lg">
+    <article className="group min-w-0 overflow-hidden rounded-2xl border border-sx-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-sx-primary/40 hover:shadow-lg">
       <div className="relative aspect-[4/3] overflow-hidden bg-sx-soft">
         <button
           type="button"
@@ -45,47 +46,50 @@ export default function ProductCard({
         </button>
 
         <span
-          className={`absolute left-2 top-2 inline-flex items-center border border-white/70 bg-white px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide sm:left-3 sm:top-3 sm:px-2.5 sm:text-[10px] ${conditionTone}`}
+          className={`absolute left-2.5 top-2.5 inline-flex items-center rounded-full border border-white/80 bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm backdrop-blur-sm sm:left-3 sm:top-3 ${conditionTone}`}
         >
           {product.condition}
         </span>
 
-        {product.isFeatured && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 border border-sx-ink/20 bg-sx-accent px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-sx-ink sm:bottom-3 sm:left-3 sm:text-[10px]">
-            <Icon name="star" size={11} className="fill-sx-ink" />
-            <span>Featured</span>
-          </span>
-        )}
-
-        <span className="absolute right-2 top-2 inline-flex items-center border border-white/70 bg-sx-ink/85 px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white sm:right-3 sm:top-3 sm:px-2.5 sm:text-[10px]">
-          {availabilityLabel}
-        </span>
-
         <button
           type="button"
-          className={`absolute right-2 top-9 inline-flex h-8 w-8 items-center justify-center border border-white/70 bg-white transition-colors hover:text-sx-danger sm:right-3 sm:top-12 sm:h-9 sm:w-9 ${
+          className={`absolute right-2.5 top-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/95 shadow-sm backdrop-blur-sm transition-all hover:scale-105 hover:text-sx-danger sm:right-3 sm:top-3 ${
             saved ? 'text-sx-danger' : 'text-sx-ink'
           }`}
           onClick={() => onToggleSave(product.id)}
           aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={saved}
+          title={saved ? 'Saved to wishlist' : 'Save to wishlist'}
         >
           <Icon name="heart" size={17} className={saved ? 'fill-sx-danger' : ''} />
         </button>
+
+        {product.isFeatured && (
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-sx-ink/20 bg-sx-accent px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sx-ink shadow-sm sm:bottom-3 sm:left-3">
+            <Icon name="star" size={11} className="fill-sx-ink" />
+            <span>Featured</span>
+          </span>
+        )}
+
+        <span className="absolute bottom-2.5 right-2.5 inline-flex items-center rounded-full border border-white/20 bg-sx-ink/85 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white backdrop-blur-sm sm:bottom-3 sm:right-3">
+          {availabilityLabel}
+        </span>
       </div>
 
-      <div className="p-3 sm:p-4">
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-sx-muted">
-          <span>{product.category}</span>
+      <div className="p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full border border-sx-primary/20 bg-sx-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-sx-primary">
+            <SportIcon name={getSportIconName(product.categorySlug || product.category)} size={12} />
+            <span>{product.category}</span>
+          </span>
           {product.brand && product.brand !== 'Unbranded' && (
-            <>
-              <span className="h-1 w-1 bg-sx-primary" aria-hidden="true" />
-              <span className="truncate">{product.brand}</span>
-            </>
+            <span className="truncate rounded-full border border-sx-border bg-sx-canvas px-2 py-0.5 text-[10px] font-semibold text-sx-muted">
+              {product.brand}
+            </span>
           )}
         </div>
 
-        <h3 className="mt-2 min-h-10 sm:min-h-12">
+        <h3 className="mt-2.5 min-h-10 sm:min-h-12">
           <button
             type="button"
             className="line-clamp-2 text-left font-display text-sm font-bold leading-5 text-sx-ink transition-colors hover:text-sx-primary sm:text-base sm:leading-6"
@@ -140,7 +144,7 @@ export default function ProductCard({
                 aria-pressed={compared}
                 aria-label={compared ? `Remove ${product.name} from compare` : `Compare ${product.name}`}
                 onClick={() => onToggleCompare(product)}
-                className={`inline-flex items-center border px-2 py-1 text-[11px] font-bold transition-colors ${
+                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                   compared
                     ? 'border-sx-primary bg-sx-primary text-white'
                     : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:text-sx-primary'
@@ -151,7 +155,7 @@ export default function ProductCard({
             )}
             <button
               type="button"
-              className="inline-flex items-center gap-1 text-xs font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
+              className="inline-flex items-center gap-1 rounded-xl bg-sx-primary-soft px-2.5 py-1.5 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
               onClick={() => onSelect(product)}
             >
               <span>View Details</span>

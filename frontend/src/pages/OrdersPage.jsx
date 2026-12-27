@@ -164,7 +164,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                     <tr key={order._id} className="transition-colors hover:bg-sx-canvas/60">
                       <td className="px-5 py-4 align-top">
                         <a
-                          className="inline-flex flex-col gap-0.5 text-sx-primary hover:underline"
+                          className="inline-flex flex-col gap-0.5 text-sx-primary transition-colors hover:text-sx-primary-hover"
                           href={`#/orders/${order._id}`}
                         >
                           <strong className="font-display text-sm font-bold text-sx-ink">

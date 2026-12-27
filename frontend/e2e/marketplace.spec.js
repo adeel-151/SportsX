@@ -735,7 +735,12 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/#/')
 
+    await expect(page.locator('#sx-top-bar')).toBeVisible()
+    await expect(page.locator('#sx-top-bar').getByText('SportX Equipment Marketplace')).toBeVisible()
+    await expect(page.locator('#sx-top-bar').getByText('Pakistan Player-to-Player Network')).toBeVisible()
+    await expect(page.locator('#sx-top-bar').getByText('Meetup & Cash on Delivery')).toBeVisible()
     await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
+    await expect(page.locator('.sx-hero-bg-photo')).toBeVisible()
     await expect(page.locator('.sx-hero input[type="search"]')).toHaveCount(0)
     await expect(page.locator('#catalog')).toHaveCount(0)
 
@@ -749,9 +754,25 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       'How It Works',
     ])
 
+    await expect(page.locator('header').getByRole('link', { name: 'Search equipment' })).toBeVisible()
+    await expect(page.locator('header').getByRole('link', { name: /Messages/i })).toHaveCount(0)
+
     await expect(page.locator('.sx-category-card', { hasText: 'Cricket' })).toBeVisible()
     await expect(page.locator('#categories img')).toHaveCount(0)
     expect(await page.locator('#categories svg').count()).toBeGreaterThanOrEqual(10)
+
+    // Landing page horizontal carousels (Recently Listed + Trending Items) + For SportX Sellers section
+    await expect(page.locator('#recently-listed')).toBeVisible()
+    await expect(page.locator('#recently-listed').getByRole('button', { name: 'Scroll Recently Listed Equipment left' })).toBeVisible()
+    await expect(page.locator('#recently-listed').getByRole('button', { name: 'Scroll Recently Listed Equipment right' })).toBeVisible()
+    await expect(page.locator('#recently-listed').getByRole('link', { name: /View All/i })).toHaveAttribute('href', '#/shop?sort=newest')
+
+    await expect(page.locator('#trending-items')).toBeVisible()
+    await expect(page.locator('#trending-items').getByRole('button', { name: 'Scroll Trending Items left' })).toBeVisible()
+    await expect(page.locator('#trending-items').getByRole('button', { name: 'Scroll Trending Items right' })).toBeVisible()
+    await expect(page.locator('#trending-items').getByRole('link', { name: /View All/i })).toHaveAttribute('href', '#/shop?sort=popular')
+
+    await expect(page.locator('#sell-equipment').getByText('For SportX Sellers')).toBeVisible()
 
     // Scroll through the landing page so lazy-loaded images load, then verify none are broken
     const imageCount = await page.locator('img').count()
@@ -776,25 +797,29 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
-    // Reset filters on #/shop and verify desktop sidebar logo categories, pagination & Fair Price Estimator
+    // Reset filters on #/shop, verify wishlist/category badges on cards, pagination, & expandable Filters & Tools panel
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
-    await expect(page.locator('.sx-shop-sidebar')).toBeVisible()
-    await expect(page.locator('.sx-sidebar-categories img')).toHaveCount(0)
-    expect(await page.locator('.sx-sidebar-categories svg').count()).toBeGreaterThanOrEqual(10)
+    await expect(page.locator('.sx-shop-sidebar')).toHaveCount(0)
+    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
+    await expect(page.locator('#catalog').getByRole('button', { name: /Save Carbon Badminton Racket to wishlist/i })).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Catalog pagination' })).toBeVisible()
     await expect(page.getByLabel('Listings per page')).toHaveValue('9')
 
-    // Guest AI Fair Price Estimator in sidebar -> expand, check estimate & filter range
-    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Fair Price Estimator/i }).click()
-    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Estimate market price' }).click()
-    await expect(page.locator('.sx-shop-sidebar').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
-    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
+    // Expand Filters & Tools panel -> open Fair Price Estimator, estimate & apply price range
+    await page.locator('#sx-filters-toggle').click()
+    await expect(page.locator('#sx-expandable-filters')).toBeVisible()
+    await page.locator('#sx-expandable-filters').getByRole('button', { name: /Fair Price Estimator/i }).click()
+    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Estimate market price' }).click()
+    await expect(page.locator('#sx-expandable-filters').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
+    await page.locator('#sx-expandable-filters').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
-    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
+    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Hide filters' }).click()
+    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
 
     // Shop search (plain 1-word query + Natural-Language Smart Search)
     const shopSearch = page.locator('.sx-shop-search input[type="search"]')
@@ -837,7 +862,9 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#recommended-equipment').getByText('Adidas Predator Football Boots')).toBeVisible()
     await expect(page.locator('#recommended-equipment').getByText('Matches your interest in Football')).toBeVisible()
 
-    // City filter + `/` keyboard focus shortcut
+    // City filter + Quick Budget Preset inside expandable Filters & Tools panel
+    await page.locator('#sx-filters-toggle').click()
+    await expect(page.locator('#sx-expandable-filters')).toBeVisible()
     await page.getByLabel('Filter by city').fill('Lahore')
     await expect(page.getByRole('button', { name: /City: Lahore/i })).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
@@ -849,6 +876,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeHidden()
     await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
+    await page.locator('#sx-filters-toggle').click()
+    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
 
     await page.locator('#catalog').getByRole('button', { name: 'Compare English Willow Cricket Bat' }).click()
     await page.locator('#catalog').getByRole('button', { name: 'Compare Carbon Badminton Racket' }).click()
@@ -960,9 +989,10 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#sx-mobile-drawer')).toBeHidden()
 
     await page.goto('/#/shop')
-    await page.getByRole('button', { name: /Filters/i }).click()
-    await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeVisible()
+    await page.locator('#sx-filters-toggle').click()
+    await expect(page.getByRole('region', { name: /Filter & Sort Equipment/i })).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('region', { name: /Filter & Sort Equipment/i })).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: /Filter & Sort Equipment/i })).toBeHidden()
   })
 
@@ -1012,6 +1042,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.getByRole('button', { name: 'Verify & Sign In' }).click()
 
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+    await expect(page.locator('header').getByRole('link', { name: /Messages/i })).toBeVisible()
 
     // Sign Out and Sign In again on remembered browser -> skips OTP cleanly
     await page.getByRole('button', { name: 'Account menu' }).click()
@@ -1021,6 +1052,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.locator('input[name="password"]').fill('StrongPass123')
     await page.locator('main').getByRole('button', { name: 'Sign In', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
+    await expect(page.locator('header').getByRole('link', { name: /Messages/i })).toBeVisible()
 
     // Orders + Order Detail
     await page.goto('/#/orders')

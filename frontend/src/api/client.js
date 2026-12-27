@@ -183,7 +183,8 @@ export async function apiFetch(path, options = {}) {
       body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     })
-  } catch {
+  } catch (networkErr) {
+    console.error(`[SportX API Error] ${method} ${path} -> Network request failed:`, networkErr)
     throw new ApiClientError(0, 'Unable to reach SportX API server. Make sure the backend is running.')
   }
 
@@ -203,6 +204,7 @@ export async function apiFetch(path, options = {}) {
     }
 
     const message = payload?.message || `Request failed with status ${response.status}`
+    console.error(`[SportX API Error] ${method} ${path} (${response.status}): ${message}`, payload?.details || '')
     throw new ApiClientError(response.status, message, payload?.details || null)
   }
 

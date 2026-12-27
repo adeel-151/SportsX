@@ -11,6 +11,7 @@ import AppShell from './components/AppShell'
 import { PageLoader } from './components/Skeletons'
 import AuthPage from './pages/AuthPage'
 import MarketplacePage from './pages/MarketplacePage'
+import { FALLBACK_CATEGORIES } from './utils/demoFallback.js'
 import { readRecentProducts, recordRecentProduct } from './utils/recentProducts'
 import { connectUserSocket, disconnectUserSocket } from './utils/socket'
 
@@ -101,10 +102,13 @@ export default function App() {
   const loadCategories = useCallback(async () => {
     try {
       const res = await categoriesApi.list()
-      setCategories(res?.data?.categories || [])
+      const apiCategories = res?.data?.categories || []
+      setCategories(apiCategories.length > 0 ? apiCategories : FALLBACK_CATEGORIES)
       setCategoryError('')
     } catch (err) {
-      setCategoryError(err.message || 'Could not load sports categories.')
+      console.error('[SportX Categories Error] Falling back to offline categories:', err)
+      setCategories((prev) => (prev.length > 0 ? prev : FALLBACK_CATEGORIES))
+      setCategoryError('')
     }
   }, [])
 
@@ -131,8 +135,8 @@ export default function App() {
         setNotifications(notifRes.data.notifications || [])
         setUnreadNotificationCount(notifRes.data.unreadCount || 0)
       }
-    } catch {
-      // Ignore transient badge errors
+    } catch (err) {
+      console.error('[SportX Badges Error] Could not refresh wishlist/messages/notifications:', err)
     }
   }, [])
 
@@ -313,6 +317,14 @@ export default function App() {
       return
     }
     const alreadySaved = wishlistIds.includes(productId)
+    if (String(productId).startsWith('demo-')) {
+      setWishlistIds((prev) =>
+        alreadySaved ? prev.filter((id) => id !== productId) : [...prev, productId],
+      )
+      setWishlistTotal((prev) => (alreadySaved ? Math.max(0, prev - 1) : prev + 1))
+      setToast(alreadySaved ? 'Removed from wishlist.' : 'Saved to wishlist.')
+      return
+    }
     try {
       if (alreadySaved) {
         await wishlistApi.remove(productId)
@@ -589,14 +601,14 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-[9999] flex max-w-sm items-center gap-3 border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
+          className="fixed bottom-5 right-5 z-[9999] flex max-w-sm items-center gap-3 rounded-2xl border border-sx-accent/40 bg-sx-ink px-4 py-3 text-sm font-semibold text-white shadow-xl"
         >
           <span>{toast}</span>
           {toast.toLowerCase().includes('saved to wishlist') && (
             <a
               href="#/wishlist"
               onClick={() => setToast('')}
-              className="shrink-0 text-xs font-extrabold text-sx-lime hover:underline"
+              className="shrink-0 rounded-lg bg-sx-accent/15 px-2.5 py-1 text-xs font-extrabold text-sx-lime transition-colors hover:bg-sx-accent hover:text-sx-ink"
             >
               View Saved
             </a>
@@ -605,7 +617,7 @@ export default function App() {
             type="button"
             aria-label="Dismiss notification"
             onClick={() => setToast('')}
-            className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center text-white/70 hover:text-white"
+            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
           >
             ×
           </button>

@@ -7,6 +7,11 @@ import ShopFilterSidebar from '../components/ShopFilterSidebar'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
 import { cricketImage, footballImage } from '../utils/categoryMedia'
+import {
+  FALLBACK_PRODUCTS,
+  FALLBACK_TRENDING_PRODUCTS,
+  filterFallbackProducts,
+} from '../utils/demoFallback'
 import { formatPrice, getSportIconName, mapProductForUi } from '../utils/formatters'
 
 const DEFAULT_CONDITIONS = [
@@ -106,6 +111,111 @@ function buildPageNumbers(currentPage, totalPages) {
   return pages
 }
 
+function LandingCarouselSection({
+  id,
+  eyebrow,
+  title,
+  description,
+  viewAllHref,
+  products = [],
+  loading = false,
+  isPreview = false,
+  surfaceClass = 'bg-sx-canvas',
+  wishlistIds = [],
+  compareItems = [],
+  onToggleSave,
+  onToggleCompare,
+  onSelect,
+}) {
+  const trackRef = useRef(null)
+
+  const scrollTrack = (direction) => {
+    const node = trackRef.current
+    if (!node) return
+    const step = Math.max(280, Math.round(node.clientWidth * 0.72))
+    node.scrollBy({ left: direction * step, behavior: 'smooth' })
+  }
+
+  return (
+    <section
+      id={id}
+      className={`py-16 md:py-20 2xl:py-24 ${surfaceClass}`}
+      aria-label={title}
+    >
+      <div className="sx-container">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="sx-eyebrow mb-0">{eyebrow}</p>
+              {isPreview && (
+                <span className="rounded-full border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sx-primary">
+                  Preview gear
+                </span>
+              )}
+            </div>
+            <h2 className="sx-section-title mt-2">{title}</h2>
+            <p className="sx-section-desc mt-2">{description}</p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className="sx-carousel-btn"
+              onClick={() => scrollTrack(-1)}
+              aria-label={`Scroll ${title} left`}
+              title="Scroll left"
+            >
+              <Icon name="arrowLeft" size={17} />
+            </button>
+            <button
+              type="button"
+              className="sx-carousel-btn"
+              onClick={() => scrollTrack(1)}
+              aria-label={`Scroll ${title} right`}
+              title="Scroll right"
+            >
+              <Icon name="arrowRight" size={17} />
+            </button>
+            <a
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-sx-ink bg-sx-ink px-4 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
+              href={viewAllHref}
+            >
+              <span>View All</span>
+              <Icon name="arrowUpRight" size={15} />
+            </a>
+          </div>
+        </div>
+
+        {loading && products.length === 0 ? (
+          <div className="sx-horizontal-track" aria-busy="true">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <div
+                key={idx}
+                className="sx-horizontal-card h-80 animate-sx-skeleton rounded-2xl border border-sx-border bg-white"
+              />
+            ))}
+          </div>
+        ) : (
+          <div ref={trackRef} className="sx-horizontal-track">
+            {products.map((product) => (
+              <div key={product.id} className="sx-horizontal-card">
+                <ProductCard
+                  product={product}
+                  saved={wishlistIds.includes(product.id)}
+                  compared={compareItems.some((item) => item.id === product.id)}
+                  onToggleSave={onToggleSave}
+                  onToggleCompare={onToggleCompare}
+                  onSelect={onSelect}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function parseUrlFilters(search = '') {
   const params = new URLSearchParams(search || '')
   const rawPage = Number.parseInt(params.get('page') || '1', 10)
@@ -154,10 +264,13 @@ export default function MarketplacePage({
   const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(initialFilters.maxPrice)
   const [page, setPage] = useState(initialFilters.page)
   const [pageSize, setPageSize] = useState(browseOnly ? initialFilters.limit : 12)
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const [conditions, setConditions] = useState(DEFAULT_CONDITIONS)
   const [products, setProducts] = useState([])
+  const [recentlyListed, setRecentlyListed] = useState([])
+  const [trendingItems, setTrendingItems] = useState([])
+  const [usingPreviewData, setUsingPreviewData] = useState(false)
   const [recommendedProducts, setRecommendedProducts] = useState([])
   const [recommendedMode, setRecommendedMode] = useState('trending')
   const [pagination, setPagination] = useState({
@@ -197,7 +310,9 @@ export default function MarketplacePage({
           setConditions(res.data.conditions)
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        console.error('[SportX Conditions Error] Using default condition grades:', err)
+      })
   }, [])
 
   useEffect(() => {
@@ -216,8 +331,12 @@ export default function MarketplacePage({
         setRecommendedProducts(mapped)
         setRecommendedMode(res?.data?.mode || 'trending')
       })
-      .catch(() => {
-        if (!cancelled) setRecommendedProducts([])
+      .catch((err) => {
+        console.error('[SportX Recommendations Error] Using offline recommendations:', err)
+        if (!cancelled) {
+          setRecommendedProducts(FALLBACK_TRENDING_PRODUCTS.slice(0, 3))
+          setRecommendedMode('trending')
+        }
       })
     return () => {
       cancelled = true
@@ -307,18 +426,15 @@ export default function MarketplacePage({
   ])
 
   useEffect(() => {
-    if (!mobileFiltersOpen) return undefined
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!filtersOpen) return undefined
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setMobileFiltersOpen(false)
+      if (event.key === 'Escape') setFiltersOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [mobileFiltersOpen])
+  }, [filtersOpen])
 
   const invalidPriceRange =
     debouncedMinPrice !== '' &&
@@ -333,6 +449,7 @@ export default function MarketplacePage({
     }
     setLoading(true)
     setError('')
+    setUsingPreviewData(false)
 
     try {
       if (wishlistOnly) {
@@ -349,9 +466,41 @@ export default function MarketplacePage({
         setProducts(items)
         setPagination(res?.data?.pagination || { total: items.length, page: 1, totalPages: 1 })
       } else if (!browseOnly) {
-        const res = await productsApi.list({ limit: 1 })
+        const [newestRes, popularRes] = await Promise.allSettled([
+          productsApi.list({ sort: 'newest', limit: 10 }),
+          productsApi.list({ sort: 'popular', limit: 10 }),
+        ])
+
+        const newestItems =
+          newestRes.status === 'fulfilled'
+            ? (newestRes.value?.data?.products || []).map(mapProductForUi).filter(Boolean)
+            : []
+        const popularItems =
+          popularRes.status === 'fulfilled'
+            ? (popularRes.value?.data?.products || []).map(mapProductForUi).filter(Boolean)
+            : []
+
+        const fallbackActive = newestItems.length === 0 && popularItems.length === 0
+        setUsingPreviewData(fallbackActive)
+        setRecentlyListed(newestItems.length > 0 ? newestItems : FALLBACK_PRODUCTS)
+        setTrendingItems(popularItems.length > 0 ? popularItems : FALLBACK_TRENDING_PRODUCTS)
+
+        if (newestRes.status === 'fulfilled' && newestItems.length > 0) {
+          setPagination(
+            newestRes.value?.data?.pagination || {
+              total: newestItems.length,
+              page: 1,
+              totalPages: 1,
+            },
+          )
+        } else {
+          setPagination({
+            total: FALLBACK_PRODUCTS.length,
+            page: 1,
+            totalPages: 1,
+          })
+        }
         setProducts([])
-        setPagination(res?.data?.pagination || { total: 0, page: 1, totalPages: 1 })
       } else {
         const res = await productsApi.list({
           q: debouncedSearch || undefined,
@@ -369,8 +518,39 @@ export default function MarketplacePage({
         setPagination(res?.data?.pagination || { total: mapped.length, page: 1, totalPages: 1 })
       }
     } catch (err) {
-      setError(err.message || 'Could not load products.')
-      setProducts([])
+      console.error('[SportX Catalog Error] Falling back to offline preview listings:', err)
+      if (browseOnly) {
+        const fallbackFiltered = filterFallbackProducts({
+          q: debouncedSearch,
+          category: activeCategory,
+          condition,
+          city: debouncedCity,
+          minPrice: debouncedMinPrice,
+          maxPrice: debouncedMaxPrice,
+          sort,
+        })
+        const total = fallbackFiltered.length
+        const totalPages = Math.max(1, Math.ceil(total / pageSize))
+        const safePage = Math.min(page, totalPages)
+        const paged = fallbackFiltered.slice((safePage - 1) * pageSize, safePage * pageSize)
+        setUsingPreviewData(true)
+        setError('')
+        setProducts(paged)
+        setPagination({
+          total,
+          page: safePage,
+          totalPages,
+          hasNextPage: safePage < totalPages,
+          hasPrevPage: safePage > 1,
+        })
+      } else {
+        setUsingPreviewData(true)
+        setError('')
+        setRecentlyListed(FALLBACK_PRODUCTS)
+        setTrendingItems(FALLBACK_TRENDING_PRODUCTS)
+        setProducts([])
+        setPagination({ total: FALLBACK_PRODUCTS.length, page: 1, totalPages: 1 })
+      }
     } finally {
       setLoading(false)
     }
@@ -484,7 +664,8 @@ export default function MarketplacePage({
         setNlBanner(null)
         setDebouncedSearch(trimmed)
       }
-    } catch {
+    } catch (err) {
+      console.error('[SportX Smart Search Error] Using literal keyword search:', err)
       setNlBanner(null)
       setDebouncedSearch(trimmed)
     } finally {
@@ -504,7 +685,7 @@ export default function MarketplacePage({
               action={
                 <button
                   type="button"
-                  className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   onClick={onRequireAuth}
                 >
                   Sign in
@@ -539,9 +720,16 @@ export default function MarketplacePage({
 
       {!wishlistOnly && !browseOnly && (
         <>
-          {/* PHASE 3 — HERO SECTION */}
+          {/* PHASE 3 — CINEMATIC FULL-SCREEN HERO SECTION */}
           <section className="sx-hero" id="marketplace">
-            <div className="sx-container sx-hero-grid">
+            <img
+              className="sx-hero-bg-photo"
+              src={footballImage}
+              alt="Football and athletic cleats ready for play"
+            />
+            <div className="sx-hero-scrim" aria-hidden="true" />
+
+            <div className="sx-container relative z-10">
               <div className="sx-hero-content">
                 <div className="sx-hero-eyebrow">
                   <span className="sx-hero-dot" aria-hidden="true" />
@@ -586,17 +774,6 @@ export default function MarketplacePage({
                     <strong>Meetup &amp; COD</strong>
                     <span>Flexible Handover</span>
                   </div>
-                </div>
-              </div>
-
-              <div className="sx-hero-visual">
-                <div className="sx-hero-photo-frame">
-                  <img
-                    className="sx-hero-photo"
-                    src={footballImage}
-                    alt="Football and athletic cleats ready for play"
-                  />
-                  <div className="sx-hero-photo-overlay" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -646,6 +823,42 @@ export default function MarketplacePage({
               </div>
             </section>
           )}
+
+          {/* RECENTLY LISTED HORIZONTAL CAROUSEL */}
+          <LandingCarouselSection
+            id="recently-listed"
+            eyebrow="Fresh On SportX"
+            title="Recently Listed Equipment"
+            description="Explore the newest sports gear added by players across Pakistan."
+            viewAllHref="#/shop?sort=newest"
+            products={recentlyListed}
+            loading={loading}
+            isPreview={usingPreviewData}
+            surfaceClass="bg-sx-canvas"
+            wishlistIds={wishlistIds}
+            compareItems={compareItems}
+            onToggleSave={onToggleSave}
+            onToggleCompare={toggleCompare}
+            onSelect={onSelect}
+          />
+
+          {/* TRENDING ITEMS HORIZONTAL CAROUSEL */}
+          <LandingCarouselSection
+            id="trending-items"
+            eyebrow="Player Favorites"
+            title="Trending Items"
+            description="Most viewed sports equipment players are browsing and comparing right now."
+            viewAllHref="#/shop?sort=popular"
+            products={trendingItems}
+            loading={loading}
+            isPreview={usingPreviewData}
+            surfaceClass="border-y border-sx-border bg-white"
+            wishlistIds={wishlistIds}
+            compareItems={compareItems}
+            onToggleSave={onToggleSave}
+            onToggleCompare={toggleCompare}
+            onSelect={onSelect}
+          />
         </>
       )}
 
@@ -667,64 +880,7 @@ export default function MarketplacePage({
             </h1>
           )}
 
-          <div className={browseOnly ? 'sx-shop-layout' : ''}>
-            {browseOnly && (
-              <aside
-                className="sx-shop-sidebar hidden lg:block"
-                aria-label="Equipment filters and price tools"
-              >
-                <ShopFilterSidebar
-                  categories={categories}
-                  conditions={conditions}
-                  activeCategory={activeCategory}
-                  onCategoryChange={(nextSlug) => {
-                    setActiveCategory(nextSlug)
-                    setPage(1)
-                  }}
-                  sort={sort}
-                  hasSearch={Boolean(debouncedSearch)}
-                  onSortChange={(nextSort) => {
-                    setSort(nextSort)
-                    setPage(1)
-                  }}
-                  condition={condition}
-                  onConditionChange={(nextCondition) => {
-                    setCondition(nextCondition)
-                    setPage(1)
-                  }}
-                  city={city}
-                  onCityChange={(nextCity) => {
-                    setCity(nextCity)
-                    setPage(1)
-                  }}
-                  minimumPrice={minimumPrice}
-                  maximumPrice={maximumPrice}
-                  onMinPriceChange={(nextMin) => {
-                    setMinimumPrice(nextMin)
-                    setPage(1)
-                  }}
-                  onMaxPriceChange={(nextMax) => {
-                    setMaximumPrice(nextMax)
-                    setPage(1)
-                  }}
-                  onApplyPreset={applyBudgetPreset}
-                  budgetPresets={BUDGET_PRESETS}
-                  activeFilterCount={activeFilterCount}
-                  hasFilters={hasFilters}
-                  onResetAll={clearFilters}
-                  onApplyPriceRange={({ min, max }) => {
-                    const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
-                    const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
-                    setMinimumPrice(nextMin)
-                    setMaximumPrice(nextMax)
-                    setDebouncedMinPrice(nextMin)
-                    setDebouncedMaxPrice(nextMax)
-                    setPage(1)
-                  }}
-                />
-              </aside>
-            )}
-
+          <div>
             <div className="min-w-0">
               <div id="catalog">
               {browseOnly && (
@@ -762,7 +918,7 @@ export default function MarketplacePage({
                         key={promptText}
                         type="button"
                         onClick={() => runSmartSearch(promptText)}
-                        className="border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                        className="rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
                       >
                         {promptText}
                       </button>
@@ -775,14 +931,14 @@ export default function MarketplacePage({
                 <section
                   id="shop-categories"
                   aria-label="Browse equipment by sport category"
-                  className="mb-4 border border-sx-border bg-white p-3.5 sm:p-4"
+                  className="mb-4 rounded-2xl border border-sx-border bg-white p-3.5 shadow-sm sm:p-4"
                 >
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
                         Sports Categories
                       </span>
-                      <span className="border border-sx-border bg-sx-canvas px-2 py-0.5 text-[11px] font-semibold text-sx-ink">
+                      <span className="rounded-full border border-sx-border bg-sx-canvas px-2.5 py-0.5 text-[11px] font-semibold text-sx-ink">
                         {activeCategoryObj ? activeCategoryObj.name : 'All Sports'}
                       </span>
                     </div>
@@ -793,7 +949,7 @@ export default function MarketplacePage({
                           setActiveCategory('')
                           setPage(1)
                         }}
-                        className="text-xs font-bold text-sx-primary hover:underline"
+                        className="rounded-lg bg-sx-primary-soft px-2.5 py-1 text-xs font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
                       >
                         Show all sports
                       </button>
@@ -812,14 +968,14 @@ export default function MarketplacePage({
                         setPage(1)
                       }}
                       aria-pressed={!activeCategory}
-                      className={`flex items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
                         !activeCategory
                           ? 'border-sx-primary bg-sx-primary text-white'
                           : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                       }`}
                     >
                       <span
-                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                           !activeCategory
                             ? 'border-white/25 bg-white/15 text-sx-accent'
                             : 'border-sx-border bg-white text-sx-primary'
@@ -843,14 +999,14 @@ export default function MarketplacePage({
                           }}
                           aria-pressed={isActive}
                           title={cat.name}
-                          className={`flex items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
+                          className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition-colors ${
                             isActive
                               ? 'border-sx-primary bg-sx-primary text-white'
                               : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
                           }`}
                         >
                           <span
-                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                               isActive
                                 ? 'border-white/25 bg-white/15 text-sx-accent'
                                 : 'border-sx-border bg-white text-sx-primary'
@@ -869,49 +1025,135 @@ export default function MarketplacePage({
 
               {browseOnly && (
                 <>
-                  {/* Results summary bar (desktop & mobile drawer trigger) */}
-                  <div className="sx-mobile-filter-bar">
-                    <button
-                      type="button"
-                      className="sx-mobile-filter-trigger"
-                      onClick={() => setMobileFiltersOpen(true)}
-                      aria-haspopup="dialog"
-                      aria-expanded={mobileFiltersOpen}
-                    >
-                      <Icon name="sliders" size={16} />
-                      <span>Filters &amp; Tools</span>
-                      {activeFilterCount > 0 && (
-                        <span className="sx-filter-count-pill">{activeFilterCount}</span>
-                      )}
-                    </button>
-
-                    <span className="sx-result-count" aria-live="polite">
-                      <strong>{pagination.total}</strong> {pagination.total === 1 ? 'listing' : 'listings'}
-                    </span>
-
-                    {hasFilters && (
-                      <button type="button" className="sx-reset-btn" onClick={clearFilters}>
-                        Reset
+                  {/* Unified Expandable Filter & Tools Bar */}
+                  <div className="mb-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sx-border bg-white p-3 shadow-sm sm:px-4">
+                      <button
+                        id="sx-filters-toggle"
+                        type="button"
+                        aria-expanded={filtersOpen}
+                        aria-controls="sx-expandable-filters"
+                        onClick={() => setFiltersOpen((open) => !open)}
+                        className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-xl border px-4 text-sm font-bold transition-all duration-200 ${
+                          filtersOpen
+                            ? 'w-full border-sx-ink bg-sx-ink text-white shadow-sm sm:w-auto sm:min-w-[240px]'
+                            : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white hover:text-sx-primary'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Icon name="sliders" size={16} />
+                          <span>Filters &amp; Tools</span>
+                          {activeFilterCount > 0 && (
+                            <span
+                              className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                                filtersOpen
+                                  ? 'bg-sx-accent text-sx-ink'
+                                  : 'bg-sx-primary text-white'
+                              }`}
+                            >
+                              {activeFilterCount}
+                            </span>
+                          )}
+                        </span>
+                        <Icon
+                          name="chevronDown"
+                          size={15}
+                          className={`transition-transform duration-200 ${filtersOpen ? 'rotate-180' : ''}`}
+                        />
                       </button>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="sx-result-count" aria-live="polite">
+                          <strong>{pagination.total}</strong>{' '}
+                          {pagination.total === 1 ? 'equipment listing' : 'equipment listings'}
+                        </span>
+
+                        {hasFilters && (
+                          <button
+                            type="button"
+                            className="rounded-xl border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-bold text-sx-primary transition-colors hover:border-sx-primary hover:bg-white"
+                            onClick={clearFilters}
+                          >
+                            Reset filters
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {filtersOpen && (
+                      <section
+                        id="sx-expandable-filters"
+                        aria-label="Filter & Sort Equipment"
+                      >
+                        <ShopFilterSidebar
+                          categories={categories}
+                          conditions={conditions}
+                          activeCategory={activeCategory}
+                          sort={sort}
+                          hasSearch={Boolean(debouncedSearch)}
+                          onSortChange={(nextSort) => {
+                            setSort(nextSort)
+                            setPage(1)
+                          }}
+                          condition={condition}
+                          onConditionChange={(nextCondition) => {
+                            setCondition(nextCondition)
+                            setPage(1)
+                          }}
+                          city={city}
+                          onCityChange={(nextCity) => {
+                            setCity(nextCity)
+                            setPage(1)
+                          }}
+                          minimumPrice={minimumPrice}
+                          maximumPrice={maximumPrice}
+                          onMinPriceChange={(nextMin) => {
+                            setMinimumPrice(nextMin)
+                            setPage(1)
+                          }}
+                          onMaxPriceChange={(nextMax) => {
+                            setMaximumPrice(nextMax)
+                            setPage(1)
+                          }}
+                          onApplyPreset={applyBudgetPreset}
+                          budgetPresets={BUDGET_PRESETS}
+                          activeFilterCount={activeFilterCount}
+                          hasFilters={hasFilters}
+                          onResetAll={clearFilters}
+                          onClose={() => setFiltersOpen(false)}
+                          onApplyPriceRange={({ min, max }) => {
+                            const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
+                            const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
+                            setMinimumPrice(nextMin)
+                            setMaximumPrice(nextMax)
+                            setDebouncedMinPrice(nextMin)
+                            setDebouncedMaxPrice(nextMax)
+                            setPage(1)
+                          }}
+                        />
+                      </section>
                     )}
                   </div>
 
-                  <div className="mb-4 hidden flex-wrap items-center justify-between gap-3 border border-sx-border bg-white px-4 py-2.5 lg:flex">
-                    <span className="sx-result-count" aria-live="polite">
-                      <strong>{pagination.total}</strong>{' '}
-                      {pagination.total === 1 ? 'equipment listing' : 'equipment listings'} found
+              {/* Offline Preview Mode Banner */}
+              {browseOnly && usingPreviewData && (
+                <div
+                  className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sx-primary/25 bg-sx-primary-soft px-4 py-2.5 text-xs text-sx-ink"
+                  role="status"
+                >
+                  <div>
+                    <strong className="mr-1.5 font-bold text-sx-primary">Preview Catalog Active:</strong>
+                    <span>
+                      Live server is currently unavailable — displaying sample sports equipment listings so you can test search, filters, and details.
                     </span>
-                    {hasFilters && (
-                      <button type="button" className="sx-reset-btn" onClick={clearFilters}>
-                        Reset all filters
-                      </button>
-                    )}
                   </div>
+                </div>
+              )}
 
               {/* Smart NL Search Banner */}
               {nlBanner && nlBanner.summary?.length > 0 && (
                 <div
-                  className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-sx-primary/30 bg-sx-primary-soft px-3.5 py-2.5 text-xs text-sx-ink"
+                  className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sx-primary/30 bg-sx-primary-soft px-4 py-2.5 text-xs text-sx-ink"
                   role="status"
                 >
                   <div>
@@ -921,7 +1163,7 @@ export default function MarketplacePage({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      className="font-bold text-sx-primary hover:underline"
+                      className="rounded-lg bg-white px-2.5 py-1 font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
                       onClick={() => {
                         const raw = nlBanner.originalQuery
                         clearFilters()
@@ -1117,7 +1359,7 @@ export default function MarketplacePage({
                                 setPageSize(Number(event.target.value))
                                 setPage(1)
                               }}
-                              className="h-8 border border-sx-border bg-white px-2 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary"
+                              className="h-8 rounded-lg border border-sx-border bg-white px-2 text-xs font-bold text-sx-ink outline-none focus:border-sx-primary"
                             >
                               {PAGE_SIZE_OPTIONS.map((size) => (
                                 <option key={size} value={size}>
@@ -1180,7 +1422,7 @@ export default function MarketplacePage({
               action={
                 wishlistOnly ? (
                   <a
-                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     href="#/shop"
                   >
                     Browse equipment
@@ -1188,7 +1430,7 @@ export default function MarketplacePage({
                 ) : (
                   <button
                     type="button"
-                    className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     onClick={clearFilters}
                   >
                     Clear filters
@@ -1236,7 +1478,7 @@ export default function MarketplacePage({
                       {displayRecommendations.map((item) => (
                         <div key={item.id} className="flex flex-col gap-2">
                           {item.recommendationReason && (
-                            <span className="inline-flex w-fit items-center gap-1.5 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
+                            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
                               {item.recommendationReason}
                             </span>
                           )}
@@ -1275,7 +1517,7 @@ export default function MarketplacePage({
                         key={item.id}
                         type="button"
                         onClick={() => onSelect(item)}
-                        className="flex items-center justify-between gap-3 border border-sx-border bg-white p-3 text-left transition-colors hover:border-sx-primary hover:bg-sx-surface"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-sx-border bg-white p-3.5 text-left shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-surface"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-sx-ink">{item.name}</p>
@@ -1295,109 +1537,6 @@ export default function MarketplacePage({
           </div>
         </div>
       </section>
-
-      {/* Mobile Filter Drawer */}
-      {mobileFiltersOpen && (
-        <div
-          className="sx-drawer-backdrop"
-          role="presentation"
-          onClick={() => setMobileFiltersOpen(false)}
-        >
-          <section
-            className="sx-filter-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sx-filter-drawer-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="sx-filter-drawer-head">
-              <h3 id="sx-filter-drawer-title">Filter &amp; Sort Equipment</h3>
-              <button
-                type="button"
-                className="sx-mobile-close"
-                aria-label="Close filters"
-                onClick={() => setMobileFiltersOpen(false)}
-              >
-                <Icon name="close" size={18} />
-              </button>
-            </div>
-
-            <div className="sx-filter-drawer-body">
-              <ShopFilterSidebar
-                inDrawer
-                categories={categories}
-                conditions={conditions}
-                activeCategory={activeCategory}
-                onCategoryChange={(nextSlug) => {
-                  setActiveCategory(nextSlug)
-                  setPage(1)
-                }}
-                sort={sort}
-                hasSearch={Boolean(debouncedSearch)}
-                onSortChange={(nextSort) => {
-                  setSort(nextSort)
-                  setPage(1)
-                }}
-                condition={condition}
-                onConditionChange={(nextCondition) => {
-                  setCondition(nextCondition)
-                  setPage(1)
-                }}
-                city={city}
-                onCityChange={(nextCity) => {
-                  setCity(nextCity)
-                  setPage(1)
-                }}
-                minimumPrice={minimumPrice}
-                maximumPrice={maximumPrice}
-                onMinPriceChange={(nextMin) => {
-                  setMinimumPrice(nextMin)
-                  setPage(1)
-                }}
-                onMaxPriceChange={(nextMax) => {
-                  setMaximumPrice(nextMax)
-                  setPage(1)
-                }}
-                onApplyPreset={applyBudgetPreset}
-                budgetPresets={BUDGET_PRESETS}
-                activeFilterCount={activeFilterCount}
-                hasFilters={hasFilters}
-                onResetAll={clearFilters}
-                onApplyPriceRange={({ min, max }) => {
-                  const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
-                  const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
-                  setMinimumPrice(nextMin)
-                  setMaximumPrice(nextMax)
-                  setDebouncedMinPrice(nextMin)
-                  setDebouncedMaxPrice(nextMax)
-                  setPage(1)
-                  setMobileFiltersOpen(false)
-                }}
-              />
-            </div>
-
-            <div className="sx-filter-drawer-footer">
-              <button
-                type="button"
-                className="inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
-                onClick={() => {
-                  clearFilters()
-                  setMobileFiltersOpen(false)
-                }}
-              >
-                Reset All
-              </button>
-              <button
-                type="button"
-                className="inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
-                onClick={() => setMobileFiltersOpen(false)}
-              >
-                Show {pagination.total} {pagination.total === 1 ? 'Listing' : 'Listings'}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
         </>
       )}
 
@@ -1583,7 +1722,7 @@ export default function MarketplacePage({
       )}
       {compareItems.length > 0 && (
         <div
-          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-sx-accent/40 bg-sx-ink px-4 py-3 text-white shadow-2xl"
           role="region"
           aria-label="Equipment comparison tray"
         >
@@ -1596,7 +1735,7 @@ export default function MarketplacePage({
                 key={item.id}
                 type="button"
                 onClick={() => toggleCompare(item)}
-                className="inline-flex max-w-[200px] items-center gap-1.5 border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:border-white/50"
+                className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:border-white/50"
               >
                 <span className="truncate">{item.name}</span>
                 <Icon name="close" size={11} />
@@ -1618,7 +1757,7 @@ export default function MarketplacePage({
               type="button"
               disabled={compareItems.length < 2}
               onClick={() => setCompareModalOpen(true)}
-              className="inline-flex h-9 items-center justify-center bg-sx-lime px-3.5 text-xs font-extrabold text-sx-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-9 items-center justify-center rounded-xl bg-sx-lime px-4 text-xs font-extrabold text-sx-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
             >
               {compareItems.length < 2 ? 'Select 1 more' : 'Compare now'}
             </button>
@@ -1633,7 +1772,7 @@ export default function MarketplacePage({
           onClick={() => setCompareModalOpen(false)}
         >
           <section
-            className="w-full max-w-2xl border border-sx-border bg-white p-6 shadow-2xl"
+            className="w-full max-w-2xl rounded-2xl border border-sx-border bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-label="Compare selected equipment"
@@ -1652,7 +1791,7 @@ export default function MarketplacePage({
                 type="button"
                 aria-label="Close comparison dialog"
                 onClick={() => setCompareModalOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center border border-sx-border bg-white text-sx-ink hover:border-sx-ink hover:bg-sx-ink hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink hover:border-sx-ink hover:bg-sx-ink hover:text-white"
               >
                 <Icon name="close" size={16} />
               </button>
@@ -1660,7 +1799,7 @@ export default function MarketplacePage({
 
             <div className="grid grid-cols-2 gap-4">
               {compareItems.map((item) => (
-                <div key={item.id} className="flex flex-col gap-2 border border-sx-border bg-sx-canvas p-4">
+                <div key={item.id} className="flex flex-col gap-2 rounded-2xl border border-sx-border bg-sx-canvas p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-sx-primary">
                     {item.category}
                   </p>
@@ -1697,7 +1836,7 @@ export default function MarketplacePage({
                       setCompareModalOpen(false)
                       onSelect(item)
                     }}
-                    className="mt-2 inline-flex h-9 items-center justify-center border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                    className="mt-2 inline-flex h-9 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
                   >
                     View Details
                   </button>

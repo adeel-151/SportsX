@@ -66,7 +66,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
     <PageFrame>
       <section
         aria-labelledby="not-found-title"
-        className="overflow-hidden border border-sx-border bg-white shadow-sm"
+        className="overflow-hidden rounded-2xl border border-sx-border bg-white shadow-sm"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="relative flex flex-col justify-between bg-sx-ink px-6 py-10 text-white sm:px-10 sm:py-12 lg:col-span-7">
@@ -122,12 +122,12 @@ export default function NotFoundPage({ requestedPath = '' }) {
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Search cricket bats, rackets, football boots…"
-                      className="h-12 w-full border border-white/20 bg-white pl-10 pr-3.5 text-sm font-medium text-sx-ink placeholder:text-sx-subtle focus:border-sx-accent focus:outline-none"
+                      className="h-12 w-full rounded-xl border border-white/20 bg-white pl-10 pr-3.5 text-sm font-medium text-sx-ink placeholder:text-sx-subtle focus:border-sx-accent focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 border border-sx-accent bg-sx-accent px-5 text-sm font-extrabold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-sx-accent bg-sx-accent px-5 text-sm font-extrabold text-sx-ink transition-colors hover:border-sx-accent-hover hover:bg-sx-accent-hover"
                   >
                     <span>Search Gear</span>
                     <Icon name="arrowRight" size={16} />
@@ -140,7 +140,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/shop"
                 onClick={(e) => navigateToHash(e, '#/shop')}
-                className="inline-flex h-11 items-center gap-2 border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               >
                 <span>Browse Equipment</span>
                 <Icon name="arrowRight" size={16} />
@@ -148,7 +148,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/"
                 onClick={(e) => navigateToHash(e, '#/')}
-                className="inline-flex h-11 items-center gap-2 border border-white/25 bg-transparent px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-transparent px-5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
               >
                 <Icon name="arrowLeft" size={16} />
                 <span>Back to Home</span>
@@ -171,10 +171,10 @@ export default function NotFoundPage({ requestedPath = '' }) {
                     key={item.hash}
                     href={item.hash}
                     onClick={(e) => navigateToHash(e, item.hash)}
-                    className="group flex items-start justify-between gap-3 border border-sx-border bg-white p-4 transition-colors hover:border-sx-primary"
+                    className="group flex items-start justify-between gap-3 rounded-2xl border border-sx-border bg-white p-4 transition-colors hover:border-sx-primary"
                   >
                     <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-sx-border bg-sx-soft text-sx-primary transition-colors group-hover:border-sx-primary group-hover:bg-sx-primary group-hover:text-white">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sx-border bg-sx-soft text-sx-primary transition-colors group-hover:border-sx-primary group-hover:bg-sx-primary group-hover:text-white">
                         <Icon name={item.icon} size={17} />
                       </span>
                       <div>
@@ -201,7 +201,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/signin"
                 onClick={(e) => navigateToHash(e, '#/signin')}
-                className="font-bold text-sx-primary hover:underline"
+                className="font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
               >
                 Sign in
               </a>{' '}
@@ -209,7 +209,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/orders"
                 onClick={(e) => navigateToHash(e, '#/orders')}
-                className="font-bold text-sx-primary hover:underline"
+                className="font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
               >
                 your orders
               </a>

@@ -634,7 +634,7 @@ export default function AuthPage({
                     type="button"
                     disabled={resendCooldown > 0 || submitting}
                     onClick={() => handleResendAuthEmail(pendingOtpEmail)}
-                    className="font-bold text-sx-primary hover:underline disabled:cursor-not-allowed disabled:text-sx-subtle disabled:no-underline"
+                    className="rounded-lg bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white disabled:cursor-not-allowed disabled:bg-transparent disabled:text-sx-subtle"
                   >
                     {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
                   </button>
@@ -809,7 +809,7 @@ export default function AuthPage({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                      className="flex h-12 items-center justify-between rounded-xl border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
                     >
                       <span>{submitting ? 'Updating password…' : 'Reset Password'}</span>
                       <Icon name="arrowRight" size={16} />
@@ -819,7 +819,7 @@ export default function AuthPage({
 
                 <p className="mt-5 text-center text-xs text-sx-muted">
                   Remembered your password?{' '}
-                  <a className="font-extrabold text-sx-primary hover:underline" href="#/signin">
+                  <a className="font-extrabold text-sx-primary transition-colors hover:text-sx-primary-hover" href="#/signin">
                     Back to Sign In
                   </a>
                 </p>
@@ -955,7 +955,7 @@ export default function AuthPage({
                       {!isSignUp && (
                         <a
                           href="#/forgot-password"
-                          className="text-[11px] font-bold text-sx-primary hover:underline"
+                          className="text-[11px] font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
                         >
                           Forgot password?
                         </a>
@@ -1104,7 +1104,7 @@ export default function AuthPage({
                 <p className="mt-5 text-center text-xs text-sx-muted">
                   {isSignUp ? 'Already have an account?' : 'New to SportX?'}{' '}
                   <a
-                    className="font-extrabold text-sx-primary hover:underline"
+                    className="font-extrabold text-sx-primary transition-colors hover:text-sx-primary-hover"
                     href={isSignUp ? '#/signin' : '#/signup'}
                   >
                     {isSignUp ? 'Sign in' : 'Create an account'}

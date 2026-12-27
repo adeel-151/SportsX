@@ -6,6 +6,7 @@ import PageFrame from '../components/PageFrame'
 import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton, SkeletonBlock } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
+import { FALLBACK_PRODUCTS, findFallbackProductById } from '../utils/demoFallback.js'
 import { formatDate, formatPrice, getInitials, mapProductForUi } from '../utils/formatters.js'
 import { recordRecentProduct } from '../utils/recentProducts.js'
 
@@ -56,6 +57,24 @@ export default function ProductDetailPage({
     if (!productId) return undefined
     let cancelled = false
 
+    const fallbackMatch = findFallbackProductById(productId)
+    if (String(productId).startsWith('demo-') && fallbackMatch) {
+      Promise.resolve().then(() => {
+        if (cancelled) return
+        setFetchedDetail(fallbackMatch)
+        setReviews([])
+        setSimilarProducts(
+          FALLBACK_PRODUCTS.filter((item) => item.id !== fallbackMatch.id).slice(0, 3),
+        )
+        setDetailError('')
+        setReviewsError('')
+        setLoading(false)
+      })
+      return () => {
+        cancelled = true
+      }
+    }
+
     Promise.allSettled([
       productsApi.getById(productId),
       reviewsApi.getForProduct(productId, { limit: 6 }),
@@ -69,6 +88,9 @@ export default function ProductDetailPage({
         recordRecentProduct(mapped)
         onViewedProductRef.current?.(mapped)
         setDetailError('')
+      } else if (fallbackMatch) {
+        setFetchedDetail(fallbackMatch)
+        setDetailError('')
       } else {
         setDetailError(productRes.status === 'rejected' ? productRes.reason?.message || 'Could not load listing.' : 'Listing not found.')
       }
@@ -77,7 +99,13 @@ export default function ProductDetailPage({
         setReviews(reviewsRes.value.data.reviews)
         setReviewsError('')
       } else {
-        setReviewsError(reviewsRes.status === 'rejected' ? reviewsRes.reason?.message || 'Could not load reviews.' : '')
+        setReviewsError(
+          fallbackMatch
+            ? ''
+            : reviewsRes.status === 'rejected'
+              ? reviewsRes.reason?.message || 'Could not load reviews.'
+              : '',
+        )
       }
 
       if (similarRes.status === 'fulfilled' && Array.isArray(similarRes.value?.data?.products)) {
@@ -88,6 +116,10 @@ export default function ProductDetailPage({
               recommendationReason: item.recommendationReason || '',
             }))
             .filter(Boolean),
+        )
+      } else if (fallbackMatch) {
+        setSimilarProducts(
+          FALLBACK_PRODUCTS.filter((item) => item.id !== fallbackMatch.id).slice(0, 3),
         )
       } else {
         setSimilarProducts([])
@@ -505,10 +537,10 @@ export default function ProductDetailPage({
               </div>
 
               {/* Seller Card */}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-sx-border bg-sx-canvas p-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sx-border bg-sx-canvas p-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className="grid h-11 w-11 shrink-0 place-items-center bg-sx-ink font-display text-xs font-extrabold text-sx-lime"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sx-ink font-display text-xs font-extrabold text-sx-lime"
                     aria-hidden="true"
                   >
                     {getInitials(current.seller)}
@@ -518,7 +550,7 @@ export default function ProductDetailPage({
                       {current.sellerId ? (
                         <a
                           href={`#/sellers/${current.sellerId}`}
-                          className="truncate font-bold text-sx-ink hover:text-sx-primary hover:underline"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary"
                         >
                           {current.seller}
                         </a>
@@ -526,7 +558,7 @@ export default function ProductDetailPage({
                         <strong className="truncate text-sx-ink">{current.seller}</strong>
                       )}
                       {current.sellerRatingCount > 0 && (
-                        <span className="border border-sx-border bg-white px-1.5 py-0.5 text-[11px] font-bold text-sx-ink">
+                        <span className="rounded-full border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink">
                           {current.sellerRatingAvg}★ ({current.sellerRatingCount})
                         </span>
                       )}
@@ -535,7 +567,7 @@ export default function ProductDetailPage({
                       <Icon name="pin" size={12} className="text-sx-primary" />
                       <span>{current.location}</span>
                       <span>·</span>
-                      <a href="#/trust-safety" className="font-semibold text-sx-primary hover:underline">
+                      <a href="#/trust-safety" className="font-semibold text-sx-primary transition-colors hover:text-sx-primary-hover">
                         Safety tips
                       </a>
                     </p>
@@ -544,7 +576,7 @@ export default function ProductDetailPage({
                 {current.sellerId && (
                   <a
                     href={`#/sellers/${current.sellerId}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1 border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   >
                     <span>Visit Storefront</span>
                     <Icon name="arrowUpRight" size={13} />
@@ -562,7 +594,7 @@ export default function ProductDetailPage({
                       setOrderQty(1)
                       setActivePanel('order')
                     }}
-                    className="inline-flex h-12 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   >
                     Place order
                   </button>
@@ -573,8 +605,8 @@ export default function ProductDetailPage({
                     onClick={() => onMessage(current)}
                     className={
                       canOrder
-                        ? 'inline-flex h-12 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
-                        : 'inline-flex h-12 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
+                        ? 'inline-flex h-12 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+                        : 'inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                   >
                     Message seller
@@ -583,7 +615,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => onToggleSave(current.id)}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 >
                   <Icon
                     name="heart"
@@ -605,7 +637,7 @@ export default function ProductDetailPage({
                     setCopiedLink(true)
                     setTimeout(() => setCopiedLink(false), 2000)
                   }}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 >
                   <Icon name={copiedLink ? 'check' : 'share'} size={15} />
                   <span>{copiedLink ? 'Copied link' : 'Share'}</span>
@@ -613,7 +645,7 @@ export default function ProductDetailPage({
               </div>
 
               {/* Handover Guidance */}
-              <div className="mt-6 border border-sx-border bg-sx-surface p-4 text-xs text-sx-muted">
+              <div className="mt-6 rounded-2xl border border-sx-border bg-sx-surface p-4 text-xs text-sx-muted">
                 <p className="m-0 font-bold text-sx-ink">Direct Player-to-Player Exchange</p>
                 <ul className="mt-2 space-y-1 pl-4">
                   <li>Confirm specs, sizing, and meetup point via SportX Messages first.</li>
@@ -629,7 +661,7 @@ export default function ProductDetailPage({
                     if (!user) return onRequireAuth()
                     setActivePanel('report')
                   }}
-                  className="mt-4 self-start bg-transparent text-xs font-semibold text-sx-muted underline-offset-4 hover:text-sx-danger hover:underline"
+                  className="mt-4 inline-flex items-center self-start rounded-xl border border-sx-border bg-white px-3.5 py-2 text-xs font-semibold text-sx-muted transition-colors hover:border-sx-danger hover:text-sx-danger"
                 >
                   Report this listing
                 </button>

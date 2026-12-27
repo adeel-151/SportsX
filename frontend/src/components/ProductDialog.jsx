@@ -423,7 +423,7 @@ export default function ProductDialog({
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
                       {current.sellerId ? (
                         <a
-                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary hover:underline"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary"
                           href={`#/sellers/${current.sellerId}`}
                           onClick={onClose}
                         >
@@ -433,7 +433,7 @@ export default function ProductDialog({
                         <strong className="truncate text-sx-ink">{current.seller}</strong>
                       )}
                       {current.sellerRatingCount > 0 && (
-                        <span className="border border-sx-border bg-white px-1.5 py-0.5 text-[11px] font-bold text-sx-ink">
+                        <span className="rounded-full border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink">
                           {current.sellerRatingAvg}★ ({current.sellerRatingCount})
                         </span>
                       )}
@@ -445,7 +445,7 @@ export default function ProductDialog({
                       <a
                         href="#/trust-safety"
                         onClick={onClose}
-                        className="font-semibold text-sx-primary hover:underline"
+                        className="font-semibold text-sx-primary transition-colors hover:text-sx-primary-hover"
                       >
                         Safety tips
                       </a>
@@ -454,7 +454,7 @@ export default function ProductDialog({
                 </div>
                 {current.sellerId && (
                   <a
-                    className="inline-flex h-8 shrink-0 items-center gap-1 border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                     href={`#/sellers/${current.sellerId}`}
                     onClick={onClose}
                   >
@@ -467,7 +467,7 @@ export default function ProductDialog({
               <div className="mt-5 flex flex-wrap gap-2.5">
                 {canOrder && (
                   <button
-                    className="inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     type="button"
                     onClick={() => {
                       if (!user) return onRequireAuth()
@@ -482,8 +482,8 @@ export default function ProductDialog({
                   <button
                     className={
                       canOrder
-                        ? 'inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
-                        : 'inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
+                        ? 'inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+                        : 'inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                     type="button"
                     onClick={() => onMessage(current)}
@@ -492,7 +492,7 @@ export default function ProductDialog({
                   </button>
                 )}
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   onClick={() => onToggleSave(current.id)}
                 >
@@ -504,7 +504,7 @@ export default function ProductDialog({
                   {saved ? 'Saved' : 'Save'}
                 </button>
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   type="button"
                   aria-label="Copy listing link"
                   onClick={async () => {
@@ -526,7 +526,7 @@ export default function ProductDialog({
               {!isOwner && (
                 <button
                   type="button"
-                  className="mt-3 self-start bg-transparent text-xs font-semibold text-sx-muted underline-offset-4 hover:text-sx-danger hover:underline"
+                  className="mt-3 inline-flex items-center self-start rounded-xl border border-sx-border bg-white px-3 py-1.5 text-xs font-semibold text-sx-muted transition-colors hover:border-sx-danger hover:text-sx-danger"
                   onClick={() => {
                     if (!user) return onRequireAuth()
                     setActivePanel('report')

@@ -54,7 +54,7 @@ export default function AppShell({
     ['/orders', 'Your Orders'],
     ['/seller', 'Seller Hub'],
     ['/wishlist', 'Saved Equipment'],
-    ['/messages', 'Messages'],
+    ...(isSignedIn ? [['/messages', 'Messages']] : []),
     ['/reviews', 'Ratings & Reviews'],
     ['/trust-safety', 'Trust & Safety'],
     ...(isAdmin ? [['/admin', 'Admin Dashboard']] : []),
@@ -148,17 +148,36 @@ export default function AppShell({
   }
 
   const iconBtnBase =
-    'relative hidden h-10 w-10 items-center justify-center border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
+    'relative hidden h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary md:inline-flex'
   const sellCtaClass =
-    'inline-flex h-10 items-center justify-center gap-2 border border-sx-ink bg-sx-ink px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary'
+    'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-sx-ink px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary'
   const signInBtnClass =
-    'inline-flex h-10 items-center justify-center gap-2 border border-sx-ink bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
+    'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
 
   return (
     <div className="min-h-screen bg-sx-canvas">
+      <div
+        id="sx-top-bar"
+        className="border-b border-white/10 bg-sx-ink text-white/85"
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-[11px] font-medium tracking-wide sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
+          <div className="flex items-center gap-2 font-semibold text-white">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
+            <span>SportX Equipment Marketplace</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-white/75">
+            <span>Pakistan Player-to-Player Network</span>
+            <span className="text-white/30" aria-hidden="true">
+              |
+            </span>
+            <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
+          </div>
+        </div>
+      </div>
+
       <header
-        className={`sticky top-0 z-40 border-b border-sx-border bg-white transition-shadow ${
-          isScrolled ? 'shadow-sm' : ''
+        className={`sticky top-0 z-40 border-b border-sx-border bg-white/95 backdrop-blur-md transition-shadow ${
+          isScrolled ? 'shadow-md' : ''
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 md:h-[74px] lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
@@ -210,6 +229,24 @@ export default function AppShell({
 
           <div className="flex items-center gap-2">
             <a
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
+                page === '/shop' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
+              }`}
+              href="#/shop"
+              aria-label="Search equipment"
+              title="Search equipment"
+              onClick={() => {
+                closeMenus()
+                window.setTimeout(() => {
+                  const input = document.querySelector('#catalog input[type="search"]')
+                  if (input) input.focus()
+                }, 80)
+              }}
+            >
+              <Icon name="search" size={19} />
+            </a>
+
+            <a
               className={`${iconBtnBase} ${
                 page === '/wishlist' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
               }`}
@@ -221,7 +258,7 @@ export default function AppShell({
               <Icon name="heart" size={19} />
               {wishlistCount > 0 && (
                 <span
-                  className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white"
+                  className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1 text-[10px] font-bold text-white"
                   aria-hidden="true"
                 >
                   {wishlistCount > 99 ? '99+' : wishlistCount}
@@ -229,31 +266,33 @@ export default function AppShell({
               )}
             </a>
 
-            <a
-              className={`${iconBtnBase} ${
-                page === '/messages' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
-              }`}
-              href="#/messages"
-              aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
-              title="Messages"
-              onClick={closeMenus}
-            >
-              <Icon name="message" size={19} />
-              {unreadCount > 0 && (
-                <span
-                  className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-accent px-1 text-[10px] font-bold text-sx-ink"
-                  aria-hidden="true"
-                >
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </a>
+            {isSignedIn && (
+              <a
+                className={`${iconBtnBase} ${
+                  page === '/messages' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
+                }`}
+                href="#/messages"
+                aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
+                title="Messages"
+                onClick={closeMenus}
+              >
+                <Icon name="message" size={19} />
+                {unreadCount > 0 && (
+                  <span
+                    className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-accent px-1 text-[10px] font-bold text-sx-ink"
+                    aria-hidden="true"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </a>
+            )}
 
             {isSignedIn && (
               <div className="relative" ref={notifMenuRef}>
                 <button
                   type="button"
-                  className="relative inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                   aria-haspopup="menu"
                   aria-expanded={notifOpen}
                   aria-label={
@@ -270,7 +309,7 @@ export default function AppShell({
                   <Icon name="bell" size={18} />
                   {unreadNotificationCount > 0 && (
                     <span
-                      className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-danger px-1 text-[10px] font-bold text-white"
+                      className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-danger px-1 text-[10px] font-bold text-white"
                       aria-hidden="true"
                     >
                       {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
@@ -280,7 +319,7 @@ export default function AppShell({
 
                 {notifOpen && (
                   <div
-                    className="absolute right-0 top-12 z-50 w-80 max-w-[92vw] border border-sx-border bg-white shadow-xl"
+                    className="absolute right-0 top-12 z-50 w-80 max-w-[92vw] overflow-hidden rounded-2xl border border-sx-border bg-white shadow-xl"
                     role="dialog"
                     aria-label="Live notifications"
                   >
@@ -292,7 +331,7 @@ export default function AppShell({
                         <button
                           type="button"
                           onClick={() => onMarkAllNotificationsRead?.()}
-                          className="text-[11px] font-bold text-sx-primary hover:underline"
+                          className="rounded-lg bg-sx-primary-soft px-2.5 py-1 text-[11px] font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white"
                         >
                           Mark all read
                         </button>
@@ -349,7 +388,7 @@ export default function AppShell({
               <div className="relative hidden md:block" ref={profileMenuRef}>
                 <button
                   type="button"
-                  className={`inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary ${
                     profileMenuOpen || page === '/profile' ? 'border-sx-primary text-sx-primary' : 'text-sx-ink'
                   }`}
                   aria-haspopup="menu"
@@ -365,7 +404,7 @@ export default function AppShell({
                 </button>
                 {profileMenuOpen && (
                   <div
-                    className="absolute right-0 top-12 z-50 w-64 border border-sx-border bg-white shadow-xl"
+                    className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-2xl border border-sx-border bg-white shadow-xl"
                     role="menu"
                   >
                     <div className="border-b border-sx-border px-4 py-4">
@@ -382,7 +421,7 @@ export default function AppShell({
                         <a
                           key={href}
                           role="menuitem"
-                          className={`relative flex items-center justify-between px-3 py-2 text-sm transition-colors hover:bg-sx-canvas hover:text-sx-ink ${
+                          className={`relative flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sx-canvas hover:text-sx-ink ${
                             page === href
                               ? 'bg-sx-primary-soft font-semibold text-sx-primary'
                               : 'text-sx-muted'
@@ -392,12 +431,12 @@ export default function AppShell({
                         >
                           <span>{label}</span>
                           {href === '/wishlist' && wishlistCount > 0 && (
-                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1 text-[10px] font-bold text-white">
                               {wishlistCount}
                             </span>
                           )}
                           {href === '/messages' && unreadCount > 0 && (
-                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                            <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1 text-[10px] font-bold text-white">
                               {unreadCount}
                             </span>
                           )}
@@ -454,7 +493,7 @@ export default function AppShell({
             <button
               ref={mobileToggleRef}
               type="button"
-              className="relative inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary lg:hidden"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary lg:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="sx-mobile-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -474,7 +513,7 @@ export default function AppShell({
         >
           <nav
             id="sx-mobile-drawer"
-            className="ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto bg-white p-5 shadow-2xl"
+            className="ml-auto flex h-full w-[min(88vw,380px)] flex-col overflow-y-auto rounded-l-2xl bg-white p-5 shadow-2xl"
             aria-label="Mobile navigation"
             onClick={(event) => event.stopPropagation()}
           >
@@ -482,7 +521,7 @@ export default function AppShell({
               <img className="block h-8 w-auto" src="/sportx-logo-primary.svg" alt="SportX" />
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
                 aria-label="Close navigation menu"
                 onClick={() => {
                   setMobileMenuOpen(false)
@@ -541,19 +580,19 @@ export default function AppShell({
                 <a
                   key={href}
                   href={`#${href}`}
-                  className={`flex items-center justify-between px-2 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
+                  className={`flex items-center justify-between rounded-xl px-2.5 py-3 text-sm font-semibold hover:bg-sx-canvas hover:text-sx-ink ${
                     page === href ? 'text-sx-primary' : 'text-sx-muted'
                   }`}
                   onClick={closeMenus}
                 >
                   <span>{label}</span>
                   {href === '/wishlist' && wishlistCount > 0 && (
-                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1 text-[10px] font-bold text-white">
                       {wishlistCount}
                     </span>
                   )}
                   {href === '/messages' && unreadCount > 0 && (
-                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center bg-sx-primary px-1 text-[10px] font-bold text-white">
+                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1 text-[10px] font-bold text-white">
                       {unreadCount}
                     </span>
                   )}
