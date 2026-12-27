@@ -127,18 +127,6 @@
   .sx-result-count { @apply text-sm text-sx-muted; }
   .sx-reset-btn { @apply text-xs font-bold text-sx-primary hover:text-sx-primary-hover; }
 
-  .sx-seller-section { @apply bg-sx-soft; }
-  .sx-seller-grid { @apply grid items-center gap-10 lg:grid-cols-2; }
-  .sx-seller-media { @apply relative min-h-72 overflow-hidden rounded-2xl bg-sx-primary shadow-md; }
-  .sx-seller-media img { @apply absolute inset-0 h-full w-full object-cover; }
-  .sx-seller-caption { @apply absolute bottom-0 left-0 right-0 bg-gradient-to-t from-sx-ink/80 to-transparent px-5 pb-5 pt-14 text-sm font-semibold text-white; }
-  .sx-seller-title { @apply max-w-xl; }
-  .sx-seller-desc { @apply mt-4 max-w-xl leading-7 text-sx-muted; }
-  .sx-seller-benefits { @apply mt-6 grid gap-3 p-0; }
-  .sx-seller-benefits li { @apply flex list-none items-center gap-3 text-sm font-medium text-sx-ink; }
-  .sx-benefit-icon { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sx-border bg-white text-sx-primary; }
-  .sx-seller-actions { @apply mt-7 flex flex-wrap gap-3; }
-
   .sx-workflow-section { @apply bg-sx-ink py-16 text-white md:py-20 2xl:py-24; }
   .sx-workflow-head { @apply max-w-3xl; }
   .sx-workflow-track { @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4; }
@@ -167,6 +155,17 @@
   .sx-cta-copy { @apply max-w-2xl; }
   .sx-cta-actions { @apply flex shrink-0 flex-wrap gap-3; }
 
+  @keyframes sx-marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .sx-top-bar-marquee {
+    display: flex;
+    width: max-content;
+    animation: sx-marquee 16s linear infinite;
+  }
+
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
     .sx-hero { @apply min-h-[500px] py-12; }
@@ -175,7 +174,6 @@
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
     .sx-category-card { @apply min-h-32 p-4; }
-    .sx-seller-grid { @apply gap-7; }
     .sx-trust-panel { @apply p-5; }
     .sx-cta-panel { @apply p-6; }
   }

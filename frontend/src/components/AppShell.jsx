@@ -158,16 +158,44 @@ export default function AppShell({
     <div className="min-h-screen bg-sx-canvas">
       <div
         id="sx-top-bar"
-        className="border-b border-white/10 bg-sx-ink text-white/85"
+        className="overflow-hidden border-b border-white/10 bg-sx-ink text-white/85"
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-center text-[10px] font-medium tracking-wide sm:justify-between sm:px-6 sm:text-left sm:text-[11px] lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
+        <div className="overflow-hidden py-2 sm:hidden">
+          <div className="sx-top-bar-marquee items-center text-[11px] font-medium tracking-wide">
+            <div className="flex shrink-0 items-center gap-3 pr-8">
+              <span className="inline-flex items-center gap-2 font-semibold text-white">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
+                <span>SportX Equipment Marketplace</span>
+              </span>
+              <span className="text-white/30" aria-hidden="true">•</span>
+              <span>Pakistan Player-to-Player Network</span>
+              <span className="text-white/30" aria-hidden="true">|</span>
+              <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-3 pr-8" aria-hidden="true">
+              <span className="inline-flex items-center gap-2 font-semibold text-white">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" />
+                <span>SportX Equipment Marketplace</span>
+              </span>
+              <span className="text-white/30">•</span>
+              <span>Pakistan Player-to-Player Network</span>
+              <span className="text-white/30">|</span>
+              <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          id="sx-top-bar-desktop"
+          className="mx-auto hidden max-w-7xl items-center justify-between gap-x-4 px-4 py-2 text-[11px] font-medium tracking-wide sm:flex sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12"
+        >
           <div className="flex items-center gap-2 font-semibold text-white">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
             <span>SportX Equipment Marketplace</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-white/75 sm:justify-end">
+          <div className="flex items-center gap-x-2.5 text-white/75">
             <span>Pakistan Player-to-Player Network</span>
-            <span className="hidden text-white/30 min-[420px]:inline" aria-hidden="true">
+            <span className="text-white/30" aria-hidden="true">
               |
             </span>
             <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
@@ -653,7 +681,7 @@ export default function AppShell({
 
       <footer className="bg-sx-ink text-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12">
-          <div className="grid gap-9 border-b border-white/15 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="grid gap-9 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
             <div>
               <a className="inline-flex shrink-0 items-center" href="#/" aria-label="SportX home">
                 <img
@@ -665,106 +693,70 @@ export default function AppShell({
               <p className="mt-4 max-w-sm text-sm leading-6 text-white/60">
                 SportX connects players across Pakistan to discover, compare, and pass on quality sports equipment.
               </p>
-              <span className="mt-4 inline-flex items-center gap-2 text-xs text-white/65">
-                <span className="h-1.5 w-1.5 bg-sx-accent" aria-hidden="true" />
-                Pakistan Sports Marketplace
-              </span>
             </div>
 
-            <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-col items-start gap-2.5">
               <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
                 Explore
               </h3>
-              <a className="text-sm text-white/60 transition-colors hover:text-sx-accent" href="#/">
+              <a className="text-sm text-white/65 transition-colors hover:text-sx-accent" href="#/">
                 Marketplace
               </a>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/shop"
               >
                 Browse by Sport
               </a>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/wishlist"
               >
                 Saved Equipment
               </a>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/shop"
               >
-                Browse Equipment
+                Available Categories
               </a>
             </div>
 
-            <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-col items-start gap-2.5">
               <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                Buy &amp; Sell
+                Sell
               </h3>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/orders"
-              >
-                Your Orders
-              </a>
-              <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/messages"
-              >
-                Contact Sellers
-              </a>
-              <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/seller/new"
               >
                 Create a Listing
               </a>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/seller"
               >
                 Seller Hub
               </a>
-            </div>
-
-            <div className="flex flex-col items-start gap-3">
-              <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                Community
-              </h3>
               <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/profile"
-              >
-                Profile
-              </a>
-              <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/reviews"
-              >
-                Reviews
-              </a>
-              <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
+                className="text-sm text-white/65 transition-colors hover:text-sx-accent"
                 href="#/trust-safety"
               >
                 Trust &amp; Safety
               </a>
-              <a
-                className="text-sm text-white/60 transition-colors hover:text-sx-accent"
-                href="#/messages"
-              >
-                Messages
-              </a>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-3 py-5 text-xs text-white/50 md:flex-row md:items-center md:justify-between">
-            <span>&copy; {COPYRIGHT_YEAR} SportX Marketplace. All rights reserved.</span>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
-              <span>Player-to-Player Sports Equipment Marketplace</span>
+            <div className="flex flex-col items-start gap-2.5">
+              <h3 className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
+                Community
+              </h3>
+              <span className="text-sm text-white/65">Player-to-Player Marketplace</span>
+              <span className="text-sm text-white/65">Pakistan Sports Marketplace</span>
+              <span className="mt-2 text-xs text-white/45">
+                &copy; {COPYRIGHT_YEAR} SportX Marketplace. All rights reserved.
+              </span>
               {isAdmin && (
-                <a className="transition-colors hover:text-sx-accent" href="#/admin">
+                <a className="mt-1 text-xs font-semibold text-sx-accent/85 transition-colors hover:text-sx-accent" href="#/admin">
                   Admin Dashboard
                 </a>
               )}

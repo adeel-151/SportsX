@@ -6,7 +6,7 @@ import ProductCard from '../components/ProductCard'
 import ShopFilterSidebar from '../components/ShopFilterSidebar'
 import { ProductGridSkeleton } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
-import { cricketImage, footballImage } from '../utils/categoryMedia'
+import { footballImage, getCategoryImage } from '../utils/categoryMedia'
 import {
   FALLBACK_PRODUCTS,
   FALLBACK_TRENDING_PRODUCTS,
@@ -1552,61 +1552,6 @@ export default function MarketplacePage({
 
       {!wishlistOnly && !browseOnly && (
         <>
-          {/* PHASE 6 — SELL EQUIPMENT CONVERSION SECTION */}
-          <section className="sx-seller-section" id="sell-equipment">
-            <div className="sx-container sx-seller-grid">
-              <div className="sx-seller-media">
-                <img
-                  src={cricketImage}
-                  alt="Cricket ball on pitch ready for another match"
-                  loading="lazy"
-                />
-                <span className="sx-seller-caption">Give quality equipment another game</span>
-              </div>
-
-              <div className="sx-seller-content">
-                <p className="sx-eyebrow">For SportX Sellers</p>
-                <h2 className="sx-section-title sx-seller-title">
-                  Your Gear Deserves Another Game.
-                </h2>
-                <p className="sx-seller-desc">
-                  List your sports equipment, connect with players, and give quality gear a new home.
-                </p>
-
-                <ul className="sx-seller-benefits">
-                  <li>
-                    <span className="sx-benefit-icon" aria-hidden="true">
-                      <Icon name="check" size={15} />
-                    </span>
-                    <span>Create detailed equipment listings</span>
-                  </li>
-                  <li>
-                    <span className="sx-benefit-icon" aria-hidden="true">
-                      <Icon name="check" size={15} />
-                    </span>
-                    <span>Set your selling price</span>
-                  </li>
-                  <li>
-                    <span className="sx-benefit-icon" aria-hidden="true">
-                      <Icon name="check" size={15} />
-                    </span>
-                    <span>Connect with interested buyers</span>
-                  </li>
-                </ul>
-
-                <div className="sx-seller-actions">
-                  <a className="sx-btn-dark" href="#/seller/new">
-                    <span>List Your Equipment</span>
-                    <Icon name="arrowUpRight" size={16} />
-                  </a>
-                  <a className="sx-btn-outline" href="#/seller">
-                    <span>Open Seller Hub</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* PHASE 7 — HOW SPORTX WORKS SECTION */}
           <section className="sx-workflow-section" id="how-it-works">
             <div className="sx-container">
@@ -1650,6 +1595,75 @@ export default function MarketplacePage({
                     </a>
                   </article>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          {/* PHASE 6 — FOR SPORTX SELLERS CONVERSION CARD (BEFORE TRUST & SAFETY) */}
+          <section className="bg-white pt-16 md:pt-20 2xl:pt-24" id="sell-equipment">
+            <div className="sx-container">
+              <div className="grid overflow-hidden rounded-2xl border border-sx-border bg-white shadow-sm lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+                  <p className="sx-eyebrow">For SportX Sellers</p>
+                  <h2 className="sx-section-title">
+                    Your Gear Deserves Another Game.
+                  </h2>
+                  <p className="mt-4 max-w-xl text-base leading-7 text-sx-muted">
+                    List your sports equipment, connect with players across Pakistan, and give quality gear a new home.
+                  </p>
+
+                  <ul className="mt-6 grid gap-3 p-0">
+                    <li className="flex list-none items-center gap-3 text-sm font-medium text-sx-ink">
+                      <Icon name="check" size={16} className="shrink-0 text-sx-primary" />
+                      <span>Create detailed equipment listings with condition grades</span>
+                    </li>
+                    <li className="flex list-none items-center gap-3 text-sm font-medium text-sx-ink">
+                      <Icon name="check" size={16} className="shrink-0 text-sx-primary" />
+                      <span>Set your own selling price in PKR with zero commission</span>
+                    </li>
+                    <li className="flex list-none items-center gap-3 text-sm font-medium text-sx-ink">
+                      <Icon name="check" size={16} className="shrink-0 text-sx-primary" />
+                      <span>Connect directly with buyers in your city</span>
+                    </li>
+                  </ul>
+
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <a
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sx-ink bg-sx-ink px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary"
+                      href="#/seller/new"
+                    >
+                      <span>List Your Equipment</span>
+                      <Icon name="arrowUpRight" size={16} />
+                    </a>
+                    <a
+                      className="inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      href="#/seller"
+                    >
+                      <span>Open Seller Hub</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div className="relative min-h-[280px] overflow-hidden bg-sx-ink sm:min-h-[340px] lg:min-h-full">
+                  <img
+                    className="absolute inset-0 h-full w-full object-cover"
+                    src={getCategoryImage('cycling')}
+                    alt="Athletes cycling on road track"
+                    loading="lazy"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sx-ink/90 via-sx-ink/30 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="relative z-10 flex h-full flex-col justify-end p-6 sm:p-8">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-sx-accent">
+                      Zero Listing Fee
+                    </span>
+                    <strong className="mt-1 font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                      Post gear in under 2 minutes.
+                    </strong>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
