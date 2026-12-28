@@ -64,6 +64,9 @@ class SportXNLAndVisionTests(unittest.TestCase):
         self.assertTrue(cricket["hasSuggestion"])
         self.assertEqual(cricket["suggestedCategorySlug"], "cricket")
         self.assertGreater(len(cricket["alternatives"]), 0)
+        self.assertEqual(cricket["provider"], "heuristic-vision")
+        self.assertIsInstance(cricket.get("detectedSignals"), list)
+        self.assertGreater(len(cricket["detectedSignals"]), 0)
 
         unclear = classify_image(
             ClassifyImageRequest(
@@ -78,6 +81,79 @@ class SportXNLAndVisionTests(unittest.TestCase):
         self.assertFalse(unclear["hasSuggestion"])
         self.assertEqual(unclear["suggestedCategorySlug"], "")
         self.assertLess(unclear["confidence"], 0.4)
+
+    def test_classifies_image_using_external_clip_vision_api_shapes(self):
+        import io
+        import json
+        import os
+        from unittest.mock import patch
+
+        class _FakeResponse:
+            status = 200
+
+            def __init__(self, payload):
+                self._raw = json.dumps(payload).encode("utf-8")
+
+            def read(self):
+                return self._raw
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+        with patch.dict(os.environ, {"VISION_API_URL": "https://vision.example.test/clip"}):
+            hf_dict_payload = {
+                "labels": [
+                    "sports equipment photo of a badminton racket, shuttlecock, or badminton bag",
+                    "sports equipment photo of a cricket bat, cricket ball, batting pads, wicket gloves, or cricket helmet",
+                    "sports equipment photo of a football, soccer ball, football cleats, shin guards, or goalkeeper gloves",
+                ],
+                "scores": [0.87, 0.08, 0.05],
+            }
+            with patch("urllib.request.urlopen", return_value=_FakeResponse(hf_dict_payload)):
+                result = classify_image(
+                    ClassifyImageRequest(
+                        filename="IMG_9999.jpg",
+                        mimeType="image/jpeg",
+                        width=800,
+                        height=800,
+                        dominantRgb=[120, 120, 120],
+                        imageBase64="/9j/4AAQSkZJRg==",
+                        categories=self.categories,
+                    )
+                )
+            self.assertTrue(result["hasSuggestion"])
+            self.assertEqual(result["suggestedCategorySlug"], "badminton")
+            self.assertEqual(result["provider"], "vision-api")
+            self.assertIn("CLIP zero-shot visual recognition", result["detectedSignals"])
+
+            list_payload = [
+                {
+                    "label": "sports equipment photo of a cricket bat, cricket ball, batting pads, wicket gloves, or cricket helmet",
+                    "score": 0.91,
+                },
+                {
+                    "label": "sports equipment photo of a football, soccer ball, football cleats, shin guards, or goalkeeper gloves",
+                    "score": 0.06,
+                },
+            ]
+            with patch("urllib.request.urlopen", return_value=_FakeResponse(list_payload)):
+                result_list = classify_image(
+                    ClassifyImageRequest(
+                        filename="photo.png",
+                        mimeType="image/png",
+                        width=600,
+                        height=600,
+                        dominantRgb=[120, 120, 120],
+                        imageBase64="/9j/4AAQSkZJRg==",
+                        categories=self.categories,
+                    )
+                )
+            self.assertTrue(result_list["hasSuggestion"])
+            self.assertEqual(result_list["suggestedCategorySlug"], "cricket")
+            self.assertEqual(result_list["provider"], "vision-api")
 
 
 if __name__ == "__main__":

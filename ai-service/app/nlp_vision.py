@@ -388,39 +388,87 @@ def parse_natural_language_search(
     }
 
 
+VISION_PROMPT_DESCRIPTORS: dict[str, str] = {
+    "cricket": "sports equipment photo of a cricket bat, cricket ball, batting pads, wicket gloves, or cricket helmet",
+    "football": "sports equipment photo of a football, soccer ball, football cleats, shin guards, or goalkeeper gloves",
+    "badminton": "sports equipment photo of a badminton racket, shuttlecock, or badminton bag",
+    "tennis": "sports equipment photo of a tennis racket, squash racket, or tennis balls",
+    "gym-fitness": "sports equipment photo of gym dumbbells, barbell plates, kettlebell, resistance bands, or fitness bench",
+    "basketball": "sports equipment photo of a basketball, basketball hoop, or backboard",
+    "cycling": "sports equipment photo of a bicycle, road bike, mountain bike, or cycling helmet",
+    "running-footwear": "sports equipment photo of running shoes, athletic sneakers, or training footwear",
+    "swimming": "sports equipment photo of swimming goggles, swim fins, kickboard, or swimwear",
+    "other-sports": "sports equipment photo of hockey stick, volleyball, table tennis paddle, or boxing gloves",
+}
+
+
 def _classify_via_external_vision(
     image_base64: str,
     categories: list[dict[str, Any]],
 ) -> dict[str, Any] | None:
-    """Optionally call external zero-shot CLIP vision endpoint if configured."""
+    """Call external zero-shot CLIP vision endpoint with descriptive sport prompts when configured."""
     vision_url = (os.getenv("VISION_API_URL") or "").strip()
     if not vision_url or not image_base64:
         return None
     vision_key = (os.getenv("VISION_API_KEY") or "").strip()
-    labels = [str(c.get("name") or c.get("slug")) for c in categories if c.get("slug")]
-    if not labels:
+
+    prompt_to_cat: dict[str, dict[str, Any]] = {}
+    candidate_prompts: list[str] = []
+    for cat in categories:
+        slug = str(cat.get("slug") or "").strip().lower()
+        if not slug:
+            continue
+        name = str(cat.get("name") or slug)
+        prompt = VISION_PROMPT_DESCRIPTORS.get(
+            slug,
+            f"sports equipment photo for {name}",
+        )
+        prompt_to_cat[prompt.lower()] = cat
+        prompt_to_cat[name.lower()] = cat
+        prompt_to_cat[slug] = cat
+        candidate_prompts.append(prompt)
+
+    if not candidate_prompts:
         return None
+
     try:
         payload = json.dumps(
             {
                 "inputs": image_base64,
-                "parameters": {"candidate_labels": labels},
+                "parameters": {"candidate_labels": candidate_prompts},
             }
         ).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if vision_key:
             headers["Authorization"] = f"Bearer {vision_key}"
         req = urlrequest.Request(vision_url, data=payload, headers=headers, method="POST")
-        with urlrequest.urlopen(req, timeout=4.0) as resp:
+        with urlrequest.urlopen(req, timeout=6.0) as resp:
             if resp.status != 200:
                 return None
             parsed = json.loads(resp.read().decode("utf-8"))
-        if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
-            top = parsed[0]
+
+        ranked: list[dict[str, Any]] = []
+        if isinstance(parsed, list):
+            ranked = [item for item in parsed if isinstance(item, dict) and item.get("label")]
+        elif isinstance(parsed, dict) and isinstance(parsed.get("labels"), list) and isinstance(parsed.get("scores"), list):
+            for lbl, scr in zip(parsed["labels"], parsed["scores"]):
+                ranked.append({"label": lbl, "score": scr})
+
+        mapped_ranked: list[dict[str, Any]] = []
+        for entry in ranked:
+            cat_match = prompt_to_cat.get(str(entry.get("label") or "").strip().lower())
+            if cat_match:
+                mapped_ranked.append(
+                    {
+                        "category": cat_match,
+                        "score": float(entry.get("score") or 0.0),
+                    }
+                )
+        if mapped_ranked:
             return {
-                "label": str(top.get("label") or ""),
-                "score": float(top.get("score") or 0.0),
-                "candidates": parsed[:3],
+                "category": mapped_ranked[0]["category"],
+                "score": mapped_ranked[0]["score"],
+                "candidates": mapped_ranked[:3],
             }
     except Exception:
         return None
@@ -464,33 +512,29 @@ def classify_product_image(
 
     # 1. Try external CLIP / Vision API if explicitly configured
     external = _classify_via_external_vision(image_base64, cats)
-    if external and external["label"]:
-        by_name = {c["name"].lower(): c for c in cats}
-        matched = by_name.get(external["label"].lower())
-        if matched:
-            conf = round(min(0.99, max(0.1, external["score"])), 2)
-            alts = []
-            for cand in external.get("candidates", []):
-                cand_cat = by_name.get(str(cand.get("label") or "").lower())
-                if cand_cat:
-                    alts.append(
-                        {
-                            "categoryId": cand_cat["_id"],
-                            "slug": cand_cat["slug"],
-                            "name": cand_cat["name"],
-                            "confidence": round(float(cand.get("score") or 0.0), 2),
-                        }
-                    )
-            return {
-                "hasSuggestion": conf >= 0.35,
-                "suggestedCategoryId": matched["_id"],
-                "suggestedCategorySlug": matched["slug"],
-                "suggestedCategoryName": matched["name"],
-                "confidence": conf,
-                "alternatives": alts[:3],
-                "reason": "Predicted by configured vision classification model. You can switch categories anytime.",
-                "provider": "vision-api",
+    if external and external.get("category"):
+        matched = external["category"]
+        conf = round(min(0.99, max(0.1, external["score"])), 2)
+        alts = [
+            {
+                "categoryId": cand["category"]["_id"],
+                "slug": cand["category"]["slug"],
+                "name": cand["category"]["name"],
+                "confidence": round(min(0.99, max(0.01, float(cand["score"]))), 2),
             }
+            for cand in external.get("candidates", [])
+        ]
+        return {
+            "hasSuggestion": conf >= 0.35,
+            "suggestedCategoryId": matched["_id"] if conf >= 0.35 else "",
+            "suggestedCategorySlug": matched["slug"] if conf >= 0.35 else "",
+            "suggestedCategoryName": matched["name"] if conf >= 0.35 else "",
+            "confidence": conf,
+            "alternatives": alts[:3],
+            "detectedSignals": ["CLIP zero-shot visual recognition"],
+            "reason": "Predicted by configured CLIP vision model. Review and switch categories anytime.",
+            "provider": "vision-api",
+        }
 
     # 2. Lightweight deterministic visual-palette + aspect + filename/hint fusion
     combined_text = f"{filename} {hint_text}".lower().replace("_", " ").replace("-", " ")
@@ -498,7 +542,7 @@ def classify_product_image(
     r, g, b = int(rgb[0]), int(rgb[1]), int(rgb[2])
     aspect = (width / height) if (width > 0 and height > 0) else 1.0
 
-    scores: list[tuple[float, dict[str, Any], str]] = []
+    scores: list[tuple[float, dict[str, Any], list[str]]] = []
     for cat in cats:
         slug = cat["slug"]
         keywords = list(CATEGORY_KEYWORDS.get(slug, [])) + [cat["name"].lower(), slug.replace("-", " ")]
@@ -508,7 +552,7 @@ def classify_product_image(
         kw_hits = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw.lower())}\b", combined_text))
         if kw_hits > 0:
             score += min(0.68, 0.42 + (kw_hits - 1) * 0.14)
-            reasons.append("photo filename and listing details")
+            reasons.append("photo filename & listing keywords")
 
         # Soft visual cues (aspect ratio + dominant color context)
         if slug == "swimming" and b > r + 20 and b >= g:
@@ -524,10 +568,10 @@ def classify_product_image(
             score += 0.15
             reasons.append("metallic/dark gym equipment palette")
 
-        scores.append((min(0.95, score), cat, ", ".join(reasons) if reasons else "general visual similarity"))
+        scores.append((min(0.95, score), cat, reasons))
 
     scores.sort(key=lambda item: (-item[0], item[1]["slug"]))
-    top_score, top_cat, top_reason = scores[0]
+    top_score, top_cat, top_reasons = scores[0]
     total_top3 = sum(s for s, _, _ in scores[:3]) or 1.0
     confidence = round(min(0.94, top_score / max(total_top3 * 0.65, 1.0)), 2)
 
@@ -535,7 +579,8 @@ def classify_product_image(
         confidence = min(confidence, 0.34)
         reason = "Low visual certainty from photo metadata alone — please verify or choose the sport category manually."
     else:
-        reason = f"Suggested from {top_reason}. Review and override manually if needed."
+        reason_text = ", ".join(top_reasons) if top_reasons else "general visual similarity"
+        reason = f"Suggested from {reason_text}. Review and override manually if needed."
 
     alternatives = [
         {
@@ -554,6 +599,7 @@ def classify_product_image(
         "suggestedCategoryName": top_cat["name"] if top_score >= 0.25 else "",
         "confidence": confidence,
         "alternatives": alternatives,
+        "detectedSignals": [r.capitalize() for r in top_reasons] if top_reasons else ["General color & ratio check"],
         "reason": reason,
         "provider": "heuristic-vision",
     }

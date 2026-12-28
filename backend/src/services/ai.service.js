@@ -678,7 +678,7 @@ export function fallbackClassifyImage({
     const hits = terms.filter((t) => new RegExp(`\\b${escapeRegexLiteral(t)}\\b`).test(combinedText)).length
     if (hits > 0) {
       score += Math.min(0.68, 0.42 + (hits - 1) * 0.14)
-      reasons.push('photo filename and listing details')
+      reasons.push('photo filename & listing keywords')
     }
     if (cat.slug === 'swimming' && b > r + 20 && b >= g) {
       score += 0.22
@@ -696,6 +696,7 @@ export function fallbackClassifyImage({
     return {
       score: Math.min(0.95, score),
       cat,
+      reasons,
       reason: reasons.join(', ') || 'general visual similarity',
     }
   })
@@ -718,6 +719,9 @@ export function fallbackClassifyImage({
       name: item.cat.name,
       confidence: Number(Math.min(0.95, item.score / Math.max(totalTop3 * 0.65, 1)).toFixed(2)),
     })),
+    detectedSignals: top.reasons.length
+      ? top.reasons.map((sig) => sig.charAt(0).toUpperCase() + sig.slice(1))
+      : ['General color & ratio check'],
     reason: hasSuggestion
       ? `Suggested from ${top.reason}. Review and override manually if needed.`
       : 'Low visual certainty from photo metadata alone — please verify or choose the sport category manually.',

@@ -261,6 +261,7 @@ export default function SellListingPage({
 
   const makePreviewPrimary = (idx) => {
     if (idx <= 0) return
+    const chosenFile = selectedFiles[idx]
     setSelectedFiles((prev) => {
       const next = [...prev]
       const [chosen] = next.splice(idx, 1)
@@ -271,6 +272,9 @@ export default function SellListingPage({
       const [chosen] = next.splice(idx, 1)
       return chosen ? [chosen, ...next] : prev
     })
+    if (chosenFile) {
+      classifyPhoto(chosenFile)
+    }
   }
 
   const removePreview = (idx) => {
@@ -317,12 +321,21 @@ export default function SellListingPage({
         brand: brand.trim(),
         price: Number(price),
         condition,
-        ...(priceEstimate?.hasEstimate
+        ...(photoSuggestion?.hasSuggestion || priceEstimate?.hasEstimate
           ? {
               aiMetadata: {
-                suggestedPrice: priceEstimate.suggestedPrice,
-                priceRange: { min: priceEstimate.minPrice, max: priceEstimate.maxPrice },
-                confidence: priceEstimate.confidence,
+                ...(photoSuggestion?.hasSuggestion
+                  ? {
+                      suggestedCategory: photoSuggestion.suggestedCategoryName,
+                      classificationConfidence: photoSuggestion.confidence,
+                    }
+                  : {}),
+                ...(priceEstimate?.hasEstimate
+                  ? {
+                      estimatedPriceMin: priceEstimate.minPrice,
+                      estimatedPriceMax: priceEstimate.maxPrice,
+                    }
+                  : {}),
               },
             }
           : {}),
@@ -485,19 +498,41 @@ export default function SellListingPage({
                 aria-label="Photo sport classifier"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
-                      SportX AI Photo Classification
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+                        SportX AI Photo Classification
+                      </p>
+                      {photoSuggestion && (
+                        <span className="rounded-full border border-sx-border bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sx-ink">
+                          {photoSuggestion.provider === 'vision-api'
+                            ? 'CLIP Vision AI'
+                            : 'Smart Visual Match'}
+                        </span>
+                      )}
+                    </div>
                     {classifyingPhoto ? (
                       <p className="mt-1 text-xs text-sx-muted">
                         Inspecting uploaded photo to suggest sport category...
                       </p>
                     ) : photoSuggestion?.hasSuggestion ? (
-                      <p className="mt-1 text-xs font-semibold text-sx-ink">
-                        Suggested sport: <strong>{photoSuggestion.suggestedCategoryName}</strong> (
-                        {Math.round((photoSuggestion.confidence || 0) * 100)}% confidence)
-                      </p>
+                      <div className="mt-1 space-y-1.5">
+                        <p className="text-xs font-semibold text-sx-ink">
+                          Suggested sport: <strong>{photoSuggestion.suggestedCategoryName}</strong> (
+                          {Math.round((photoSuggestion.confidence || 0) * 100)}% confidence)
+                        </p>
+                        <div
+                          className="h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-sx-border"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className="h-full rounded-full bg-sx-primary transition-all duration-300"
+                            style={{
+                              width: `${Math.min(100, Math.max(8, Math.round((photoSuggestion.confidence || 0) * 100)))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
                     ) : (
                       <p className="mt-1 text-xs text-sx-muted">
                         {photoSuggestion?.reason ||
@@ -538,6 +573,19 @@ export default function SellListingPage({
                     )}
                   </div>
                 </div>
+                {photoSuggestion?.detectedSignals?.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-sx-subtle">Signals:</span>
+                    {photoSuggestion.detectedSignals.map((signal) => (
+                      <span
+                        key={signal}
+                        className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-medium text-sx-muted"
+                      >
+                        {signal}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {photoSuggestion?.alternatives?.length > 1 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] text-sx-subtle">Top matches:</span>
@@ -810,6 +858,16 @@ export default function SellListingPage({
                         )}
                       </div>
                       <div className="flex items-center gap-1">
+                        {selectedFiles[index] && (
+                          <button
+                            type="button"
+                            disabled={classifyingPhoto}
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+                            onClick={() => classifyPhoto(selectedFiles[index])}
+                          >
+                            Scan
+                          </button>
+                        )}
                         {existingImages.length === 0 && index > 0 && (
                           <button
                             type="button"

@@ -305,6 +305,9 @@ describe('AI Recommendations, Similar Gear & Price Estimator', () => {
     const cls = fallbackClassifyImage({ ...summary, categories })
     assert.equal(cls.hasSuggestion, true)
     assert.equal(cls.suggestedCategorySlug, 'cricket')
+    assert.equal(cls.provider, 'heuristic-vision')
+    assert.ok(Array.isArray(cls.detectedSignals))
+    assert.ok(cls.detectedSignals.length > 0)
 
     const spoofed = classifyImageWithAi(
       await parseSearchWithAi({ query: 'cricket', categories }).then(() => ({
