@@ -196,8 +196,56 @@ export function mapProductForUi(product) {
     status: getStatusLabel(product.status || 'active'),
     viewsCount: product.viewsCount || 0,
     wishlistCount: product.wishlistCount || 0,
+    aiMetadata: product.aiMetadata || null,
     isFeatured: Boolean(product.isFeatured),
     featuredAt: product.featuredAt || null,
     createdAt: product.createdAt,
+  }
+}
+
+export function assessMarketPrice(askingPrice, estimate) {
+  const price = Number(askingPrice)
+  if (!Number.isFinite(price) || price <= 0 || !estimate?.hasEstimate) return null
+  const minPrice = Number(estimate.minPrice || 0)
+  const maxPrice = Number(estimate.maxPrice || 0)
+  const suggested = Number(estimate.suggestedPrice || Math.round((minPrice + maxPrice) / 2))
+  if (minPrice <= 0 || maxPrice <= 0 || suggested <= 0) return null
+
+  const deltaPercent = Math.round(((price - suggested) / suggested) * 100)
+  const ratio = Math.min(100, Math.max(0, Math.round(((price - minPrice) / Math.max(1, maxPrice - minPrice)) * 100)))
+
+  if (price < minPrice || deltaPercent <= -12) {
+    const belowPct = Math.abs(deltaPercent)
+    return {
+      status: 'great_deal',
+      label: 'Great Value',
+      badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+      deltaPercent,
+      markerPercent: Math.max(4, Math.min(96, ratio)),
+      summary:
+        belowPct >= 5
+          ? `${belowPct}% below market median (${formatPrice(suggested)})`
+          : `At or below market range (${formatPrice(minPrice)} – ${formatPrice(maxPrice)})`,
+    }
+  }
+
+  if (price <= maxPrice) {
+    return {
+      status: 'fair_price',
+      label: 'Fair Market Price',
+      badgeClasses: 'border-sx-primary/30 bg-sx-primary-soft text-sx-primary-hover',
+      deltaPercent,
+      markerPercent: Math.max(6, Math.min(94, ratio)),
+      summary: `Aligned with active market range (${formatPrice(minPrice)} – ${formatPrice(maxPrice)})`,
+    }
+  }
+
+  return {
+    status: 'above_market',
+    label: 'Above Market Range',
+    badgeClasses: 'border-amber-300 bg-amber-50 text-amber-800',
+    deltaPercent,
+    markerPercent: 96,
+    summary: `${deltaPercent}% above typical range (${formatPrice(minPrice)} – ${formatPrice(maxPrice)})`,
   }
 }

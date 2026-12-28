@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { buildQueryString } from '../src/api/client.js'
 import * as apiModules from '../src/api/index.js'
 import {
+  assessMarketPrice,
   formatPrice,
   getConditionLabel,
   getInitials,
@@ -49,6 +50,12 @@ describe('Frontend Formatters & API Client Helpers', () => {
         { url: '/uploads/products/a.jpg', isPrimary: false },
         { url: '/uploads/products/b.jpg', isPrimary: true },
       ],
+      aiMetadata: {
+        suggestedCategory: 'Cricket',
+        classificationConfidence: 0.88,
+        estimatedPriceMin: 18000,
+        estimatedPriceMax: 24000,
+      },
     })
 
     assert.equal(mapped.id, '65f000000000000000000001')
@@ -60,6 +67,15 @@ describe('Frontend Formatters & API Client Helpers', () => {
     assert.equal(mapped.location, 'Gulberg, Lahore')
     assert.equal(mapped.image, '/uploads/products/b.jpg')
     assert.equal(mapped.sellerRatingAvg, 4.8)
+    assert.equal(mapped.aiMetadata?.suggestedCategory, 'Cricket')
+  })
+
+  it('assesses asking prices cleanly against market estimates', () => {
+    const estimate = { hasEstimate: true, minPrice: 16000, maxPrice: 22000, suggestedPrice: 19000 }
+    assert.equal(assessMarketPrice(14000, estimate).status, 'great_deal')
+    assert.equal(assessMarketPrice(19500, estimate).status, 'fair_price')
+    assert.equal(assessMarketPrice(26000, estimate).status, 'above_market')
+    assert.equal(assessMarketPrice(19500, { hasEstimate: false }), null)
   })
 
   it('rejects dangerous javascript/data media URLs while allowing http(s) and /uploads/ paths', () => {

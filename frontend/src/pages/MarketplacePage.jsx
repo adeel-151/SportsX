@@ -341,7 +341,7 @@ export default function MarketplacePage({
     return () => {
       cancelled = true
     }
-  }, [browseOnly, user?._id, refreshKey])
+  }, [browseOnly, user?._id, wishlistIds.length, refreshKey])
 
   useEffect(() => {
     const nextQ = searchInput.trim()
@@ -641,21 +641,15 @@ export default function MarketplacePage({
         const f = parsed.filters
         setSearchInput(f.q || '')
         setDebouncedSearch(f.q || '')
-        if (f.category) setActiveCategory(f.category)
-        if (f.condition) setCondition(f.condition)
-        if (f.city) {
-          setCity(f.city)
-          setDebouncedCity(f.city)
-        }
-        if (f.minPrice !== '') {
-          setMinimumPrice(f.minPrice)
-          setDebouncedMinPrice(f.minPrice)
-        }
-        if (f.maxPrice !== '') {
-          setMaximumPrice(f.maxPrice)
-          setDebouncedMaxPrice(f.maxPrice)
-        }
-        if (f.sort) setSort(f.sort)
+        setActiveCategory(f.category || '')
+        setCondition(f.condition || '')
+        setCity(f.city || '')
+        setDebouncedCity(f.city || '')
+        setMinimumPrice(f.minPrice ?? '')
+        setDebouncedMinPrice(f.minPrice ?? '')
+        setMaximumPrice(f.maxPrice ?? '')
+        setDebouncedMaxPrice(f.maxPrice ?? '')
+        setSort(f.sort || 'relevance')
         setNlBanner({
           originalQuery: parsed.originalQuery || trimmed,
           summary: parsed.summary || [],
@@ -1156,9 +1150,16 @@ export default function MarketplacePage({
                   className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sx-primary/30 bg-sx-primary-soft px-4 py-2.5 text-xs text-sx-ink"
                   role="status"
                 >
-                  <div>
-                    <strong className="mr-2 font-bold text-sx-primary">Smart search applied:</strong>
-                    <span>{nlBanner.summary.join(' · ')}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <strong className="mr-1 font-bold text-sx-primary">Smart search applied:</strong>
+                    {nlBanner.summary.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full border border-sx-primary/25 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-sx-ink"
+                      >
+                        {item}
+                      </span>
+                    ))}
                   </div>
                   <div className="flex items-center gap-2">
                     <button

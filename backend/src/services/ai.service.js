@@ -102,6 +102,7 @@ export function fallbackRankRecommendations({
   const wishlistSet = new Set((wishlistProductIds || []).map((id) => String(id)))
   const cityNorm = String(preferredCity || '').trim().toLowerCase()
   const categoryWeights = new Map()
+  const brandWeights = new Map()
   const tokenWeights = new Map()
   const interactedIds = new Set()
   const candidateById = new Map(candidates.map((item) => [String(item.id), item]))
@@ -124,6 +125,10 @@ export function fallbackRankRecommendations({
         if (matchedCat) {
           categoryWeights.set(matchedCat, (categoryWeights.get(matchedCat) || 0) + weight * 0.5)
         }
+        const matchedBrand = String(matched.brand || '').trim().toLowerCase()
+        if (matchedBrand && matchedBrand !== 'unbranded') {
+          brandWeights.set(matchedBrand, (brandWeights.get(matchedBrand) || 0) + weight * 0.6)
+        }
         for (const [tok, count] of productTokenCounts(matched).entries()) {
           tokenWeights.set(tok, (tokenWeights.get(tok) || 0) + weight * Math.min(count, 2) * 0.35)
         }
@@ -138,13 +143,17 @@ export function fallbackRankRecommendations({
       if (cat) {
         categoryWeights.set(cat, (categoryWeights.get(cat) || 0) + 3)
       }
+      const matchedBrand = String(matched.brand || '').trim().toLowerCase()
+      if (matchedBrand && matchedBrand !== 'unbranded') {
+        brandWeights.set(matchedBrand, (brandWeights.get(matchedBrand) || 0) + 2.5)
+      }
       for (const [tok, count] of productTokenCounts(matched).entries()) {
         tokenWeights.set(tok, (tokenWeights.get(tok) || 0) + 1.5 * Math.min(count, 2))
       }
     }
   }
 
-  const personalized = categoryWeights.size > 0 || tokenWeights.size > 0
+  const personalized = categoryWeights.size > 0 || brandWeights.size > 0 || tokenWeights.size > 0
   const scored = []
 
   for (const item of candidates) {
@@ -164,10 +173,14 @@ export function fallbackRankRecommendations({
 
     if (personalized) {
       const catAffinity = categoryWeights.get(cat) || 0
+      const itemBrand = String(item.brand || '').trim().toLowerCase()
+      const brandAffinity = itemBrand ? brandWeights.get(itemBrand) || 0 : 0
       const tokSim = cosineSimilarityMaps(tokenWeights, productTokenCounts(item))
-      score = catAffinity * 1.4 + tokSim * 6.0 + popularity + cityBoost
+      score = catAffinity * 1.4 + brandAffinity * 1.1 + tokSim * 6.0 + popularity + cityBoost
 
-      if (catAffinity > 0) {
+      if (brandAffinity >= 2.0 && item.brand) {
+        reason = `Matches your interest in ${item.brand}`
+      } else if (catAffinity > 0) {
         reason = `Matches your interest in ${item.categoryName || cat || 'this sport'}`
       } else if (tokSim >= 0.12) {
         reason = 'Matches your recent searches'
@@ -444,6 +457,19 @@ const PAKISTAN_CITIES = [
   'bahawalpur',
 ]
 
+const CITY_ALIASES = {
+  lhr: 'Lahore',
+  khi: 'Karachi',
+  isb: 'Islamabad',
+  rwp: 'Rawalpindi',
+  pindi: 'Rawalpindi',
+  fsd: 'Faisalabad',
+  psh: 'Peshawar',
+  pew: 'Peshawar',
+  mux: 'Multan',
+  mlt: 'Multan',
+}
+
 const CATEGORY_KEYWORDS = {
   cricket: ['cricket', 'bat', 'bats', 'willow', 'wicket', 'stumps', 'pads', 'gloves', 'helmet', 'ca', 'gray-nicolls', 'kookaburra'],
   football: ['football', 'soccer', 'futsal', 'cleats', 'studs', 'shin', 'goalkeeper', 'predator'],
@@ -563,9 +589,18 @@ export function fallbackParseSearch({ query = '', categories = [] }) {
   if (/\b(?:cheap|cheapest|budget|affordable|lowest\s+price)\b/.test(text)) {
     sort = 'price_asc'
     summary.push('Lowest price first')
+  } else if (/\b(?:highest\s+price|most\s+expensive|premium)\b/.test(text)) {
+    sort = 'price_desc'
+    summary.push('Highest price first')
   } else if (/\b(?:popular|trending|top\s+viewed)\b/.test(text)) {
     sort = 'popular'
     summary.push('Most popular')
+  } else if (/\b(?:featured)\b/.test(text)) {
+    sort = 'featured'
+    summary.push('Featured first')
+  } else if (/\b(?:newest|latest|recent|fresh)\b/.test(text)) {
+    sort = 'newest'
+    summary.push('Newest first')
   }
 
   for (const knownCity of PAKISTAN_CITIES) {
@@ -575,6 +610,17 @@ export function fallbackParseSearch({ query = '', categories = [] }) {
       summary.push(city)
       consumed.push([m.index, m.index + m[0].length])
       break
+    }
+  }
+  if (!city) {
+    for (const [alias, canonical] of Object.entries(CITY_ALIASES)) {
+      const m = text.match(new RegExp(`\\b(?:in|near|from|at)?\\s*(${escapeRegexLiteral(alias)})\\b`))
+      if (m) {
+        city = canonical
+        summary.push(canonical)
+        consumed.push([m.index, m.index + m[0].length])
+        break
+      }
     }
   }
 

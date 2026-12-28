@@ -148,6 +148,33 @@ class SportXAIServiceTests(unittest.TestCase):
         self.assertFalse(sparse["hasEstimate"])
         self.assertEqual(sparse["confidence"], "none")
 
+    def test_personalized_recommendations_capture_brand_affinity(self):
+        candidates = list(self.candidates) + [
+            CandidateProduct(
+                id="p5",
+                title="CA Gold Tape Ball Cricket Bat",
+                brand="CA",
+                categorySlug="cricket",
+                categoryName="Cricket",
+                condition="new",
+                price=19000,
+                city="Karachi",
+                viewsCount=10,
+                wishlistCount=1,
+            ),
+        ]
+        result = recommend(
+            RecommendationRequest(
+                candidates=candidates,
+                wishlistProductIds=["p2"],
+                limit=3,
+            )
+        )
+        self.assertEqual(result["mode"], "personalized")
+        ca_match = next((item for item in result["items"] if item["id"] == "p5"), None)
+        self.assertIsNotNone(ca_match)
+        self.assertEqual(ca_match["reason"], "Matches your interest in CA")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,13 @@ import ProductCard from '../components/ProductCard'
 import { ProductGridSkeleton, SkeletonBlock } from '../components/Skeletons'
 import SportIcon from '../components/SportIcon'
 import { FALLBACK_PRODUCTS, findFallbackProductById } from '../utils/demoFallback.js'
-import { formatDate, formatPrice, getInitials, mapProductForUi } from '../utils/formatters.js'
+import {
+  assessMarketPrice,
+  formatDate,
+  formatPrice,
+  getInitials,
+  mapProductForUi,
+} from '../utils/formatters.js'
 import { recordRecentProduct } from '../utils/recentProducts.js'
 
 const CONDITION_GUIDES = {
@@ -32,6 +38,7 @@ export default function ProductDetailPage({
   const [fetchedDetail, setFetchedDetail] = useState(null)
   const [reviews, setReviews] = useState([])
   const [similarProducts, setSimilarProducts] = useState([])
+  const [priceEstimate, setPriceEstimate] = useState(null)
   const [loading, setLoading] = useState(true)
   const [detailError, setDetailError] = useState('')
   const [reviewsError, setReviewsError] = useState('')
@@ -143,6 +150,57 @@ export default function ProductDetailPage({
       : initialProduct && String(initialProduct.id) === String(productId)
         ? initialProduct
         : null
+
+  useEffect(() => {
+    if (!current?.id || !current?.categorySlug || String(current.id).startsWith('demo-')) {
+      return undefined
+    }
+    let cancelled = false
+    const targetId = current.id
+    productsApi
+      .estimatePrice({
+        categorySlug: current.categorySlug,
+        condition: current.conditionRaw || 'good',
+        brand: current.brand && current.brand !== 'Unbranded' ? current.brand : '',
+        title: current.name || '',
+      })
+      .then((res) => {
+        if (cancelled) return
+        const est = res?.data?.estimate
+        setPriceEstimate({
+          productId: targetId,
+          estimate: est?.hasEstimate ? est : null,
+        })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPriceEstimate({ productId: targetId, estimate: null })
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [current?.id, current?.categorySlug, current?.conditionRaw, current?.brand, current?.name])
+
+  const livePriceEstimate =
+    current?.id && priceEstimate?.productId === current.id ? priceEstimate.estimate : null
+
+  const storedMetaEstimate =
+    current?.aiMetadata?.estimatedPriceMin > 0 && current?.aiMetadata?.estimatedPriceMax > 0
+      ? {
+          hasEstimate: true,
+          minPrice: current.aiMetadata.estimatedPriceMin,
+          maxPrice: current.aiMetadata.estimatedPriceMax,
+          suggestedPrice: Math.round(
+            (current.aiMetadata.estimatedPriceMin + current.aiMetadata.estimatedPriceMax) / 2,
+          ),
+          confidence: 'saved',
+          basis: 'Market range recorded from comparable listings when published.',
+        }
+      : null
+
+  const activePriceEstimate = livePriceEstimate?.hasEstimate ? livePriceEstimate : storedMetaEstimate
+  const priceAssessment = current ? assessMarketPrice(current.price, activePriceEstimate) : null
 
   const galleryImages = current?.images?.filter((img) => img.url) || []
   const primaryImageIndex = current
@@ -486,6 +544,16 @@ export default function ProductDetailPage({
             <span className="rounded-md border border-sx-border bg-white px-2.5 py-1 text-sx-muted">
               {current.status}
             </span>
+            {current.aiMetadata?.suggestedCategory &&
+              current.aiMetadata.suggestedCategory.toLowerCase() ===
+                String(current.category || '').toLowerCase() && (
+                <span className="rounded-md border border-sx-primary/25 bg-white px-2.5 py-1 text-sx-primary">
+                  AI Category Match
+                  {current.aiMetadata.classificationConfidence > 0
+                    ? ` · ${Math.round(current.aiMetadata.classificationConfidence * 100)}%`
+                    : ''}
+                </span>
+              )}
           </div>
 
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-sx-ink md:text-4xl">
@@ -502,6 +570,41 @@ export default function ProductDetailPage({
               </span>
             )}
           </div>
+
+          {priceAssessment && activePriceEstimate && (
+            <div
+              className="mt-4 rounded-xl border border-sx-border bg-sx-canvas p-3.5"
+              aria-label="Market price check"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+                  SportX Market Price Check
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${priceAssessment.badgeClasses}`}
+                >
+                  {priceAssessment.label}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs font-semibold text-sx-ink">{priceAssessment.summary}</p>
+              <div className="mt-2.5">
+                <div className="relative h-1.5 w-full rounded-full bg-sx-border" aria-hidden="true">
+                  <div
+                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-sx-primary shadow-sm"
+                    style={{ left: `${priceAssessment.markerPercent}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] font-medium text-sx-subtle">
+                  <span>{formatPrice(activePriceEstimate.minPrice)}</span>
+                  <span>Median {formatPrice(activePriceEstimate.suggestedPrice)}</span>
+                  <span>{formatPrice(activePriceEstimate.maxPrice)}</span>
+                </div>
+              </div>
+              {activePriceEstimate.basis && (
+                <p className="mt-1.5 text-[11px] text-sx-muted">{activePriceEstimate.basis}</p>
+              )}
+            </div>
+          )}
 
           {feedback.text && (
             <p
@@ -863,7 +966,7 @@ export default function ProductDetailPage({
         <section className="mt-10" aria-label="Similar equipment">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="sx-eyebrow">Compare Options</p>
+              <p className="sx-eyebrow">AI Similarity · Compare Options</p>
               <h2 className="font-display text-2xl font-bold tracking-tight text-sx-ink">
                 Similar gear to compare
               </h2>

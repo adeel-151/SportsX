@@ -282,6 +282,15 @@ describe('AI Recommendations, Similar Gear & Price Estimator', () => {
     assert.equal(nl.filters.maxPrice, '15000')
     assert.equal(nl.filters.city, 'Lahore')
 
+    const nlAlias = fallbackParseSearch({
+      query: 'most expensive badminton racket in isb',
+      categories,
+    })
+    assert.equal(nlAlias.isNaturalLanguage, true)
+    assert.equal(nlAlias.filters.category, 'badminton')
+    assert.equal(nlAlias.filters.city, 'Islamabad')
+    assert.equal(nlAlias.filters.sort, 'price_desc')
+
     const pngBuffer = await sharp({
       create: {
         width: 120,

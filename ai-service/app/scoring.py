@@ -97,6 +97,7 @@ def rank_recommendations(
     city_norm = (preferred_city or "").strip().lower()
 
     category_weights: Counter[str] = Counter()
+    brand_weights: Counter[str] = Counter()
     token_weights: Counter[str] = Counter()
     interacted_product_ids: set[str] = set()
 
@@ -118,6 +119,9 @@ def rank_recommendations(
                 matched_cat = str(matched.get("categorySlug") or "").strip().lower()
                 if matched_cat:
                     category_weights[matched_cat] += weight * 0.5
+                matched_brand = str(matched.get("brand") or "").strip().lower()
+                if matched_brand and matched_brand != "unbranded":
+                    brand_weights[matched_brand] += weight * 0.6
                 for tok, count in _product_tokens(matched).items():
                     token_weights[tok] += weight * min(count, 2) * 0.35
 
@@ -127,10 +131,13 @@ def rank_recommendations(
             cat = str(matched.get("categorySlug") or "").strip().lower()
             if cat:
                 category_weights[cat] += 3.0
+            matched_brand = str(matched.get("brand") or "").strip().lower()
+            if matched_brand and matched_brand != "unbranded":
+                brand_weights[matched_brand] += 2.5
             for tok, count in _product_tokens(matched).items():
                 token_weights[tok] += 1.5 * min(count, 2)
 
-    personalized = bool(category_weights or token_weights)
+    personalized = bool(category_weights or brand_weights or token_weights)
     scored: list[tuple[float, dict[str, Any], str]] = []
 
     for item in candidates:
@@ -151,10 +158,14 @@ def rank_recommendations(
 
         if personalized:
             cat_affinity = category_weights.get(cat, 0.0)
+            item_brand = str(item.get("brand") or "").strip().lower()
+            brand_affinity = brand_weights.get(item_brand, 0.0) if item_brand else 0.0
             tok_sim = cosine_counter_similarity(token_weights, _product_tokens(item))
-            score = cat_affinity * 1.4 + tok_sim * 6.0 + popularity + city_boost
+            score = cat_affinity * 1.4 + brand_affinity * 1.1 + tok_sim * 6.0 + popularity + city_boost
 
-            if cat_affinity > 0:
+            if brand_affinity >= 2.0 and item.get("brand"):
+                reason = f"Matches your interest in {item.get('brand')}"
+            elif cat_affinity > 0:
                 cat_label = str(item.get("categoryName") or cat or "this sport")
                 reason = f"Matches your interest in {cat_label}"
             elif tok_sim >= 0.12:

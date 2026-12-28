@@ -50,6 +50,28 @@ class SportXNLAndVisionTests(unittest.TestCase):
         self.assertEqual(parsed["filters"]["maxPrice"], "9000")
         self.assertEqual(parsed["filters"]["sort"], "price_asc")
 
+    def test_parses_city_aliases_and_extended_sort_intents(self):
+        premium = parse_search(
+            ParseSearchRequest(
+                query="most expensive yonex badminton racket in isb",
+                categories=self.categories,
+            )
+        )
+        self.assertTrue(premium["isNaturalLanguage"])
+        self.assertEqual(premium["filters"]["category"], "badminton")
+        self.assertEqual(premium["filters"]["city"], "Islamabad")
+        self.assertEqual(premium["filters"]["sort"], "price_desc")
+
+        latest = parse_search(
+            ParseSearchRequest(
+                query="newest football cleats lhr",
+                categories=self.categories,
+            )
+        )
+        self.assertEqual(latest["filters"]["category"], "football")
+        self.assertEqual(latest["filters"]["city"], "Lahore")
+        self.assertEqual(latest["filters"]["sort"], "newest")
+
     def test_classifies_equipment_photo_with_confident_and_low_confidence_handling(self):
         cricket = classify_image(
             ClassifyImageRequest(

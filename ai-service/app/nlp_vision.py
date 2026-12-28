@@ -25,6 +25,19 @@ PAKISTAN_CITIES = [
     "bahawalpur",
 ]
 
+CITY_ALIASES: dict[str, str] = {
+    "lhr": "Lahore",
+    "khi": "Karachi",
+    "isb": "Islamabad",
+    "rwp": "Rawalpindi",
+    "pindi": "Rawalpindi",
+    "fsd": "Faisalabad",
+    "psh": "Peshawar",
+    "pew": "Peshawar",
+    "mux": "Multan",
+    "mlt": "Multan",
+}
+
 CATEGORY_KEYWORDS: dict[str, list[str]] = {
     "cricket": [
         "cricket",
@@ -293,15 +306,24 @@ def parse_natural_language_search(
             consumed_spans.append(m.span())
             break
 
-    # 3. Budget / Popular intent sorting
+    # 3. Intent sorting
     if re.search(r"\b(?:cheap|cheapest|budget|affordable|lowest\s+price)\b", text):
         sort = "price_asc"
         summary.append("Lowest price first")
+    elif re.search(r"\b(?:highest\s+price|most\s+expensive|premium)\b", text):
+        sort = "price_desc"
+        summary.append("Highest price first")
     elif re.search(r"\b(?:popular|trending|top\s+viewed)\b", text):
         sort = "popular"
         summary.append("Most popular")
+    elif re.search(r"\b(?:featured)\b", text):
+        sort = "featured"
+        summary.append("Featured first")
+    elif re.search(r"\b(?:newest|latest|recent|fresh)\b", text):
+        sort = "newest"
+        summary.append("Newest first")
 
-    # 4. City detection
+    # 4. City detection (full names + Pakistani city abbreviations)
     for known_city in PAKISTAN_CITIES:
         m = re.search(rf"\b(?:in|near|from|at)?\s*\b({re.escape(known_city)})\b", text)
         if m:
@@ -309,6 +331,14 @@ def parse_natural_language_search(
             summary.append(city)
             consumed_spans.append(m.span())
             break
+    if not city:
+        for alias, canonical in CITY_ALIASES.items():
+            m = re.search(rf"\b(?:in|near|from|at)?\s*\b({re.escape(alias)})\b", text)
+            if m:
+                city = canonical
+                summary.append(canonical)
+                consumed_spans.append(m.span())
+                break
 
     # 5. Sport category detection against active categories + synonyms
     active_slugs = {
