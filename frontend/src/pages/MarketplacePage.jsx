@@ -132,14 +132,14 @@ function LandingCarouselSection({
   const scrollTrack = (direction) => {
     const node = trackRef.current
     if (!node) return
-    const step = Math.max(280, Math.round(node.clientWidth * 0.72))
+    const step = Math.max(280, Math.round(node.clientWidth))
     node.scrollBy({ left: direction * step, behavior: 'smooth' })
   }
 
   return (
     <section
       id={id}
-      className={`py-16 md:py-20 2xl:py-24 ${surfaceClass}`}
+      className={`py-12 md:py-14 2xl:py-16 ${surfaceClass}`}
       aria-label={title}
     >
       <div className="sx-container">
@@ -1601,7 +1601,7 @@ export default function MarketplacePage({
           </section>
 
           {/* PHASE 6 — FOR SPORTX SELLERS CONVERSION CARD (BEFORE TRUST & SAFETY) */}
-          <section className="bg-white py-16 md:py-20 2xl:py-24" id="sell-equipment">
+          <section className="bg-white pt-14 pb-8 md:pt-16 md:pb-10 2xl:pt-20 2xl:pb-12" id="sell-equipment">
             <div className="sx-container">
               <div className="grid overflow-hidden rounded-lg bg-white lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
                 <div className="flex flex-col justify-center py-4 lg:py-8">
@@ -1686,7 +1686,7 @@ export default function MarketplacePage({
                     <article key={item.number} className="sx-trust-card">
                       <div className="sx-trust-card-top">
                         <span className="sx-trust-icon" aria-hidden="true">
-                          <Icon name={item.icon} size={18} />
+                          <Icon name={item.icon} size={16} />
                         </span>
                         <span className="sx-trust-num">{item.number}</span>
                       </div>

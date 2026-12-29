@@ -156,53 +156,6 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen bg-sx-canvas">
-      <div
-        id="sx-top-bar"
-        className="overflow-hidden border-b border-white/10 bg-sx-ink text-white/85"
-      >
-        <div className="overflow-hidden py-2 sm:hidden">
-          <div className="sx-top-bar-marquee items-center text-[11px] font-medium tracking-wide">
-            <div className="flex shrink-0 items-center gap-3 pr-8">
-              <span className="inline-flex items-center gap-2 font-semibold text-white">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
-                <span>SportX Equipment Marketplace</span>
-              </span>
-              <span className="text-white/30" aria-hidden="true">•</span>
-              <span>Pakistan Player-to-Player Network</span>
-              <span className="text-white/30" aria-hidden="true">|</span>
-              <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 pr-8" aria-hidden="true">
-              <span className="inline-flex items-center gap-2 font-semibold text-white">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" />
-                <span>SportX Equipment Marketplace</span>
-              </span>
-              <span className="text-white/30">•</span>
-              <span>Pakistan Player-to-Player Network</span>
-              <span className="text-white/30">|</span>
-              <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          id="sx-top-bar-desktop"
-          className="mx-auto hidden max-w-7xl items-center justify-between gap-x-4 px-4 py-2 text-[11px] font-medium tracking-wide sm:flex sm:px-6 lg:px-8 2xl:max-w-[1440px] 2xl:px-10 min-[2400px]:max-w-[1640px] min-[2400px]:px-12"
-        >
-          <div className="flex items-center gap-2 font-semibold text-white">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sx-accent" aria-hidden="true" />
-            <span>SportX Equipment Marketplace</span>
-          </div>
-          <div className="flex items-center gap-x-2.5 text-white/75">
-            <span>Pakistan Player-to-Player Network</span>
-            <span className="text-white/30" aria-hidden="true">
-              |
-            </span>
-            <span className="font-semibold text-sx-accent">Meetup &amp; Cash on Delivery</span>
-          </div>
-        </div>
-      </div>
-
       <header
         className={`sticky top-0 z-40 border-b border-sx-border bg-white/95 backdrop-blur-md transition-shadow ${
           isScrolled ? 'shadow-md' : ''

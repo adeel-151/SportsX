@@ -735,10 +735,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/#/')
 
-    await expect(page.locator('#sx-top-bar')).toBeVisible()
-    await expect(page.locator('#sx-top-bar-desktop').getByText('SportX Equipment Marketplace')).toBeVisible()
-    await expect(page.locator('#sx-top-bar-desktop').getByText('Pakistan Player-to-Player Network')).toBeVisible()
-    await expect(page.locator('#sx-top-bar-desktop').getByText('Meetup & Cash on Delivery')).toBeVisible()
+    await expect(page.locator('#sx-top-bar')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
     await expect(page.locator('.sx-hero-bg-photo')).toBeVisible()
     await expect(page.locator('.sx-hero input[type="search"]')).toHaveCount(0)
@@ -956,8 +953,6 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       await page.goto('/#/')
       await expect(page.getByRole('heading', { name: /Find Your Gear/i })).toBeVisible()
       const landingLayout = await page.evaluate(() => {
-        const topBarBox = document.querySelector('#sx-top-bar-desktop')?.getBoundingClientRect()
-        const marqueeEl = document.querySelector('.sx-top-bar-marquee')
         const headerEl = document.querySelector('header')
         const headerBox = document.querySelector('header > div')?.getBoundingClientRect()
         const heroBox = document.querySelector('.sx-hero .sx-container')?.getBoundingClientRect()
@@ -965,10 +960,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         const maxNavHeight = navLinks.reduce((m, el) => Math.max(m, el.getBoundingClientRect().height), 0)
         return {
           overflow: document.documentElement.scrollWidth > window.innerWidth,
+          topBarCount: document.querySelectorAll('#sx-top-bar').length,
           headerPosition: headerEl ? getComputedStyle(headerEl).position : '',
-          topBarLeft: Math.round(topBarBox?.left || 0),
-          topBarWidth: Math.round(topBarBox?.width || 0),
-          marqueeAnimation: marqueeEl ? getComputedStyle(marqueeEl).animationName : '',
           headerLeft: Math.round(headerBox?.left || 0),
           headerWidth: Math.round(headerBox?.width || 0),
           heroLeft: Math.round(heroBox?.left || 0),
@@ -977,15 +970,8 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
         }
       })
       expect(landingLayout.overflow, `Horizontal overflow on landing page at ${vp.width}px`).toBe(false)
+      expect(landingLayout.topBarCount, `No top announcement bar at ${vp.width}px`).toBe(0)
       expect(landingLayout.headerPosition, `Sticky header at ${vp.width}px`).toBe('sticky')
-      if (vp.width >= 640) {
-        expect(
-          Math.abs(landingLayout.topBarLeft - landingLayout.headerLeft),
-          `Top bar/header left alignment at ${vp.width}px`,
-        ).toBeLessThanOrEqual(2)
-      } else {
-        expect(landingLayout.marqueeAnimation, `Mobile top bar continuous marquee at ${vp.width}px`).toContain('sx-marquee')
-      }
       expect(
         Math.abs(landingLayout.headerLeft - landingLayout.heroLeft),
         `Header/hero left edge alignment at ${vp.width}px`,

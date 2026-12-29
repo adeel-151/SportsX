@@ -91,7 +91,7 @@
   .sx-hero-stat strong { @apply text-base font-bold leading-tight text-white; }
   .sx-hero-stat span { @apply text-xs text-white/70; }
 
-  .sx-categories-section, .sx-catalog-section, .sx-seller-section, .sx-trust-section { @apply py-16 md:py-20 2xl:py-24; }
+  .sx-categories-section, .sx-catalog-section, .sx-seller-section { @apply py-14 md:py-16 2xl:py-20; }
   .sx-categories-section { @apply bg-white; }
   .sx-category-grid { @apply grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5 2xl:gap-5; }
   .sx-category-card { @apply relative flex min-h-40 flex-col justify-between rounded-lg border border-sx-border bg-sx-canvas p-5 text-left text-sx-ink transition-all hover:-translate-y-0.5 hover:border-sx-primary hover:bg-white hover:shadow-md 2xl:min-h-44 min-[2400px]:min-h-48; }
@@ -121,8 +121,15 @@
   .sx-pagination button { @apply inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:cursor-not-allowed disabled:opacity-45; }
   .sx-pagination button.is-current { @apply border-sx-primary bg-sx-primary text-white hover:text-white; }
   .sx-error-wrap { @apply py-5; }
-  .sx-horizontal-track { @apply flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
-  .sx-horizontal-card { @apply w-[264px] shrink-0 snap-start sm:w-[292px] lg:w-[304px] 2xl:w-[320px]; }
+  .sx-horizontal-track {
+    @apply flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-1;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .sx-horizontal-track::-webkit-scrollbar {
+    display: none;
+  }
+  .sx-horizontal-card { @apply w-[82%] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]; }
   .sx-category-strip { @apply flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth pb-1; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
   .sx-carousel-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink shadow-sm transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-white; }
 
@@ -141,28 +148,17 @@
   .sx-workflow-step p { @apply mt-2 text-sm leading-6 text-white/65; }
   .sx-step-link { @apply mt-4 inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-sx-accent no-underline transition-colors hover:border-sx-accent hover:bg-sx-accent hover:text-sx-ink; }
 
-  .sx-trust-section { @apply bg-white; }
+  .sx-trust-section { @apply bg-white pt-6 pb-12 md:pt-8 md:pb-14 2xl:pt-10 2xl:pb-16; }
   .sx-trust-panel { @apply bg-white p-0; }
-  .sx-trust-header { @apply max-w-3xl; }
-  .sx-trust-grid { @apply mt-8 grid gap-4 md:grid-cols-3; }
-  .sx-trust-card { @apply rounded-lg border border-sx-border bg-white p-5 shadow-sm; }
+  .sx-trust-header { @apply max-w-2xl; }
+  .sx-trust-grid { @apply mt-5 grid gap-3.5 md:grid-cols-3; }
+  .sx-trust-card { @apply rounded-lg border border-sx-border bg-white p-4 shadow-sm; }
   .sx-trust-card-top { @apply flex items-center justify-between; }
-  .sx-trust-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary; }
-  .sx-trust-num { @apply text-xs font-bold text-sx-subtle; }
-  .sx-trust-card h3 { @apply mt-5 font-bold; }
-  .sx-trust-card p { @apply mt-2 text-sm leading-6 text-sx-muted; }
-  .sx-trust-footer { @apply mt-8; }
-
-  @keyframes sx-marquee {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-
-  .sx-top-bar-marquee {
-    display: flex;
-    width: max-content;
-    animation: sx-marquee 16s linear infinite;
-  }
+  .sx-trust-icon { @apply inline-flex h-8 w-8 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary; }
+  .sx-trust-num { @apply text-[11px] font-bold text-sx-subtle; }
+  .sx-trust-card h3 { @apply mt-3 text-sm font-bold text-sx-ink; }
+  .sx-trust-card p { @apply mt-1.5 text-xs leading-5 text-sx-muted; }
+  .sx-trust-footer { @apply mt-5; }
 
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
