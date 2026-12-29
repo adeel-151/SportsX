@@ -170,7 +170,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         type="monotone"
                         dataKey="users"
                         name="Users"
-                        stroke="#16877F"
+                        stroke="#84CC16"
                         strokeWidth={2.5}
                         dot={false}
                       />
@@ -186,7 +186,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         type="monotone"
                         dataKey="orders"
                         name="Orders"
-                        stroke="#101C2B"
+                        stroke="#0B1120"
                         strokeWidth={2.5}
                         dot={false}
                       />
@@ -229,7 +229,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         type="category"
                         width={88}
                         tickFormatter={(status) => ORDER_STATUS_LABELS[status] || status}
-                        tick={{ fill: '#101C2B', fontSize: 11 }}
+                        tick={{ fill: '#0B1120', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -237,7 +237,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         formatter={(value) => [formatMetric(value), 'Orders']}
                         labelFormatter={(status) => ORDER_STATUS_LABELS[status] || status}
                       />
-                      <Bar dataKey="count" name="Orders" fill="#16877F" radius={[0, 3, 3, 0]} />
+                      <Bar dataKey="count" name="Orders" fill="#A3E635" radius={[0, 3, 3, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -276,7 +276,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                         dataKey="category"
                         type="category"
                         width={100}
-                        tick={{ fill: '#101C2B', fontSize: 11 }}
+                        tick={{ fill: '#0B1120', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                       />
@@ -284,7 +284,7 @@ export default function AdminAnalytics({ active, refreshKey }) {
                       <Bar
                         dataKey="count"
                         name="Active listings"
-                        fill="#101C2B"
+                        fill="#0B1120"
                         radius={[0, 3, 3, 0]}
                       />
                     </BarChart>

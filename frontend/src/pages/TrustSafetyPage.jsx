@@ -27,7 +27,7 @@ export default function TrustSafetyPage() {
       />
 
       <div className="rounded-lg mb-6 grid grid-cols-[24px_minmax(0,1fr)] gap-3.5 border border-sx-primary/25 bg-sx-primary-soft p-5 text-sx-ink">
-        <Icon name="shield" size={22} className="mt-0.5 text-sx-primary" />
+        <Icon name="shield" size={22} className="mt-0.5 text-sx-primary-text" />
         <div>
           <strong className="block font-display text-sm font-extrabold text-sx-ink">
             Know what SportX currently does—and does not—provide
@@ -53,7 +53,7 @@ export default function TrustSafetyPage() {
         <div className="divide-y divide-sx-border px-5 md:px-6">
           {safetyPractices.map((practice, index) => (
             <article key={practice.title} className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 py-5">
-              <span className="font-display text-lg font-extrabold text-sx-primary">
+              <span className="font-display text-lg font-extrabold text-sx-primary-text">
                 0{index + 1}
               </span>
               <div>
@@ -121,7 +121,7 @@ export default function TrustSafetyPage() {
           </p>
           <div className="pt-2">
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Browse listings

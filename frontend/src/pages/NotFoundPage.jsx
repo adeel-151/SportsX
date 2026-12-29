@@ -140,7 +140,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/shop"
                 onClick={(e) => navigateToHash(e, '#/shop')}
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               >
                 <span>Browse Equipment</span>
                 <Icon name="arrowRight" size={16} />
@@ -158,7 +158,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
 
           <div className="flex flex-col justify-between bg-sx-canvas px-6 py-8 sm:px-8 sm:py-10 lg:col-span-5">
             <div>
-              <p className="m-0 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+              <p className="m-0 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                 Quick Destinations
               </p>
               <h2 className="mt-2 font-display text-xl font-extrabold tracking-[-0.03em] text-sx-ink">
@@ -174,11 +174,11 @@ export default function NotFoundPage({ requestedPath = '' }) {
                     className="group flex items-start justify-between gap-3 rounded-2xl border border-sx-border bg-white p-4 transition-colors hover:border-sx-primary"
                   >
                     <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sx-border bg-sx-soft text-sx-primary transition-colors group-hover:border-sx-primary group-hover:bg-sx-primary group-hover:text-white">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sx-border bg-sx-soft text-sx-primary-text transition-colors group-hover:border-sx-primary group-hover:bg-sx-primary group-hover:text-sx-ink">
                         <Icon name={item.icon} size={17} />
                       </span>
                       <div>
-                        <p className="m-0 font-display text-sm font-bold text-sx-ink group-hover:text-sx-primary">
+                        <p className="m-0 font-display text-sm font-bold text-sx-ink group-hover:text-sx-primary-text-text">
                           {item.label}
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-sx-muted">
@@ -189,7 +189,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
                     <Icon
                       name="arrowUpRight"
                       size={16}
-                      className="mt-1 shrink-0 text-sx-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sx-primary"
+                      className="mt-1 shrink-0 text-sx-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sx-primary-text-text"
                     />
                   </a>
                 ))}
@@ -201,7 +201,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/signin"
                 onClick={(e) => navigateToHash(e, '#/signin')}
-                className="font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
+                className="font-bold text-sx-primary-text transition-colors hover:text-sx-ink"
               >
                 Sign in
               </a>{' '}
@@ -209,7 +209,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
               <a
                 href="#/orders"
                 onClick={(e) => navigateToHash(e, '#/orders')}
-                className="font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
+                className="font-bold text-sx-primary-text transition-colors hover:text-sx-ink"
               >
                 your orders
               </a>

@@ -91,7 +91,7 @@ export default function SellerStorefrontPage({
           </button>
         </div>
         <a
-          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
           href="#/"
         >
           Back to marketplace
@@ -122,7 +122,7 @@ export default function SellerStorefrontPage({
           description="This profile may no longer be available."
           action={
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Browse marketplace
@@ -156,7 +156,7 @@ export default function SellerStorefrontPage({
 
       <section className="rounded-lg mb-8 flex flex-col items-start gap-4 border border-sx-border bg-white p-5 sm:flex-row sm:items-center sm:gap-5 md:p-6 shadow-sm">
         <div
-          className="rounded-lg grid h-16 w-16 shrink-0 place-items-center overflow-hidden border border-sx-primary/20 bg-sx-primary-soft font-display text-xl font-extrabold text-sx-primary sm:h-[72px] sm:w-[72px]"
+          className="rounded-lg grid h-16 w-16 shrink-0 place-items-center overflow-hidden border border-sx-primary/20 bg-sx-primary-soft font-display text-xl font-extrabold text-sx-primary-text sm:h-[72px] sm:w-[72px]"
           aria-hidden="true"
         >
           {avatar ? (
@@ -166,7 +166,7 @@ export default function SellerStorefrontPage({
           )}
         </div>
         <div className="min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
             SportX member
           </span>
           <h2 className="my-1 font-display text-2xl font-extrabold text-sx-ink">
@@ -175,7 +175,7 @@ export default function SellerStorefrontPage({
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-sx-muted">
             {seller.location?.city && (
               <span className="inline-flex items-center gap-1.5">
-                <Icon name="pin" size={14} className="text-sx-primary" />
+                <Icon name="pin" size={14} className="text-sx-primary-text" />
                 {seller.location.area ? `${seller.location.area}, ` : ''}
                 {seller.location.city}
               </span>
@@ -202,7 +202,7 @@ export default function SellerStorefrontPage({
           <section className="mb-8">
             <div className="rounded-lg mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-sx-border pb-4">
               <div>
-                <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-sx-primary">
+                <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-sx-primary-text">
                   Available now
                 </p>
                 <h2 className="m-0 font-display text-2xl font-extrabold tracking-tight text-sx-ink">

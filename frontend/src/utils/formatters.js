@@ -111,7 +111,7 @@ export function getStatusBadgeClasses(status) {
     case 'confirmed':
     case 'resolved':
     case 'success':
-      return 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover'
+      return 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text'
     case 'pending':
     case 'open':
     case 'flagged':
@@ -233,7 +233,7 @@ export function assessMarketPrice(askingPrice, estimate) {
     return {
       status: 'fair_price',
       label: 'Fair Market Price',
-      badgeClasses: 'border-sx-primary/30 bg-sx-primary-soft text-sx-primary-hover',
+      badgeClasses: 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text',
       deltaPercent,
       markerPercent: Math.max(6, Math.min(94, ratio)),
       summary: `Aligned with active market range (${formatPrice(minPrice)} – ${formatPrice(maxPrice)})`,

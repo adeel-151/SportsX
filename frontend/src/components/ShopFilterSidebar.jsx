@@ -81,7 +81,7 @@ export default function ShopFilterSidebar({
     <div className="rounded-lg bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border pb-3.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary-text">
             <Icon name="sliders" size={16} />
           </span>
           <div>
@@ -93,7 +93,7 @@ export default function ShopFilterSidebar({
             </p>
           </div>
           {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1.5 text-[10px] font-bold text-white">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1.5 text-[10px] font-bold text-sx-ink">
               {activeFilterCount}
             </span>
           )}
@@ -103,7 +103,7 @@ export default function ShopFilterSidebar({
           {hasFilters && (
             <button
               type="button"
-              className="rounded-xl border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-bold text-sx-primary transition-colors hover:border-sx-primary hover:bg-white"
+              className="rounded-xl border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-bold text-sx-primary-text transition-colors hover:border-sx-primary hover:bg-white"
               onClick={onResetAll}
             >
               Reset filters
@@ -127,7 +127,7 @@ export default function ShopFilterSidebar({
         {/* Column 1: Sort & Condition */}
         <div className="space-y-4">
           <section aria-label="Sort listings">
-            <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+            <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               Sort By
               <select
                 aria-label="Sort equipment listings"
@@ -145,7 +145,7 @@ export default function ShopFilterSidebar({
           </section>
 
           <section aria-label="Condition">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               Condition Grade
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -155,7 +155,7 @@ export default function ShopFilterSidebar({
                 onClick={() => onConditionChange('')}
                 className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                   !condition
-                    ? 'border-sx-primary bg-sx-primary text-white'
+                    ? 'border-sx-primary bg-sx-primary text-sx-ink'
                     : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-ink'
                 }`}
               >
@@ -171,7 +171,7 @@ export default function ShopFilterSidebar({
                     onClick={() => onConditionChange(isSelected ? '' : opt.value)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                       isSelected
-                        ? 'border-sx-primary bg-sx-primary text-white'
+                        ? 'border-sx-primary bg-sx-primary text-sx-ink'
                         : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-ink'
                     }`}
                   >
@@ -186,7 +186,7 @@ export default function ShopFilterSidebar({
         {/* Column 2: Price Range & Presets */}
         <section aria-label="Price range">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               Price Range (PKR)
             </p>
             <span className="text-[11px] font-semibold text-sx-muted">
@@ -244,8 +244,8 @@ export default function ShopFilterSidebar({
                   onClick={() => onApplyPreset(preset)}
                   className={`h-8 rounded-xl border px-2 text-[11px] font-bold transition-colors ${
                     isActive
-                      ? 'border-sx-primary bg-sx-primary text-white'
-                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary'
+                      ? 'border-sx-primary bg-sx-primary text-sx-ink'
+                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text-text'
                   }`}
                 >
                   {preset.label}
@@ -258,7 +258,7 @@ export default function ShopFilterSidebar({
         {/* Column 3: City Filter */}
         <section aria-label="City filter">
           <label className="sx-filter-field">
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               City
             </span>
             <input
@@ -280,8 +280,8 @@ export default function ShopFilterSidebar({
                   onClick={() => onCityChange(isSelected ? '' : cityName)}
                   className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
                     isSelected
-                      ? 'border-sx-primary bg-sx-primary text-white'
-                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary'
+                      ? 'border-sx-primary bg-sx-primary text-sx-ink'
+                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text-text'
                   }`}
                 >
                   {cityName}
@@ -303,7 +303,7 @@ export default function ShopFilterSidebar({
             className="flex w-full items-center justify-between gap-2 text-left"
           >
             <div>
-              <p className="m-0 text-[10px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+              <p className="m-0 text-[10px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
                 SportX AI Tool
               </p>
               <h4 className="m-0 mt-0.5 font-display text-sm font-extrabold text-sx-ink">
@@ -368,7 +368,7 @@ export default function ShopFilterSidebar({
                 type="button"
                 disabled={estimating}
                 onClick={runPriceEstimate}
-                className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-sx-ink bg-sx-ink px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50"
+                className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-sx-ink bg-sx-ink px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50"
               >
                 {estimating ? 'Checking market...' : 'Estimate market price'}
               </button>
@@ -403,7 +403,7 @@ export default function ShopFilterSidebar({
                             max: estimateResult.maxPrice,
                           })
                         }
-                        className="mt-2 inline-flex h-8 w-full items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-2.5 text-[11px] font-bold text-white transition-colors hover:bg-sx-primary-hover"
+                        className="mt-2 inline-flex h-8 w-full items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-2.5 text-[11px] font-bold text-sx-ink transition-colors hover:bg-sx-primary-hover"
                       >
                         Filter listings to PKR {Number(estimateResult.minPrice).toLocaleString()}–
                         {Number(estimateResult.maxPrice).toLocaleString()}

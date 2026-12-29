@@ -69,7 +69,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -142,7 +142,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           </button>
         </div>
         <a
-          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
           href="#/orders"
         >
           Back to orders
@@ -160,7 +160,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           description="This order may no longer be available."
           action={
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
               href="#/orders"
             >
               Back to orders
@@ -213,7 +213,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
       )}
       {notice && (
         <p
-          className="rounded-lg mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-hover"
+          className="rounded-lg mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-text-text"
           role="status"
         >
           {notice}
@@ -243,12 +243,12 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
               alt=""
             />
           ) : (
-            <span className="rounded-md grid h-[76px] w-[76px] place-items-center border border-sx-border bg-sx-primary-soft text-sx-primary sm:h-24 sm:w-24">
+            <span className="rounded-md grid h-[76px] w-[76px] place-items-center border border-sx-border bg-sx-primary-soft text-sx-primary-text sm:h-24 sm:w-24">
               <Icon name="bag" size={24} />
             </span>
           )}
           <div className="min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
               Item · Qty {order.quantity}
             </span>
             <h2 className="my-1 font-display text-lg font-bold text-sx-ink">
@@ -259,7 +259,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
                 .filter(Boolean)
                 .join(' · ') || 'Product details recorded at purchase'}
             </p>
-            <strong className="font-display text-sm font-bold text-sx-primary">
+            <strong className="font-display text-sm font-bold text-sx-primary-text">
               {formatPrice(order.productSnapshot?.price)}
             </strong>
           </div>
@@ -291,7 +291,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
                 <span
                   className={`z-10 grid h-7 w-7 place-items-center border ${
                     isCompleted
-                      ? 'border-sx-primary/30 bg-sx-primary-soft text-sx-primary'
+                      ? 'border-sx-primary/30 bg-sx-primary-soft text-sx-primary-text'
                       : isCancelled
                         ? 'border-red-200 bg-red-50 text-sx-danger'
                         : 'border-sx-border bg-white text-sx-muted'
@@ -396,7 +396,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           {order.orderStatus === 'pending' && (isSeller || user.role === 'admin') && (
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
               disabled={updating}
               onClick={() => updateStatus('confirmed')}
             >
@@ -406,7 +406,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           {order.orderStatus === 'confirmed' && (
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
               disabled={updating}
               onClick={() => updateStatus('completed')}
             >
@@ -425,7 +425,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           )}
           {order.orderStatus === 'completed' && (
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
               href="#/reviews"
             >
               Leave a review

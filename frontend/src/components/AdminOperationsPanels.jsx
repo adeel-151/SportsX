@@ -118,21 +118,21 @@ export function AdminSystemAuditPanel() {
           <button
             type="button"
             onClick={loadAudit}
-            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
           >
             Refresh
           </button>
           <button
             type="button"
             onClick={() => handleExport('csv')}
-            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
           >
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => handleExport('json')}
-            className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-sx-primary-hover"
+            className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover"
           >
             Export JSON
           </button>
@@ -184,7 +184,7 @@ export function AdminSystemAuditPanel() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Traffic &amp; Errors
               </span>
-              <strong className="mt-2 block font-display text-2xl font-extrabold text-sx-primary">
+              <strong className="mt-2 block font-display text-2xl font-extrabold text-sx-primary-text">
                 {audit.api.requestsLastMinute} req/min
               </strong>
               <small className="mt-1 block text-xs text-sx-subtle">
@@ -380,7 +380,7 @@ export function AdminLoginLogsPanel() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="rounded-md flex-1 border border-sx-primary bg-sx-primary px-3 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
+              className="rounded-md flex-1 border border-sx-primary bg-sx-primary px-3 py-2 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover"
             >
               Apply
             </button>
@@ -553,7 +553,7 @@ export function AdminOrdersPanel() {
           </select>
           <button
             type="submit"
-            className="rounded-md border border-sx-primary bg-sx-primary px-4 py-2 text-xs font-bold text-white hover:bg-sx-primary-hover"
+            className="rounded-md border border-sx-primary bg-sx-primary px-4 py-2 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover"
           >
             Filter Orders
           </button>
@@ -604,7 +604,7 @@ export function AdminOrdersPanel() {
                   <td className="px-5 py-4">
                     <a
                       href={`#/orders/${ord._id}`}
-                      className="rounded-md inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
                     >
                       Inspect
                     </a>
@@ -685,7 +685,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
       >
         <div className="rounded-lg flex items-start justify-between gap-4 border-b border-sx-border pb-4">
           <div>
-            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
               User Governance
             </p>
             <h3 className="mt-1 font-display text-xl font-extrabold text-sx-ink">
@@ -702,7 +702,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
         </div>
 
         {notice && (
-          <p className="rounded-lg mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-hover">
+          <p className="rounded-lg mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-text-text">
             {notice}
           </p>
         )}
@@ -778,7 +778,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                           'Account email marked verified.',
                         )
                       }
-                      className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 font-bold text-white hover:bg-sx-primary-hover"
+                      className="rounded-md border border-sx-primary bg-sx-primary px-3 py-1.5 font-bold text-sx-ink hover:bg-sx-primary-hover"
                     >
                       Verify Email Manually
                     </button>
@@ -823,7 +823,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                         'Account reactivated.',
                       )
                     }
-                    className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
+                    className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-text-text hover:bg-sx-primary hover:text-sx-ink"
                   >
                     Reactivate Account
                   </button>

@@ -94,7 +94,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -213,7 +213,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
               {fullName || user.fullName}
             </h2>
             <p className="mt-1 truncate text-xs font-medium text-sx-muted">
-              <span className="font-bold uppercase tracking-wider text-sx-primary">
+              <span className="font-bold uppercase tracking-wider text-sx-primary-text">
                 {user.role || 'buyer'}
               </span>{' '}
               account · {user.email}
@@ -287,7 +287,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
 
           <button
-            className="rounded-md mt-2 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+            className="rounded-md mt-2 inline-flex h-12 w-full items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
             type="submit"
             disabled={saving}
           >
@@ -298,7 +298,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             <p
               className={`border-l-2 px-4 py-3 text-sm font-medium ${
                 notice.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
                   : 'border-sx-danger bg-red-50 text-sx-danger'
               }`}
               role="status"
@@ -371,7 +371,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             </label>
           </div>
           <button
-            className="rounded-md mt-1 inline-flex h-11 w-full items-center justify-center border border-sx-ink bg-sx-ink px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50 sm:w-auto sm:self-start"
+            className="rounded-md mt-1 inline-flex h-11 w-full items-center justify-center border border-sx-ink bg-sx-ink px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50 sm:w-auto sm:self-start"
             type="submit"
             disabled={changingPassword}
           >
@@ -381,7 +381,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
             <p
               className={`border-l-2 px-4 py-3 text-sm font-medium ${
                 passwordNotice.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
                   : 'border-sx-danger bg-red-50 text-sx-danger'
               }`}
               role="status"
@@ -404,7 +404,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
           <button
             type="button"
-            className="rounded-md border border-sx-border bg-white px-3.5 py-2 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary disabled:opacity-50"
+            className="rounded-md border border-sx-border bg-white px-3.5 py-2 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text disabled:opacity-50"
             onClick={loadReports}
             disabled={reportsLoading}
           >
@@ -454,7 +454,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
                         </small>
                       )}
                       {report.resolutionNote && (
-                        <small className="mt-1 block max-w-xs whitespace-normal text-[11px] text-sx-primary">
+                        <small className="mt-1 block max-w-xs whitespace-normal text-[11px] text-sx-primary-text">
                           Moderation note: {report.resolutionNote}
                         </small>
                       )}
@@ -498,7 +498,7 @@ export default function ProfilePage({ user, onUserUpdated, onSignOut, onRequireA
           </div>
           <button
             type="button"
-            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
             onClick={loadLoginHistory}
           >
             Refresh

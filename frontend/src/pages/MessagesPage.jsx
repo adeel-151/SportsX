@@ -145,7 +145,7 @@ export default function MessagesPage({
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -284,7 +284,7 @@ export default function MessagesPage({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <strong className="truncate text-sm font-bold text-sx-ink">{otherName}</strong>
-                      <small className="truncate text-[11px] font-semibold text-sx-primary">
+                      <small className="truncate text-[11px] font-semibold text-sx-primary-text">
                         {itemTitle}
                       </small>
                       <span className="truncate text-xs text-sx-muted">
@@ -322,14 +322,14 @@ export default function MessagesPage({
                 <div className="flex min-w-0 items-center gap-3">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 border-r border-sx-border bg-transparent py-1 pr-3 text-xs font-bold text-sx-primary md:hidden"
+                    className="inline-flex items-center gap-1 border-r border-sx-border bg-transparent py-1 pr-3 text-xs font-bold text-sx-primary-text md:hidden"
                     onClick={() => setMobileThreadOpen(false)}
                     aria-label="Back to conversations"
                   >
                     <span aria-hidden="true" className="text-lg leading-none">‹</span>
                     Inbox
                   </button>
-                  <span className="rounded-md grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-white">
+                  <span className="rounded-md grid h-9 w-9 shrink-0 place-items-center bg-sx-primary font-display text-xs font-bold text-sx-ink">
                     {getInitials(active.otherParticipant?.fullName || 'Member')}
                   </span>
                   <span className="flex min-w-0 flex-col">
@@ -356,7 +356,7 @@ export default function MessagesPage({
                         {active.productId.title || 'Product'}
                       </p>
                       {active.productId.price > 0 && (
-                        <p className="text-[11px] font-extrabold text-sx-primary">
+                        <p className="text-[11px] font-extrabold text-sx-primary-text">
                           {formatPrice(active.productId.price)}
                         </p>
                       )}
@@ -364,7 +364,7 @@ export default function MessagesPage({
                     {active.productId._id && (
                       <a
                         href={`#/products/${active.productId._id}`}
-                        className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                        className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                       >
                         View item
                       </a>
@@ -377,7 +377,7 @@ export default function MessagesPage({
                 className="rounded-lg flex flex-1 flex-col items-start gap-3 overflow-y-auto scroll-smooth bg-sx-canvas p-4 md:p-5"
                 ref={chatScrollRef}
               >
-                <p className="rounded-md mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-hover">
+                <p className="rounded-md mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-text-text">
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
@@ -422,7 +422,7 @@ export default function MessagesPage({
                       key={snippet}
                       type="button"
                       onClick={() => setDraft(snippet)}
-                      className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                     >
                       {snippet}
                     </button>
@@ -437,7 +437,7 @@ export default function MessagesPage({
                     aria-label="Message"
                   />
                   <button
-                    className="rounded-md inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-md inline-flex h-11 min-w-[88px] items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     type="submit"
                     disabled={!draft.trim() || sending}
                   >

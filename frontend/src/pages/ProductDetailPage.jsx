@@ -275,7 +275,7 @@ export default function ProductDetailPage({
           action={
             <a
               href="#/shop"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
             >
               Back to Browse Equipment
             </a>
@@ -364,11 +364,11 @@ export default function ProductDetailPage({
       {/* Breadcrumbs & Back link */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-sx-muted">
-          <a href="#/" className="font-semibold hover:text-sx-primary">
+          <a href="#/" className="font-semibold hover:text-sx-primary-text-text">
             Home
           </a>
           <span aria-hidden="true">/</span>
-          <a href="#/shop" className="font-semibold hover:text-sx-primary">
+          <a href="#/shop" className="font-semibold hover:text-sx-primary-text-text">
             Browse Equipment
           </a>
           {current.categorySlug && (
@@ -376,7 +376,7 @@ export default function ProductDetailPage({
               <span aria-hidden="true">/</span>
               <a
                 href={`#/shop?category=${encodeURIComponent(current.categorySlug)}`}
-                className="font-semibold hover:text-sx-primary"
+                className="font-semibold hover:text-sx-primary-text-text"
               >
                 {current.category}
               </a>
@@ -388,7 +388,7 @@ export default function ProductDetailPage({
 
         <a
           href="#/shop"
-          className="rounded-md inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+          className="rounded-md inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
         >
           <span aria-hidden="true">←</span>
           <span>Back to Browse Equipment</span>
@@ -420,7 +420,7 @@ export default function ProductDetailPage({
             style={{ backgroundColor: current.color }}
           >
             {!activeImage ? (
-              <div className="flex flex-col items-center gap-3 text-sx-primary">
+              <div className="flex flex-col items-center gap-3 text-sx-primary-text">
                 <span className="rounded-md inline-flex h-24 w-24 items-center justify-center border border-sx-primary/20 bg-white">
                   <SportIcon name={current.sportIcon} size={48} />
                 </span>
@@ -500,7 +500,7 @@ export default function ProductDetailPage({
 
           {/* Equipment Specs Table */}
           <div className="rounded-lg border border-sx-border bg-sx-canvas p-4">
-            <p className="m-0 mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+            <p className="m-0 mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
               Equipment Specifications
             </p>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:grid-cols-3">
@@ -535,7 +535,7 @@ export default function ProductDetailPage({
         {/* Right Column: Title, Price, Seller Trust Card, Order / Message */}
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em]">
-            <span className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-hover">
+            <span className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-text-text">
               {current.category}
             </span>
             <span className="rounded-md border border-sx-border bg-sx-canvas px-2.5 py-1 text-sx-ink">
@@ -547,7 +547,7 @@ export default function ProductDetailPage({
             {current.aiMetadata?.suggestedCategory &&
               current.aiMetadata.suggestedCategory.toLowerCase() ===
                 String(current.category || '').toLowerCase() && (
-                <span className="rounded-md border border-sx-primary/25 bg-white px-2.5 py-1 text-sx-primary">
+                <span className="rounded-md border border-sx-primary/25 bg-white px-2.5 py-1 text-sx-primary-text">
                   AI Category Match
                   {current.aiMetadata.classificationConfidence > 0
                     ? ` · ${Math.round(current.aiMetadata.classificationConfidence * 100)}%`
@@ -561,7 +561,7 @@ export default function ProductDetailPage({
           </h1>
 
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3 border-b border-sx-border pb-4">
-            <div className="font-display text-3xl font-extrabold text-sx-primary">
+            <div className="font-display text-3xl font-extrabold text-sx-ink">
               {formatPrice(current.price)}
             </div>
             {(current.viewsCount > 0 || current.wishlistCount > 0) && (
@@ -577,7 +577,7 @@ export default function ProductDetailPage({
               aria-label="Market price check"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary">
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
                   SportX Market Price Check
                 </span>
                 <span
@@ -610,7 +610,7 @@ export default function ProductDetailPage({
             <p
               className={`mt-4 border-l-2 px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
                   : feedback.type === 'error'
                     ? 'border-sx-danger bg-red-50 text-sx-danger'
                     : 'border-amber-400 bg-amber-50 text-amber-900'
@@ -624,7 +624,7 @@ export default function ProductDetailPage({
           {activePanel === 'details' && (
             <>
               <div className="mt-5">
-                <h2 className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-sx-primary">
+                <h2 className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-sx-primary-text">
                   Description &amp; Condition Notes
                 </h2>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-sx-muted">
@@ -653,7 +653,7 @@ export default function ProductDetailPage({
                       {current.sellerId ? (
                         <a
                           href={`#/sellers/${current.sellerId}`}
-                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text-text"
                         >
                           {current.seller}
                         </a>
@@ -667,10 +667,10 @@ export default function ProductDetailPage({
                       )}
                     </div>
                     <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-sx-muted">
-                      <Icon name="pin" size={12} className="text-sx-primary" />
+                      <Icon name="pin" size={12} className="text-sx-primary-text" />
                       <span>{current.location}</span>
                       <span>·</span>
-                      <a href="#/trust-safety" className="font-semibold text-sx-primary transition-colors hover:text-sx-primary-hover">
+                      <a href="#/trust-safety" className="font-semibold text-sx-primary-text transition-colors hover:text-sx-ink">
                         Safety tips
                       </a>
                     </p>
@@ -679,7 +679,7 @@ export default function ProductDetailPage({
                 {current.sellerId && (
                   <a
                     href={`#/sellers/${current.sellerId}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   >
                     <span>Visit Storefront</span>
                     <Icon name="arrowUpRight" size={13} />
@@ -697,7 +697,7 @@ export default function ProductDetailPage({
                       setOrderQty(1)
                       setActivePanel('order')
                     }}
-                    className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   >
                     Place order
                   </button>
@@ -708,8 +708,8 @@ export default function ProductDetailPage({
                     onClick={() => onMessage(current)}
                     className={
                       canOrder
-                        ? 'inline-flex h-12 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
-                        : 'inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
+                        ? 'inline-flex h-12 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text'
+                        : 'inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                   >
                     Message seller
@@ -718,7 +718,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => onToggleSave(current.id)}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                 >
                   <Icon
                     name="heart"
@@ -740,7 +740,7 @@ export default function ProductDetailPage({
                     setCopiedLink(true)
                     setTimeout(() => setCopiedLink(false), 2000)
                   }}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                 >
                   <Icon name={copiedLink ? 'check' : 'share'} size={15} />
                   <span>{copiedLink ? 'Copied link' : 'Share'}</span>
@@ -851,14 +851,14 @@ export default function ProductDetailPage({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                 >
                   {submitting ? 'Placing order...' : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                 >
                   Back
                 </button>
@@ -900,7 +900,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                 >
                   Cancel
                 </button>
@@ -914,7 +914,7 @@ export default function ProductDetailPage({
       <section className="rounded-lg mt-10 border border-sx-border bg-white p-6 md:p-8 shadow-sm" aria-label="Product reviews">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-sx-border pb-3">
           <div>
-            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
               Community Feedback
             </p>
             <h2 className="m-0 mt-0.5 font-display text-xl font-extrabold text-sx-ink">
@@ -985,7 +985,7 @@ export default function ProductDetailPage({
             {similarProducts.map((sim) => (
               <div key={sim.id} className="flex flex-col gap-2">
                 {sim.recommendationReason && (
-                  <span className="rounded-full inline-flex w-fit items-center border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary">
+                  <span className="rounded-full inline-flex w-fit items-center border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sx-primary-text">
                     {sim.recommendationReason}
                   </span>
                 )}

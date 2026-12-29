@@ -159,7 +159,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -179,7 +179,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
           description="Only SportX administrators can view and manage platform moderation tools."
           action={
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               href="#/"
             >
               Return to Marketplace
@@ -347,7 +347,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
               <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
                 Products
               </span>
-              <strong className="mt-3 font-display text-3xl font-extrabold text-sx-primary">
+              <strong className="mt-3 font-display text-3xl font-extrabold text-sx-primary-text">
                 {overview.products.total}
               </strong>
               <small className="mt-1 text-xs text-sx-subtle">
@@ -408,7 +408,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
         <p
           className={`mb-4 border-l-2 px-4 py-3 text-sm font-medium ${
             notice.type === 'success'
-              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
               : 'border-sx-danger bg-red-50 text-sx-danger'
           }`}
           role="status"
@@ -508,7 +508,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                     className={`border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                                       item.isFeatured
                                         ? 'border-sx-ink bg-sx-accent text-sx-ink hover:bg-sx-accent-hover'
-                                        : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary'
+                                        : 'border-sx-border bg-white text-sx-muted hover:border-sx-primary hover:text-sx-primary-text-text'
                                     }`}
                                   >
                                     {item.isFeatured ? '★ Featured' : '☆ Feature'}
@@ -522,7 +522,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   {item.status !== 'active' && (
                                     <button
                                       type="button"
-                                      className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover hover:bg-sx-primary hover:text-white"
+                                      className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text hover:bg-sx-primary hover:text-sx-ink"
                                       onClick={() => handleModerateListing(item._id, 'active')}
                                     >
                                       Approve
@@ -643,7 +643,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                  className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
                                   onClick={() => setSelectedUserId(u._id)}
                                 >
                                   Inspect
@@ -653,7 +653,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                     type="button"
                                     className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
                                       u.accountStatus === 'suspended'
-                                        ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
+                                        ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-text-text hover:bg-sx-primary hover:text-sx-ink'
                                         : 'border-red-200 bg-red-50 text-sx-danger hover:bg-sx-danger hover:text-white'
                                     }`}
                                     onClick={() => handleToggleUserStatus(u)}
@@ -711,7 +711,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </label>
                       <div className="flex gap-1.5">
                         <button
-                          className="rounded-md h-[34px] border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                          className="rounded-md h-[34px] border border-sx-primary bg-sx-primary px-3 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover"
                           type="submit"
                         >
                           Search
@@ -854,7 +854,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                                   type="button"
                                   className={`border px-3 py-1.5 text-[11px] font-bold transition-colors ${
                                     rep.status === 'open'
-                                      ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-hover hover:bg-sx-primary hover:text-white'
+                                      ? 'border-sx-primary/25 bg-sx-primary-soft text-sx-primary-text-text hover:bg-sx-primary hover:text-sx-ink'
                                       : 'border-sx-border bg-white text-sx-ink hover:border-sx-primary'
                                   }`}
                                   onClick={() => {
@@ -914,7 +914,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div>
-                          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
                             Report details
                           </p>
                           <h3
@@ -1069,7 +1069,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                           </label>
                           <div className="flex flex-wrap items-center gap-3">
                             <button
-                              className="rounded-md inline-flex h-10 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover disabled:opacity-50"
+                              className="rounded-md inline-flex h-10 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover disabled:opacity-50"
                               type="submit"
                               disabled={resolutionNote.trim().length < 5}
                             >
@@ -1114,7 +1114,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                       </label>
                       <div>
                         <button
-                          className="rounded-md inline-flex h-[42px] items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                          className="rounded-md inline-flex h-[42px] items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                           type="submit"
                         >
                           Add category
@@ -1153,7 +1153,7 @@ export default function AdminPage({ user, onCategoriesChanged, onRequireAuth }) 
                             <td className="px-5 py-4">
                               <button
                                 type="button"
-                                className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                                className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
                                 onClick={() => handleDeactivateCategory(cat)}
                               >
                                 {cat.isActive ? 'Deactivate' : 'Reactivate'}

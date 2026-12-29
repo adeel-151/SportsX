@@ -459,7 +459,7 @@ export default function AuthPage({
         >
           <div className="w-full max-w-[440px]">
             <a
-              className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-sx-muted transition-colors hover:text-sx-primary md:mb-8"
+              className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-sx-muted transition-colors hover:text-sx-primary-text-text md:mb-8"
               href="#/"
             >
               <Icon name="arrowLeft" size={16} /> Back to marketplace
@@ -467,7 +467,7 @@ export default function AuthPage({
 
             {isVerifyLinkMode ? (
               <div>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                   Account Activation
                 </p>
                 <h2
@@ -491,13 +491,13 @@ export default function AuthPage({
                     <div className="mt-6 flex flex-wrap gap-3">
                       <a
                         href="#/signin"
-                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-white hover:bg-sx-primary-hover"
+                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-5 text-xs font-bold text-sx-ink hover:bg-sx-primary-hover"
                       >
                         Go to Sign In
                       </a>
                       <a
                         href="#/signup"
-                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary"
+                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
                       >
                         Register Again
                       </a>
@@ -507,7 +507,7 @@ export default function AuthPage({
               </div>
             ) : pendingActivationEmail ? (
               <div>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                   Email Activation Link Sent
                 </p>
                 <h2
@@ -524,7 +524,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
                     role="status"
                   >
                     {statusNote}
@@ -545,7 +545,7 @@ export default function AuthPage({
                     type="button"
                     disabled={resendCooldown > 0 || submitting}
                     onClick={() => handleResendAuthEmail(pendingActivationEmail)}
-                    className="rounded-md flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-xs font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-md flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-xs font-extrabold text-sx-ink transition-colors hover:bg-sx-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {resendCooldown > 0
                       ? `Resend activation link in ${resendCooldown}s`
@@ -558,7 +558,7 @@ export default function AuthPage({
                       setStatusNote('')
                       setServerError('')
                     }}
-                    className="rounded-md flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="rounded-md flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   >
                     Back to {isSignUp ? 'Sign Up' : 'Sign In'}
                   </button>
@@ -566,7 +566,7 @@ export default function AuthPage({
               </div>
             ) : pendingOtpEmail ? (
               <div>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                   Sign-In Verification
                 </p>
                 <h2
@@ -583,7 +583,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
                     role="status"
                   >
                     {statusNote}
@@ -620,7 +620,7 @@ export default function AuthPage({
                   </label>
 
                   <button
-                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
+                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
                     type="submit"
                     disabled={submitting}
                   >
@@ -634,7 +634,7 @@ export default function AuthPage({
                     type="button"
                     disabled={resendCooldown > 0 || submitting}
                     onClick={() => handleResendAuthEmail(pendingOtpEmail)}
-                    className="rounded-lg bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary transition-colors hover:bg-sx-primary hover:text-white disabled:cursor-not-allowed disabled:bg-transparent disabled:text-sx-subtle"
+                    className="rounded-lg bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-text transition-colors hover:bg-sx-primary hover:text-sx-ink disabled:cursor-not-allowed disabled:bg-transparent disabled:text-sx-subtle"
                   >
                     {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
                   </button>
@@ -655,7 +655,7 @@ export default function AuthPage({
               </div>
             ) : isForgotMode ? (
               <div>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                   Password Recovery
                 </p>
                 <h2
@@ -680,7 +680,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-hover"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
                     role="status"
                   >
                     {statusNote}
@@ -699,7 +699,7 @@ export default function AuthPage({
                 {resetDone ? (
                   <a
                     href="#/signin"
-                    className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover"
+                    className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-sx-ink transition-colors hover:bg-sx-primary-hover"
                   >
                     <span>Sign In with New Password</span>
                     <Icon name="arrowRight" size={16} />
@@ -721,7 +721,7 @@ export default function AuthPage({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                      className="rounded-md flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-sx-ink transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
                     >
                       <span>{submitting ? 'Sending reset email…' : 'Send Reset Code & Link'}</span>
                       <Icon name="arrowRight" size={16} />
@@ -796,7 +796,7 @@ export default function AuthPage({
                           <li
                             key={rule.label}
                             className={`flex list-none items-center gap-1.5 text-[11px] font-semibold ${
-                              rule.ok ? 'text-sx-primary' : 'text-sx-muted'
+                              rule.ok ? 'text-sx-primary-text' : 'text-sx-muted'
                             }`}
                           >
                             <Icon name="check" size={12} />
@@ -809,7 +809,7 @@ export default function AuthPage({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex h-12 items-center justify-between rounded-xl border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
+                      className="flex h-12 items-center justify-between rounded-xl border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-sx-ink transition-colors hover:bg-sx-primary-hover disabled:opacity-65"
                     >
                       <span>{submitting ? 'Updating password…' : 'Reset Password'}</span>
                       <Icon name="arrowRight" size={16} />
@@ -819,14 +819,14 @@ export default function AuthPage({
 
                 <p className="mt-5 text-center text-xs text-sx-muted">
                   Remembered your password?{' '}
-                  <a className="font-extrabold text-sx-primary transition-colors hover:text-sx-primary-hover" href="#/signin">
+                  <a className="font-extrabold text-sx-primary-text transition-colors hover:text-sx-ink" href="#/signin">
                     Back to Sign In
                   </a>
                 </p>
               </div>
             ) : (
               <div>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary">
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-sx-primary-text">
                   {isSignUp ? 'Join the community' : 'Welcome back'}
                 </p>
                 <h2
@@ -955,7 +955,7 @@ export default function AuthPage({
                       {!isSignUp && (
                         <a
                           href="#/forgot-password"
-                          className="text-[11px] font-bold text-sx-primary transition-colors hover:text-sx-primary-hover"
+                          className="text-[11px] font-bold text-sx-primary-text transition-colors hover:text-sx-ink"
                         >
                           Forgot password?
                         </a>
@@ -1033,7 +1033,7 @@ export default function AuthPage({
                             <li
                               key={rule.label}
                               className={`flex list-none items-center gap-1.5 text-[11px] font-semibold ${
-                                rule.ok ? 'text-sx-primary' : 'text-sx-muted'
+                                rule.ok ? 'text-sx-primary-text' : 'text-sx-muted'
                               }`}
                             >
                               <Icon name="check" size={12} />
@@ -1070,7 +1070,7 @@ export default function AuthPage({
                   )}
 
                   <button
-                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
+                    className="rounded-md mt-1 flex h-12 items-center justify-between border border-sx-primary bg-sx-primary px-4 text-[13px] font-extrabold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:cursor-wait disabled:opacity-65"
                     type="submit"
                     disabled={submitting}
                   >
@@ -1104,7 +1104,7 @@ export default function AuthPage({
                 <p className="mt-5 text-center text-xs text-sx-muted">
                   {isSignUp ? 'Already have an account?' : 'New to SportX?'}{' '}
                   <a
-                    className="font-extrabold text-sx-primary transition-colors hover:text-sx-primary-hover"
+                    className="font-extrabold text-sx-primary-text transition-colors hover:text-sx-ink"
                     href={isSignUp ? '#/signin' : '#/signup'}
                   >
                     {isSignUp ? 'Sign in' : 'Create an account'}

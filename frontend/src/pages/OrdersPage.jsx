@@ -48,7 +48,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -117,7 +117,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
         <p
           className={`mb-4 border-l-2 px-4 py-3 text-sm font-medium ${
             notice.type === 'success'
-              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
               : 'border-sx-danger bg-red-50 text-sx-danger'
           }`}
           role="status"
@@ -164,13 +164,13 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                     <tr key={order._id} className="transition-colors hover:bg-sx-canvas/60">
                       <td className="px-5 py-4 align-top">
                         <a
-                          className="inline-flex flex-col gap-0.5 text-sx-primary transition-colors hover:text-sx-primary-hover"
+                          className="inline-flex flex-col gap-0.5 text-sx-primary-text transition-colors hover:text-sx-ink"
                           href={`#/orders/${order._id}`}
                         >
                           <strong className="font-display text-sm font-bold text-sx-ink">
                             {order.orderNumber}
                           </strong>
-                          <span className="text-[11px] font-bold text-sx-primary">View details</span>
+                          <span className="text-[11px] font-bold text-sx-primary-text">View details</span>
                         </a>
                         <small className="mt-1 block text-[11px] text-sx-subtle">
                           {order.paymentMethod === 'cod' ? 'COD' : 'Meetup Cash'}
@@ -203,7 +203,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'pending' && isSeller && (
                             <button
                               type="button"
-                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
                               onClick={() => handleStatusUpdate(order._id, 'confirmed')}
                             >
                               Confirm
@@ -212,7 +212,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'confirmed' && (
                             <button
                               type="button"
-                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-hover transition-colors hover:bg-sx-primary hover:text-white"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
                               onClick={() => handleStatusUpdate(order._id, 'completed')}
                             >
                               Mark completed
@@ -229,7 +229,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           )}
                           {order.orderStatus === 'completed' && (
                             <a
-                              className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                              className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                               href="#/reviews"
                             >
                               Leave review
@@ -251,7 +251,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
               description="Browse the marketplace and place an order on any available item."
               action={
                 <a
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                   href="#/"
                 >
                   Browse gear
@@ -263,7 +263,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
       </section>
 
       <div className="rounded-lg mt-5 flex flex-col gap-1 border-l-2 border-sx-primary bg-sx-primary-soft px-5 py-4 text-xs leading-relaxed text-sx-ink">
-        <strong className="font-bold uppercase tracking-wider text-sx-primary-hover">
+        <strong className="font-bold uppercase tracking-wider text-sx-primary-text-text">
           Marketplace safety
         </strong>
         <span>

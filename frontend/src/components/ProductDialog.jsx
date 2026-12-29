@@ -271,7 +271,7 @@ export default function ProductDialog({
           style={{ backgroundColor: current.color }}
         >
           {!activeImage && (
-            <div className="flex flex-col items-center gap-3 text-sx-primary">
+            <div className="flex flex-col items-center gap-3 text-sx-primary-text">
               <span className="rounded-md inline-flex h-20 w-20 items-center justify-center border border-sx-primary/20 bg-white">
                 <SportIcon name={current.sportIcon} size={44} />
               </span>
@@ -355,7 +355,7 @@ export default function ProductDialog({
         </div>
 
         <div className="flex flex-col justify-start p-6 md:max-h-[90vh] md:overflow-y-auto md:p-8">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
             {current.category} · {current.condition} · Qty: {current.quantity}
           </p>
           <h2
@@ -364,7 +364,7 @@ export default function ProductDialog({
           >
             {current.name}
           </h2>
-          <div className="mt-2.5 font-display text-2xl font-extrabold text-sx-primary">
+          <div className="mt-2.5 font-display text-2xl font-extrabold text-sx-primary-text">
             {formatPrice(current.price)}
           </div>
 
@@ -393,7 +393,7 @@ export default function ProductDialog({
             <p
               className={`mt-3 border-l-2 px-3 py-2.5 text-xs font-medium leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
                   : feedback.type === 'error'
                     ? 'border-sx-danger bg-red-50 text-sx-danger'
                     : 'border-amber-400 bg-amber-50 text-amber-900'
@@ -423,7 +423,7 @@ export default function ProductDialog({
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
                       {current.sellerId ? (
                         <a
-                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text-text"
                           href={`#/sellers/${current.sellerId}`}
                           onClick={onClose}
                         >
@@ -439,13 +439,13 @@ export default function ProductDialog({
                       )}
                     </div>
                     <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-sx-muted">
-                      <Icon name="pin" size={12} className="text-sx-primary" />
+                      <Icon name="pin" size={12} className="text-sx-primary-text" />
                       <span>{current.location}</span>
                       <span>·</span>
                       <a
                         href="#/trust-safety"
                         onClick={onClose}
-                        className="font-semibold text-sx-primary transition-colors hover:text-sx-primary-hover"
+                        className="font-semibold text-sx-primary-text transition-colors hover:text-sx-ink"
                       >
                         Safety tips
                       </a>
@@ -454,7 +454,7 @@ export default function ProductDialog({
                 </div>
                 {current.sellerId && (
                   <a
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                     href={`#/sellers/${current.sellerId}`}
                     onClick={onClose}
                   >
@@ -467,7 +467,7 @@ export default function ProductDialog({
               <div className="mt-5 flex flex-wrap gap-2.5">
                 {canOrder && (
                   <button
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
                     type="button"
                     onClick={() => {
                       if (!user) return onRequireAuth()
@@ -482,8 +482,8 @@ export default function ProductDialog({
                   <button
                     className={
                       canOrder
-                        ? 'inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary'
-                        : 'inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
+                        ? 'inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text'
+                        : 'inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                     type="button"
                     onClick={() => onMessage(current)}
@@ -492,7 +492,7 @@ export default function ProductDialog({
                   </button>
                 )}
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   type="button"
                   onClick={() => onToggleSave(current.id)}
                 >
@@ -504,7 +504,7 @@ export default function ProductDialog({
                   {saved ? 'Saved' : 'Save'}
                 </button>
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   type="button"
                   aria-label="Copy listing link"
                   onClick={async () => {
@@ -541,7 +541,7 @@ export default function ProductDialog({
                 aria-label="Product reviews"
               >
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
                     Recent product reviews
                   </p>
                   {reviews.length > 0 && (
@@ -600,7 +600,7 @@ export default function ProductDialog({
                   className="mt-5 border-t border-sx-border pt-4"
                   aria-label="Similar equipment"
                 >
-                  <p className="m-0 mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary">
+                  <p className="m-0 mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
                     Similar gear to compare
                   </p>
                   <div className="flex flex-col gap-2">
@@ -612,7 +612,7 @@ export default function ProductDialog({
                         className="rounded-md flex items-center justify-between gap-3 border border-sx-border bg-sx-canvas px-3 py-2 text-left transition-colors hover:border-sx-primary hover:bg-white"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-sx-surface text-sx-primary">
+                          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-sx-surface text-sx-primary-text">
                             {sim.image ? (
                               <img
                                 src={sim.image}
@@ -718,7 +718,7 @@ export default function ProductDialog({
               </label>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 <button
-                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
@@ -727,7 +727,7 @@ export default function ProductDialog({
                     : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -761,14 +761,14 @@ export default function ProductDialog({
               </label>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 <button
-                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 flex-1 items-center justify-center border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
                   {submitting ? 'Submitting...' : 'Submit report'}
                 </button>
                 <button
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -793,7 +793,7 @@ export default function ProductDialog({
         >
           <button
             type="button"
-            className="rounded-md absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-white transition-colors hover:bg-sx-primary"
+            className="rounded-md absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-sx-ink transition-colors hover:bg-sx-primary"
             aria-label="Close photo zoom"
             onClick={() => setZoomOpen(false)}
           >

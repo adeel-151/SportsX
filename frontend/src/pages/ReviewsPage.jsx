@@ -62,7 +62,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
           action={
             <button
               type="button"
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-primary bg-sx-primary px-6 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover"
               onClick={onRequireAuth}
             >
               Sign in
@@ -179,7 +179,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                 </label>
 
                 <button
-                  className="rounded-md inline-flex h-11 w-full items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
+                  className="rounded-md inline-flex h-11 w-full items-center justify-center border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover disabled:opacity-50"
                   type="submit"
                   disabled={submitting}
                 >
@@ -190,7 +190,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                   <p
                     className={`border-l-2 px-4 py-3 text-sm font-medium ${
                       notice.type === 'success'
-                        ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-hover'
+                        ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
                         : 'border-sx-danger bg-red-50 text-sx-danger'
                     }`}
                     role="status"
@@ -207,7 +207,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                   description="Once an order is marked Completed, it will appear here so you can submit a verified review."
                   action={
                     <a
-                      className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary"
+                      className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
                       href="#/orders"
                     >
                       View orders
