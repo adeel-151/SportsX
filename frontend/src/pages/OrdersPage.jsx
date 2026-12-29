@@ -117,7 +117,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
         <p
           className={`mb-4 border-l-2 px-4 py-3 text-sm font-medium ${
             notice.type === 'success'
-              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
+              ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text'
               : 'border-sx-danger bg-red-50 text-sx-danger'
           }`}
           role="status"
@@ -203,7 +203,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'pending' && isSeller && (
                             <button
                               type="button"
-                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
                               onClick={() => handleStatusUpdate(order._id, 'confirmed')}
                             >
                               Confirm
@@ -212,7 +212,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           {order.orderStatus === 'confirmed' && (
                             <button
                               type="button"
-                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
                               onClick={() => handleStatusUpdate(order._id, 'completed')}
                             >
                               Mark completed
@@ -229,7 +229,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
                           )}
                           {order.orderStatus === 'completed' && (
                             <a
-                              className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                              className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                               href="#/reviews"
                             >
                               Leave review
@@ -263,7 +263,7 @@ export default function OrdersPage({ user, liveRefreshKey = 0, onRequireAuth }) 
       </section>
 
       <div className="rounded-lg mt-5 flex flex-col gap-1 border-l-2 border-sx-primary bg-sx-primary-soft px-5 py-4 text-xs leading-relaxed text-sx-ink">
-        <strong className="font-bold uppercase tracking-wider text-sx-primary-text-text">
+        <strong className="font-bold uppercase tracking-wider text-sx-primary-text">
           Marketplace safety
         </strong>
         <span>

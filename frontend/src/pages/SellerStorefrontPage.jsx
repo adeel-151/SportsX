@@ -91,7 +91,7 @@ export default function SellerStorefrontPage({
           </button>
         </div>
         <a
-          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
           href="#/"
         >
           Back to marketplace

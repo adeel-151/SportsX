@@ -224,7 +224,7 @@ function LandingCarouselSection({
               <Icon name="arrowRight" size={17} />
             </button>
             <a
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-sx-ink bg-sx-ink px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-sx-ink bg-sx-ink px-4 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink"
               href={viewAllHref}
             >
               <span>View All</span>
@@ -751,7 +751,7 @@ export default function MarketplacePage({
             <span>Unable to load sports categories: {categoryError}</span>
             <button
               type="button"
-              className="border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+              className="border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
               onClick={onRetryCategories}
             >
               Retry categories
@@ -874,7 +874,7 @@ export default function MarketplacePage({
                           <h2 className="sx-section-title">Browse by Category</h2>
                         </div>
                         <a
-                          className="inline-flex items-center gap-1.5 text-sm font-bold text-sx-ink transition-colors hover:text-sx-primary-text-text"
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-sx-ink transition-colors hover:text-sx-primary-text"
                           href="#/shop"
                         >
                           <span>View all gear</span>
@@ -1079,7 +1079,7 @@ export default function MarketplacePage({
                         key={promptText}
                         type="button"
                         onClick={() => runSmartSearch(promptText)}
-                        className="rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                        className="rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                       >
                         {promptText}
                       </button>
@@ -1183,7 +1183,7 @@ export default function MarketplacePage({
                         className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-md border px-4 text-sm font-bold transition-all duration-200 ${
                           filtersOpen
                             ? 'w-full border-sx-ink bg-sx-ink text-white shadow-sm sm:w-auto sm:min-w-[240px]'
-                            : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white hover:text-sx-primary-text-text'
+                            : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white hover:text-sx-primary-text'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2">
@@ -1442,7 +1442,7 @@ export default function MarketplacePage({
               {invalidPriceRange ? (
                 <button
                   type="button"
-                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
                   onClick={clearFilters}
                 >
                   Reset filters
@@ -1450,7 +1450,7 @@ export default function MarketplacePage({
               ) : (
                 <button
                   type="button"
-                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text disabled:opacity-50"
+                  className="border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text disabled:opacity-50"
                   onClick={loadCatalog}
                   disabled={loading}
                 >
@@ -1782,14 +1782,14 @@ export default function MarketplacePage({
 
                   <div className="mt-8 flex flex-wrap gap-3">
                     <a
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-sx-ink bg-sx-ink px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-sx-ink bg-sx-ink px-5 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink"
                       href="#/seller/new"
                     >
                       <span>List Your Equipment</span>
                       <Icon name="arrowUpRight" size={16} />
                     </a>
                     <a
-                      className="inline-flex h-11 items-center justify-center rounded-md border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                      className="inline-flex h-11 items-center justify-center rounded-md border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                       href="#/seller"
                     >
                       <span>Open Seller Hub</span>

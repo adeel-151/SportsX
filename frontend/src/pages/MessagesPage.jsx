@@ -364,7 +364,7 @@ export default function MessagesPage({
                     {active.productId._id && (
                       <a
                         href={`#/products/${active.productId._id}`}
-                        className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                        className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                       >
                         View item
                       </a>
@@ -377,7 +377,7 @@ export default function MessagesPage({
                 className="rounded-lg flex flex-1 flex-col items-start gap-3 overflow-y-auto scroll-smooth bg-sx-canvas p-4 md:p-5"
                 ref={chatScrollRef}
               >
-                <p className="rounded-md mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-text-text">
+                <p className="rounded-md mb-1 w-full border border-sx-primary/20 bg-sx-primary-soft px-3 py-2 text-center text-xs font-medium text-sx-primary-text">
                   Keep personal details private until you have agreed on a safe handover.
                 </p>
                 {loadingThread ? (
@@ -422,7 +422,7 @@ export default function MessagesPage({
                       key={snippet}
                       type="button"
                       onClick={() => setDraft(snippet)}
-                      className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                      className="rounded-md shrink-0 border border-sx-border bg-white px-2.5 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                     >
                       {snippet}
                     </button>

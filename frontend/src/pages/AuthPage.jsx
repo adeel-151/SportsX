@@ -459,7 +459,7 @@ export default function AuthPage({
         >
           <div className="w-full max-w-[440px]">
             <a
-              className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-sx-muted transition-colors hover:text-sx-primary-text-text md:mb-8"
+              className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-sx-muted transition-colors hover:text-sx-primary-text md:mb-8"
               href="#/"
             >
               <Icon name="arrowLeft" size={16} /> Back to marketplace
@@ -497,7 +497,7 @@ export default function AuthPage({
                       </a>
                       <a
                         href="#/signup"
-                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+                        className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
                       >
                         Register Again
                       </a>
@@ -524,7 +524,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text"
                     role="status"
                   >
                     {statusNote}
@@ -558,7 +558,7 @@ export default function AuthPage({
                       setStatusNote('')
                       setServerError('')
                     }}
-                    className="rounded-md flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                    className="rounded-md flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   >
                     Back to {isSignUp ? 'Sign Up' : 'Sign In'}
                   </button>
@@ -583,7 +583,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text"
                     role="status"
                   >
                     {statusNote}
@@ -680,7 +680,7 @@ export default function AuthPage({
 
                 {statusNote && (
                   <p
-                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text-text"
+                    className="rounded-md mb-4 border-l-[3px] border-sx-primary bg-sx-primary-soft px-3.5 py-2.5 text-xs font-medium text-sx-primary-text"
                     role="status"
                   >
                     {statusNote}

@@ -58,7 +58,7 @@ export default function ProductCard({
         <h3 className="mt-1.5 min-h-[2.75rem]">
           <button
             type="button"
-            className="m-0 line-clamp-2 w-full rounded-none border-0 bg-transparent p-0 text-left font-display text-[15px] font-bold leading-snug text-sx-ink transition-colors hover:text-sx-primary-text-text"
+            className="m-0 line-clamp-2 w-full rounded-none border-0 bg-transparent p-0 text-left font-display text-[15px] font-bold leading-snug text-sx-ink transition-colors hover:text-sx-primary-text"
             onClick={() => onSelect(product)}
             title={product.name}
           >
@@ -74,7 +74,7 @@ export default function ProductCard({
           <span className="truncate">{product.location || 'Pakistan'}</span>
           {product.sellerId ? (
             <a
-              className="shrink-0 truncate font-medium text-sx-muted transition-colors hover:text-sx-primary-text-text"
+              className="shrink-0 truncate font-medium text-sx-muted transition-colors hover:text-sx-primary-text"
               href={`#/sellers/${product.sellerId}`}
             >
               {product.seller}

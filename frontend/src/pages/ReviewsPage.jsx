@@ -190,7 +190,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                   <p
                     className={`border-l-2 px-4 py-3 text-sm font-medium ${
                       notice.type === 'success'
-                        ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
+                        ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text'
                         : 'border-sx-danger bg-red-50 text-sx-danger'
                     }`}
                     role="status"
@@ -207,7 +207,7 @@ export default function ReviewsPage({ user, onRequireAuth }) {
                   description="Once an order is marked Completed, it will appear here so you can submit a verified review."
                   action={
                     <a
-                      className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                      className="rounded-md inline-flex h-10 items-center justify-center border border-sx-border bg-white px-5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                       href="#/orders"
                     >
                       View orders

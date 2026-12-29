@@ -393,7 +393,7 @@ export default function ProductDialog({
             <p
               className={`mt-3 border-l-2 px-3 py-2.5 text-xs font-medium leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text'
                   : feedback.type === 'error'
                     ? 'border-sx-danger bg-red-50 text-sx-danger'
                     : 'border-amber-400 bg-amber-50 text-amber-900'
@@ -423,7 +423,7 @@ export default function ProductDialog({
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
                       {current.sellerId ? (
                         <a
-                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text-text"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text"
                           href={`#/sellers/${current.sellerId}`}
                           onClick={onClose}
                         >
@@ -454,7 +454,7 @@ export default function ProductDialog({
                 </div>
                 {current.sellerId && (
                   <a
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-2.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                     href={`#/sellers/${current.sellerId}`}
                     onClick={onClose}
                   >
@@ -482,7 +482,7 @@ export default function ProductDialog({
                   <button
                     className={
                       canOrder
-                        ? 'inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text'
+                        ? 'inline-flex h-11 items-center justify-center rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text'
                         : 'inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                     type="button"
@@ -492,7 +492,7 @@ export default function ProductDialog({
                   </button>
                 )}
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   type="button"
                   onClick={() => onToggleSave(current.id)}
                 >
@@ -504,7 +504,7 @@ export default function ProductDialog({
                   {saved ? 'Saved' : 'Save'}
                 </button>
                 <button
-                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   type="button"
                   aria-label="Copy listing link"
                   onClick={async () => {
@@ -727,7 +727,7 @@ export default function ProductDialog({
                     : `Confirm order · ${formatPrice(computedOrderTotal)}`}
                 </button>
                 <button
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -768,7 +768,7 @@ export default function ProductDialog({
                   {submitting ? 'Submitting...' : 'Submit report'}
                 </button>
                 <button
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   type="button"
                   onClick={() => setActivePanel('details')}
                 >
@@ -793,7 +793,7 @@ export default function ProductDialog({
         >
           <button
             type="button"
-            className="rounded-md absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-sx-ink transition-colors hover:bg-sx-primary"
+            className="rounded-md absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center border border-white/30 bg-sx-ink text-white transition-colors hover:bg-sx-primary hover:text-sx-ink"
             aria-label="Close photo zoom"
             onClick={() => setZoomOpen(false)}
           >

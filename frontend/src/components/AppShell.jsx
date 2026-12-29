@@ -148,11 +148,11 @@ export default function AppShell({
   }
 
   const iconBtnBase =
-    'relative hidden h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text-text md:inline-flex'
+    'relative hidden h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text md:inline-flex'
   const sellCtaClass =
-    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-ink bg-sx-ink px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary xl:px-4'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-ink bg-sx-ink px-3 text-sm font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink xl:px-4'
   const signInBtnClass =
-    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-ink bg-white px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text xl:px-4'
+    'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-sx-border bg-white px-3 text-sm font-bold text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-canvas xl:px-4'
 
   return (
     <div className="min-h-screen bg-sx-canvas">
@@ -177,7 +177,7 @@ export default function AppShell({
               aria-current={page === '/' || page === '/marketplace' ? 'page' : undefined}
               className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/' || page === '/marketplace'
-                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  ? "font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-primary after:content-['']"
                   : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -189,7 +189,7 @@ export default function AppShell({
               aria-current={page === '/shop' ? 'page' : undefined}
               className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/shop'
-                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  ? "font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-primary after:content-['']"
                   : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -201,7 +201,7 @@ export default function AppShell({
               aria-current={page === '/seller' || page === '/seller/new' ? 'page' : undefined}
               className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
                 page === '/seller' || page === '/seller/new'
-                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  ? "font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-primary after:content-['']"
                   : 'text-sx-muted'
               }`}
               onClick={closeMenus}
@@ -219,7 +219,7 @@ export default function AppShell({
 
           <div className="flex items-center gap-2">
             <a
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text-text ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text ${
                 page === '/shop' ? 'border-sx-primary text-sx-primary-text' : 'text-sx-ink'
               }`}
               href="#/shop"
@@ -282,7 +282,7 @@ export default function AppShell({
               <div className="relative" ref={notifMenuRef}>
                 <button
                   type="button"
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   aria-haspopup="menu"
                   aria-expanded={notifOpen}
                   aria-label={
@@ -378,7 +378,7 @@ export default function AppShell({
               <div className="relative hidden md:block" ref={profileMenuRef}>
                 <button
                   type="button"
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text-text ${
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white transition-colors hover:border-sx-primary hover:text-sx-primary-text ${
                     profileMenuOpen || page === '/profile' ? 'border-sx-primary text-sx-primary-text' : 'text-sx-ink'
                   }`}
                   aria-haspopup="menu"
@@ -483,7 +483,7 @@ export default function AppShell({
             <button
               ref={mobileToggleRef}
               type="button"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text lg:hidden"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text lg:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="sx-mobile-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -511,7 +511,7 @@ export default function AppShell({
               <img className="block h-8 w-auto" src="/sportx-logo-primary.svg" alt="SportX" />
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-sx-border bg-white text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                 aria-label="Close navigation menu"
                 onClick={() => {
                   setMobileMenuOpen(false)

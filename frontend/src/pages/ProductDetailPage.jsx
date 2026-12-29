@@ -364,11 +364,11 @@ export default function ProductDetailPage({
       {/* Breadcrumbs & Back link */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-sx-muted">
-          <a href="#/" className="font-semibold hover:text-sx-primary-text-text">
+          <a href="#/" className="font-semibold hover:text-sx-primary-text">
             Home
           </a>
           <span aria-hidden="true">/</span>
-          <a href="#/shop" className="font-semibold hover:text-sx-primary-text-text">
+          <a href="#/shop" className="font-semibold hover:text-sx-primary-text">
             Browse Equipment
           </a>
           {current.categorySlug && (
@@ -376,7 +376,7 @@ export default function ProductDetailPage({
               <span aria-hidden="true">/</span>
               <a
                 href={`#/shop?category=${encodeURIComponent(current.categorySlug)}`}
-                className="font-semibold hover:text-sx-primary-text-text"
+                className="font-semibold hover:text-sx-primary-text"
               >
                 {current.category}
               </a>
@@ -388,7 +388,7 @@ export default function ProductDetailPage({
 
         <a
           href="#/shop"
-          className="rounded-md inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+          className="rounded-md inline-flex h-10 items-center gap-1.5 border border-sx-border bg-white px-4 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
         >
           <span aria-hidden="true">←</span>
           <span>Back to Browse Equipment</span>
@@ -535,7 +535,7 @@ export default function ProductDetailPage({
         {/* Right Column: Title, Price, Seller Trust Card, Order / Message */}
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em]">
-            <span className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-text-text">
+            <span className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1 text-sx-primary-text">
               {current.category}
             </span>
             <span className="rounded-md border border-sx-border bg-sx-canvas px-2.5 py-1 text-sx-ink">
@@ -610,7 +610,7 @@ export default function ProductDetailPage({
             <p
               className={`mt-4 border-l-2 px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
+                  ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text'
                   : feedback.type === 'error'
                     ? 'border-sx-danger bg-red-50 text-sx-danger'
                     : 'border-amber-400 bg-amber-50 text-amber-900'
@@ -653,7 +653,7 @@ export default function ProductDetailPage({
                       {current.sellerId ? (
                         <a
                           href={`#/sellers/${current.sellerId}`}
-                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text-text"
+                          className="truncate font-bold text-sx-ink transition-colors hover:text-sx-primary-text"
                         >
                           {current.seller}
                         </a>
@@ -679,7 +679,7 @@ export default function ProductDetailPage({
                 {current.sellerId && (
                   <a
                     href={`#/sellers/${current.sellerId}`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                   >
                     <span>Visit Storefront</span>
                     <Icon name="arrowUpRight" size={13} />
@@ -708,7 +708,7 @@ export default function ProductDetailPage({
                     onClick={() => onMessage(current)}
                     className={
                       canOrder
-                        ? 'inline-flex h-12 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text'
+                        ? 'inline-flex h-12 items-center justify-center rounded-xl border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text'
                         : 'inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-sx-primary bg-sx-primary px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary-hover hover:bg-sx-primary-hover'
                     }
                   >
@@ -718,7 +718,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => onToggleSave(current.id)}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                 >
                   <Icon
                     name="heart"
@@ -740,7 +740,7 @@ export default function ProductDetailPage({
                     setCopiedLink(true)
                     setTimeout(() => setCopiedLink(false), 2000)
                   }}
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                 >
                   <Icon name={copiedLink ? 'check' : 'share'} size={15} />
                   <span>{copiedLink ? 'Copied link' : 'Share'}</span>
@@ -858,7 +858,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                 >
                   Back
                 </button>
@@ -900,7 +900,7 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => setActivePanel('details')}
-                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                  className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-4 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                 >
                   Cancel
                 </button>

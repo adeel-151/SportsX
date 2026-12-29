@@ -178,7 +178,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
                         <Icon name={item.icon} size={17} />
                       </span>
                       <div>
-                        <p className="m-0 font-display text-sm font-bold text-sx-ink group-hover:text-sx-primary-text-text">
+                        <p className="m-0 font-display text-sm font-bold text-sx-ink group-hover:text-sx-primary-text">
                           {item.label}
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-sx-muted">
@@ -189,7 +189,7 @@ export default function NotFoundPage({ requestedPath = '' }) {
                     <Icon
                       name="arrowUpRight"
                       size={16}
-                      className="mt-1 shrink-0 text-sx-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sx-primary-text-text"
+                      className="mt-1 shrink-0 text-sx-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sx-primary-text"
                     />
                   </a>
                 ))}

@@ -142,7 +142,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           </button>
         </div>
         <a
-          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+          className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
           href="#/orders"
         >
           Back to orders
@@ -160,7 +160,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           description="This order may no longer be available."
           action={
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
               href="#/orders"
             >
               Back to orders
@@ -213,7 +213,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
       )}
       {notice && (
         <p
-          className="rounded-lg mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-text-text"
+          className="rounded-lg mb-4 border-l-2 border-sx-primary bg-sx-primary-soft px-4 py-3 text-sm font-medium text-sx-primary-text"
           role="status"
         >
           {notice}
@@ -425,7 +425,7 @@ export default function OrderDetailPage({ user, orderId, liveRefreshKey = 0, onR
           )}
           {order.orderStatus === 'completed' && (
             <a
-              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+              className="rounded-md inline-flex h-11 items-center justify-center border border-sx-border bg-white px-5 text-sm font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
               href="#/reviews"
             >
               Leave a review

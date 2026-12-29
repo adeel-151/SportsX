@@ -245,7 +245,7 @@ export default function ShopFilterSidebar({
                   className={`h-8 rounded-xl border px-2 text-[11px] font-bold transition-colors ${
                     isActive
                       ? 'border-sx-primary bg-sx-primary text-sx-ink'
-                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text-text'
+                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text'
                   }`}
                 >
                   {preset.label}
@@ -281,7 +281,7 @@ export default function ShopFilterSidebar({
                   className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
                     isSelected
                       ? 'border-sx-primary bg-sx-primary text-sx-ink'
-                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text-text'
+                      : 'border-sx-border bg-sx-canvas text-sx-muted hover:border-sx-primary hover:bg-white hover:text-sx-primary-text'
                   }`}
                 >
                   {cityName}
@@ -368,7 +368,7 @@ export default function ShopFilterSidebar({
                 type="button"
                 disabled={estimating}
                 onClick={runPriceEstimate}
-                className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-sx-ink bg-sx-ink px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:bg-sx-primary disabled:opacity-50"
+                className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-sx-ink bg-sx-ink px-3 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink disabled:opacity-50"
               >
                 {estimating ? 'Checking market...' : 'Estimate market price'}
               </button>

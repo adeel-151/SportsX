@@ -273,7 +273,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                       {item.statusRaw !== 'flagged' && item.statusRaw !== 'removed' ? (
                         <div className="flex items-center gap-1.5">
                           <a
-                            className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text"
+                            className="rounded-md border border-sx-border bg-white px-2.5 py-1.5 text-[11px] font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text"
                             href={`#/seller/edit/${item.id}`}
                           >
                             Edit
@@ -281,7 +281,7 @@ export default function SellerHubPage({ user, onRequireAuth }) {
                           {item.statusRaw !== 'active' && (
                             <button
                               type="button"
-                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
+                              className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-2.5 py-1.5 text-[11px] font-bold text-sx-primary-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
                               onClick={() => handleStatusChange(item.id, 'active')}
                             >
                               Set active

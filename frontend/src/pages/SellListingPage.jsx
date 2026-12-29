@@ -416,7 +416,7 @@ export default function SellListingPage({
                           key={item.label}
                           className={`border px-2 py-0.5 text-[11px] font-semibold ${
                             item.done
-                              ? 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text-text'
+                              ? 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text'
                               : 'border-sx-border bg-white text-sx-muted'
                           }`}
                         >
@@ -557,7 +557,7 @@ export default function SellListingPage({
                         type="button"
                         disabled={classifyingPhoto}
                         onClick={() => classifyPhoto(selectedFiles[0])}
-                        className="rounded-md inline-flex h-8 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text disabled:opacity-50"
+                        className="rounded-md inline-flex h-8 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text disabled:opacity-50"
                       >
                         {classifyingPhoto ? 'Detecting...' : 'Detect sport'}
                       </button>
@@ -678,7 +678,7 @@ export default function SellListingPage({
                     type="button"
                     disabled={estimatingPrice}
                     onClick={requestPriceEstimate}
-                    className="rounded-md inline-flex h-9 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text-text disabled:opacity-50"
+                    className="rounded-md inline-flex h-9 items-center justify-center border border-sx-border bg-white px-3 text-xs font-bold text-sx-ink transition-colors hover:border-sx-primary hover:text-sx-primary-text disabled:opacity-50"
                   >
                     {estimatingPrice ? 'Estimating...' : 'Estimate price'}
                   </button>
@@ -788,7 +788,7 @@ export default function SellListingPage({
                         {idx > 0 && (
                           <button
                             type="button"
-                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
                             onClick={() => makeExistingPrimary(idx)}
                           >
                             Set cover
@@ -862,7 +862,7 @@ export default function SellListingPage({
                           <button
                             type="button"
                             disabled={classifyingPhoto}
-                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text disabled:opacity-50"
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text disabled:opacity-50"
                             onClick={() => classifyPhoto(selectedFiles[index])}
                           >
                             Scan
@@ -871,7 +871,7 @@ export default function SellListingPage({
                         {existingImages.length === 0 && index > 0 && (
                           <button
                             type="button"
-                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+                            className="rounded-md border border-sx-border bg-white px-2 py-0.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
                             onClick={() => makePreviewPrimary(index)}
                           >
                             Set cover
@@ -895,7 +895,7 @@ export default function SellListingPage({
               <p
                 className={`border-l-2 px-4 py-3 text-sm font-medium ${
                   notice.type === 'success'
-                    ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text-text'
+                    ? 'border-sx-primary bg-sx-primary-soft text-sx-primary-text'
                     : 'border-sx-danger bg-red-50 text-sx-danger'
                 }`}
                 role="status"

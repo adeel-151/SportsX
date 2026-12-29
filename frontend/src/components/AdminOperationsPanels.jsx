@@ -118,14 +118,14 @@ export function AdminSystemAuditPanel() {
           <button
             type="button"
             onClick={loadAudit}
-            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
           >
             Refresh
           </button>
           <button
             type="button"
             onClick={() => handleExport('csv')}
-            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+            className="rounded-md border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
           >
             Export CSV
           </button>
@@ -604,7 +604,7 @@ export function AdminOrdersPanel() {
                   <td className="px-5 py-4">
                     <a
                       href={`#/orders/${ord._id}`}
-                      className="rounded-md inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text-text"
+                      className="rounded-md inline-flex border border-sx-border bg-white px-3 py-1.5 text-[11px] font-bold text-sx-ink hover:border-sx-primary hover:text-sx-primary-text"
                     >
                       Inspect
                     </a>
@@ -702,7 +702,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
         </div>
 
         {notice && (
-          <p className="rounded-lg mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-text-text">
+          <p className="rounded-lg mt-4 border-l-2 border-sx-primary bg-sx-primary-soft px-3.5 py-2 text-xs font-semibold text-sx-primary-text">
             {notice}
           </p>
         )}
@@ -823,7 +823,7 @@ export function AdminUserDetailsModal({ userId, currentAdminId, onClose, onUserC
                         'Account reactivated.',
                       )
                     }
-                    className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-text-text hover:bg-sx-primary hover:text-sx-ink"
+                    className="rounded-md border border-sx-primary/25 bg-sx-primary-soft px-3 py-1.5 font-bold text-sx-primary-text hover:bg-sx-primary hover:text-sx-ink"
                   >
                     Reactivate Account
                   </button>
