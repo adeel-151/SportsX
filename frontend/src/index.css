@@ -22,12 +22,12 @@
     --sx-border: #DFE6E1;
     --sx-primary: #16877F;
     --sx-primary-hover: #116B65;
-    --sx-primary-deep: #101C2B;
+    --sx-primary-deep: #0B1120;
     --sx-primary-soft: #E4F2F0;
-    --sx-accent: #C6F36A;
-    --sx-accent-hover: #D3F785;
-    --sx-accent-soft: #F1FBE0;
-    --sx-ink: #101C2B;
+    --sx-accent: #A3E635;
+    --sx-accent-hover: #BEF264;
+    --sx-accent-soft: #ECFCCB;
+    --sx-ink: #0B1120;
     --sx-muted: #687580;
     --sx-subtle: #83909B;
     --sx-danger: #C43D3D;
@@ -53,7 +53,7 @@
   a[class*="inline-flex"][class*="border"] { border-radius: 0.375rem; }
   button, input, select, textarea { font: inherit; border-radius: 0.375rem; }
   button, a, select { cursor: pointer; }
-  button { border: 0; text-decoration: none; }
+  button { border: 0; padding: 0; background-color: transparent; text-decoration: none; }
   :focus-visible { outline: 2px solid var(--sx-primary); outline-offset: 3px; }
 }
 
@@ -71,7 +71,7 @@
 
   .sx-hero { @apply relative isolate flex min-h-[540px] items-center overflow-hidden bg-sx-ink py-16 text-white md:min-h-[600px] md:py-20 lg:min-h-[640px] 2xl:min-h-[700px]; }
   .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[center_45%]; }
-  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0A1320]/95 via-[#0A1320]/80 to-[#0A1320]/35 md:via-[#0A1320]/75 md:to-[#0A1320]/25; }
+  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0B1120]/95 via-[#0B1120]/80 to-[#0B1120]/35 md:via-[#0B1120]/75 md:to-[#0B1120]/25; }
   .sx-hero-content { @apply relative z-10 max-w-2xl min-[2400px]:max-w-3xl; }
   .sx-hero-eyebrow { @apply mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
   .sx-hero-dot { @apply h-2 w-2 rounded-full bg-sx-accent; }
@@ -92,18 +92,10 @@
   .sx-hero-stat span { @apply text-xs text-white/70; }
 
   .sx-categories-section, .sx-catalog-section, .sx-seller-section { @apply py-14 md:py-16 2xl:py-20; }
-  .sx-categories-section { @apply bg-white; }
-  .sx-category-grid { @apply grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5 2xl:gap-5; }
-  .sx-category-card { @apply relative flex min-h-40 flex-col justify-between rounded-lg border border-sx-border bg-sx-canvas p-5 text-left text-sx-ink transition-all hover:-translate-y-0.5 hover:border-sx-primary hover:bg-white hover:shadow-md 2xl:min-h-44 min-[2400px]:min-h-48; }
-  .sx-category-top { @apply flex items-start justify-between gap-2; }
-  .sx-category-icon { @apply inline-flex h-12 w-12 items-center justify-center rounded-md border border-sx-border bg-white text-sx-primary transition-colors; }
-  .sx-category-card:hover .sx-category-icon { @apply border-sx-primary bg-sx-primary text-white; }
-  .sx-category-arrow { @apply inline-flex h-8 w-8 items-center justify-center text-sx-subtle transition-all; }
-  .sx-category-card:hover .sx-category-arrow { @apply translate-x-0.5 -translate-y-0.5 text-sx-primary; }
-  .sx-category-bottom { @apply mt-5 flex flex-col gap-0.5; }
-  .sx-category-bottom strong { @apply font-display text-base font-bold tracking-tight text-sx-ink; }
-  .sx-category-bottom span { @apply text-xs font-medium text-sx-muted; }
-  .sx-category-card.is-selected { @apply border-sx-primary bg-white outline outline-2 outline-sx-primary outline-offset-2; }
+  .sx-categories-section { @apply bg-sx-canvas; }
+  .sx-category-grid { @apply grid grid-cols-1 gap-3 sm:grid-cols-2; }
+  .sx-category-card { @apply flex items-center justify-between gap-3 rounded-xl border border-sx-border/80 bg-white px-3.5 py-3 text-left text-sx-ink transition-all hover:border-sx-ink hover:shadow-sm; }
+  .sx-category-card.is-active { @apply border-sx-ink bg-white shadow-sm ring-1 ring-sx-ink/10; }
 
   .sx-catalog-head { @apply flex-wrap; }
   .sx-catalog-head-actions { @apply flex flex-wrap items-center gap-5; }
@@ -167,7 +159,6 @@
     .sx-hero-meta { @apply mt-8 gap-x-6 gap-y-4; }
     .sx-section-head { @apply items-start; }
     .sx-catalog-head-actions { @apply w-full justify-between; }
-    .sx-category-card { @apply min-h-32 p-4; }
   }
 }
 

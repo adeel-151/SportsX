@@ -81,6 +81,53 @@ const TRUST_GUIDANCE = [
   },
 ]
 
+const CATEGORY_SPOTLIGHT_COPY = {
+  cricket: {
+    headline: 'English Willow Bats & Match Kits',
+    description: 'Pre-loved willow bats, batting pads, helmets, and wicketkeeping gear from local players.',
+  },
+  football: {
+    headline: 'Firm Ground Boots & Match Balls',
+    description: 'Turf cleats, match footballs, goalkeeper gloves, and club training equipment.',
+  },
+  badminton: {
+    headline: 'Carbon Rackets & Court Gear',
+    description: 'Lightweight graphite rackets, shuttle tubes, grips, and padded court bags.',
+  },
+  tennis: {
+    headline: 'Graphite Rackets & Court Essentials',
+    description: 'Match-ready tennis and squash rackets, strings, dampeners, and court accessories.',
+  },
+  'gym-fitness': {
+    headline: 'Dumbbells, Benches & Strength Gear',
+    description: 'Home gym weights, barbells, kettlebells, resistance bands, and conditioning gear.',
+  },
+  fitness: {
+    headline: 'Dumbbells, Benches & Strength Gear',
+    description: 'Home gym weights, barbells, kettlebells, resistance bands, and conditioning gear.',
+  },
+  basketball: {
+    headline: 'Game Balls, Hoops & Court Gear',
+    description: 'Indoor and outdoor basketballs, portable backboards, and court training kits.',
+  },
+  cycling: {
+    headline: 'Road, Trail & Commuter Bikes',
+    description: 'Pre-loved mountain bikes, road frames, helmets, and cycling accessories.',
+  },
+  'running-footwear': {
+    headline: 'Running Shoes & Track Footwear',
+    description: 'Cushioned road trainers, sprint spikes, and athletic footwear across top brands.',
+  },
+  swimming: {
+    headline: 'Goggles, Fins & Pool Essentials',
+    description: 'Anti-fog swim goggles, training kickboards, fins, and lap swimming gear.',
+  },
+  'other-sports': {
+    headline: 'Hockey, Boxing & Club Equipment',
+    description: 'Field hockey sticks, boxing gloves, table tennis paddles, and specialty sports gear.',
+  },
+}
+
 const SMART_SEARCH_PROMPTS = [
   'Used cricket bat under 20k in Lahore',
   'Like new badminton racket',
@@ -286,6 +333,7 @@ export default function MarketplacePage({
   const [parsingSearch, setParsingSearch] = useState(false)
   const [compareItems, setCompareItems] = useState([])
   const [compareModalOpen, setCompareModalOpen] = useState(false)
+  const [previewCategorySlug, setPreviewCategorySlug] = useState('')
 
   const toggleCompare = useCallback((item) => {
     if (!item?.id) return
@@ -789,49 +837,153 @@ export default function MarketplacePage({
           </section>
 
           {/* PHASE 4 — SPORTS CATEGORIES SECTION */}
-          {categories.length > 0 && (
-            <section className="sx-categories-section" id="categories">
-              <div className="sx-container">
-                <div className="sx-section-head">
-                  <div>
-                    <p className="sx-eyebrow">Sports Categories</p>
-                    <h2 className="sx-section-title">Explore Equipment by Sport</h2>
-                    <p className="sx-section-desc">
-                      Choose a sport below to filter active listings and find equipment suited to your game.
-                    </p>
+          {categories.length > 0 && (() => {
+            const seenProductIds = new Set()
+            const categoryCounts = {}
+            for (const item of [...recentlyListed, ...trendingItems]) {
+              if (!item?.id || seenProductIds.has(item.id)) continue
+              seenProductIds.add(item.id)
+              const slugKey = String(item.categorySlug || '').toLowerCase()
+              if (slugKey) {
+                categoryCounts[slugKey] = (categoryCounts[slugKey] || 0) + 1
+              }
+            }
+            const getCategoryCount = (cat) => {
+              if (typeof cat.productCount === 'number' && cat.productCount > 0) return cat.productCount
+              const slugKey = String(cat.slug || '').toLowerCase()
+              return categoryCounts[slugKey] || 0
+            }
+            const activePreviewCat =
+              categories.find((c) => c.slug === previewCategorySlug) || categories[0]
+            const activePreviewSlug = activePreviewCat?.slug || ''
+            const spotlightMeta = CATEGORY_SPOTLIGHT_COPY[activePreviewSlug] || {
+              headline: `${activePreviewCat?.name || 'Sports'} Equipment`,
+              description: `Discover quality pre-loved and new ${(activePreviewCat?.name || 'sports').toLowerCase()} gear listed by players across Pakistan.`,
+            }
+            const spotlightCount = activePreviewCat ? getCategoryCount(activePreviewCat) : 0
+
+            return (
+              <section className="sx-categories-section" id="categories">
+                <div className="sx-container">
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-stretch xl:gap-10">
+                    {/* Left Column: Header + 2-Column Interactive Category Directory */}
+                    <div className="flex flex-col justify-between">
+                      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                          <p className="sx-eyebrow mb-1.5">Marketplace Directory</p>
+                          <h2 className="sx-section-title">Browse by Category</h2>
+                        </div>
+                        <a
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-sx-ink transition-colors hover:text-sx-primary"
+                          href="#/shop"
+                        >
+                          <span>View all gear</span>
+                          <Icon name="arrowRight" size={15} />
+                        </a>
+                      </div>
+
+                      <div className="sx-category-grid">
+                        {categories.map((cat) => {
+                          const isActive = cat.slug === activePreviewSlug
+                          const count = getCategoryCount(cat)
+                          return (
+                            <a
+                              key={cat._id || cat.slug}
+                              className={`sx-category-card group ${isActive ? 'is-active' : ''}`}
+                              href={`#/shop?category=${encodeURIComponent(cat.slug)}`}
+                              onMouseEnter={() => setPreviewCategorySlug(cat.slug)}
+                              onFocus={() => setPreviewCategorySlug(cat.slug)}
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                    isActive
+                                      ? 'bg-sx-ink text-sx-accent'
+                                      : 'bg-sx-canvas text-sx-muted group-hover:bg-sx-ink group-hover:text-sx-accent'
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={20} />
+                                </span>
+                                <div className="min-w-0">
+                                  <strong className="block truncate font-display text-sm font-bold text-sx-ink">
+                                    {cat.name}
+                                  </strong>
+                                  <span className="block truncate text-xs font-medium text-sx-muted">
+                                    {count > 0
+                                      ? `${count} ${count === 1 ? 'listing' : 'listings'}`
+                                      : 'Browse gear'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <span
+                                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                  isActive
+                                    ? 'bg-sx-accent text-sx-ink'
+                                    : 'text-sx-subtle group-hover:bg-sx-accent group-hover:text-sx-ink'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                <Icon name="arrowRight" size={14} />
+                              </span>
+                            </a>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right Column: Dynamic Category Image Spotlight Card */}
+                    {activePreviewCat && (
+                      <div
+                        id="category-spotlight"
+                        className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl bg-sx-ink p-6 text-white shadow-lg sm:min-h-[380px] sm:p-7 lg:min-h-full"
+                      >
+                        <img
+                          key={activePreviewCat.slug}
+                          src={getCategoryImage(activePreviewCat.slug)}
+                          alt={`${activePreviewCat.name} sports equipment`}
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sx-ink/95 via-sx-ink/50 to-sx-ink/35"
+                          aria-hidden="true"
+                        />
+
+                        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 rounded-full bg-sx-ink/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-sx-accent backdrop-blur-sm">
+                            <span className="h-1.5 w-1.5 rounded-full bg-sx-accent" aria-hidden="true" />
+                            <span>{activePreviewCat.name}</span>
+                          </span>
+                          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                            {spotlightCount > 0
+                              ? `${spotlightCount} Active ${spotlightCount === 1 ? 'Listing' : 'Listings'}`
+                              : 'SportX Directory'}
+                          </span>
+                        </div>
+
+                        <div className="relative z-10 mt-16">
+                          <h3 className="m-0 font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
+                            {spotlightMeta.headline}
+                          </h3>
+                          <p className="mt-2.5 max-w-md text-sm leading-6 text-white/75">
+                            {spotlightMeta.description}
+                          </p>
+                          <a
+                            href={`#/shop?category=${encodeURIComponent(activePreviewCat.slug)}`}
+                            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-sx-accent px-5 text-sm font-bold text-sx-ink transition-colors hover:bg-sx-accent-hover"
+                          >
+                            <span>Explore {activePreviewCat.name}</span>
+                            <Icon name="arrowRight" size={16} />
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <a className="sx-text-link" href="#/shop">
-                    <span>Explore All Categories</span>
-                    <Icon name="arrowUpRight" size={15} />
-                  </a>
                 </div>
-
-                <div className="sx-category-grid">
-                  {categories.map((cat) => (
-                    <a
-                      key={cat._id || cat.slug}
-                      className="sx-category-card"
-                      href={`#/shop?category=${encodeURIComponent(cat.slug)}`}
-                    >
-                      <div className="sx-category-top">
-                        <span className="sx-category-icon" aria-hidden="true">
-                          <SportIcon name={getSportIconName(cat.icon || cat.slug)} size={26} />
-                        </span>
-                        <span className="sx-category-arrow" aria-hidden="true">
-                          <Icon name="arrowUpRight" size={16} />
-                        </span>
-                      </div>
-
-                      <div className="sx-category-bottom">
-                        <strong>{cat.name}</strong>
-                        <span>Browse gear</span>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
+              </section>
+            )
+          })()}
 
           {/* RECENTLY LISTED HORIZONTAL CAROUSEL */}
           <LandingCarouselSection

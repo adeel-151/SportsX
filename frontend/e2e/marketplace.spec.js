@@ -755,7 +755,9 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('header').getByRole('link', { name: /Messages/i })).toHaveCount(0)
 
     await expect(page.locator('.sx-category-card', { hasText: 'Cricket' })).toBeVisible()
-    await expect(page.locator('#categories img')).toHaveCount(0)
+    await expect(page.locator('#category-spotlight img')).toBeVisible()
+    await page.locator('.sx-category-card', { hasText: 'Cycling' }).hover()
+    await expect(page.locator('#category-spotlight').getByRole('link', { name: /Explore Cycling/i })).toBeVisible()
     expect(await page.locator('#categories svg').count()).toBeGreaterThanOrEqual(10)
 
     // Landing page horizontal carousels (Recently Listed + Trending Items) + For SportX Sellers section

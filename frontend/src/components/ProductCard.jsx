@@ -12,15 +12,15 @@ export default function ProductCard({
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-xl border border-sx-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-sx-primary/40 hover:shadow-lg">
-      <div className="relative aspect-[4/3] overflow-hidden bg-sx-soft">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-xl bg-sx-soft">
         <button
           type="button"
-          className="block h-full w-full rounded-none"
+          className="m-0 block h-full w-full overflow-hidden rounded-none border-0 bg-transparent p-0"
           onClick={() => onSelect(product)}
           aria-label={`View ${product.name}`}
         >
           <img
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="block h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
             src={product.thumbnail || product.image || fallbackImage}
             alt={product.image ? product.name : `${product.category} sports equipment`}
             loading="lazy"
@@ -58,7 +58,7 @@ export default function ProductCard({
         <h3 className="mt-1.5 min-h-[2.75rem]">
           <button
             type="button"
-            className="line-clamp-2 w-full rounded-none text-left font-display text-[15px] font-bold leading-snug text-sx-ink transition-colors hover:text-sx-primary"
+            className="m-0 line-clamp-2 w-full rounded-none border-0 bg-transparent p-0 text-left font-display text-[15px] font-bold leading-snug text-sx-ink transition-colors hover:text-sx-primary"
             onClick={() => onSelect(product)}
             title={product.name}
           >

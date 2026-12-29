@@ -174,8 +174,11 @@ export default function AppShell({
           <nav className="hidden items-center gap-4 lg:flex xl:gap-7 2xl:gap-10" aria-label="Primary navigation">
             <a
               href="#/"
-              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
-                page === '/' || page === '/marketplace' ? 'text-sx-primary' : 'text-sx-muted'
+              aria-current={page === '/' || page === '/marketplace' ? 'page' : undefined}
+              className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/' || page === '/marketplace'
+                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  : 'text-sx-muted'
               }`}
               onClick={closeMenus}
             >
@@ -183,8 +186,11 @@ export default function AppShell({
             </a>
             <a
               href="#/shop"
-              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
-                page === '/shop' ? 'text-sx-primary' : 'text-sx-muted'
+              aria-current={page === '/shop' ? 'page' : undefined}
+              className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/shop'
+                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  : 'text-sx-muted'
               }`}
               onClick={closeMenus}
             >
@@ -192,8 +198,11 @@ export default function AppShell({
             </a>
             <a
               href="#/seller"
-              className={`whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
-                page === '/seller' ? 'text-sx-primary' : 'text-sx-muted'
+              aria-current={page === '/seller' || page === '/seller/new' ? 'page' : undefined}
+              className={`relative whitespace-nowrap py-2 text-sm font-semibold transition-colors hover:text-sx-ink ${
+                page === '/seller' || page === '/seller/new'
+                  ? 'font-bold text-sx-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-sx-accent'
+                  : 'text-sx-muted'
               }`}
               onClick={closeMenus}
             >
@@ -201,7 +210,7 @@ export default function AppShell({
             </a>
             <a
               href="#how-it-works"
-              className="whitespace-nowrap py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
+              className="relative whitespace-nowrap py-2 text-sm font-semibold text-sx-muted transition-colors hover:text-sx-ink"
               onClick={(event) => handleSectionLink(event, 'how-it-works')}
             >
               How It Works
