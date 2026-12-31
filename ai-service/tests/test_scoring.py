@@ -71,7 +71,17 @@ class SportXAIServiceTests(unittest.TestCase):
         ]
 
     def test_health_endpoint_contract(self):
-        self.assertEqual(health(), {"service": "sportx-ai", "status": "ok"})
+        before = health()
+        self.assertEqual(before["service"], "sportx-ai")
+        self.assertEqual(before["status"], "ok")
+        self.assertIn("version", before)
+        self.assertIsInstance(before["uptimeSeconds"], int)
+        self.assertIn(before["visionProvider"], ("clip-external", "heuristic-vision"))
+        self.assertIsInstance(before["requestCounts"], dict)
+        prev_rec = before["requestCounts"]["/recommendations"]
+        recommend(RecommendationRequest(candidates=self.candidates, limit=2))
+        after = health()
+        self.assertEqual(after["requestCounts"]["/recommendations"], prev_rec + 1)
 
     def test_personalized_recommendations_prioritize_user_affinity(self):
         result = recommend(

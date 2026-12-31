@@ -9,6 +9,12 @@ import {
   User,
 } from '../models/index.js'
 import { recordAdminAudit } from '../services/activity.service.js'
+import {
+  estimatePriceFromAi,
+  getAiTelemetrySummary,
+  getRecommendationsFromAi,
+  parseSearchWithAi,
+} from '../services/ai.service.js'
 import { getSystemAuditSnapshot } from '../services/telemetry.service.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -696,6 +702,10 @@ export const exportSystemAudit = asyncHandler(async (req, res) => {
       ['Database Ping (ms)', audit.dependencies.database.pingMs ?? 'N/A'].map(csvEscape).join(','),
       ['AI Service Status', audit.dependencies.aiService.status].map(csvEscape).join(','),
       ['AI Service Ping (ms)', audit.dependencies.aiService.pingMs ?? 'N/A'].map(csvEscape).join(','),
+      ['AI Vision Provider', audit.dependencies.aiService.visionProvider || 'heuristic-vision'].map(csvEscape).join(','),
+      ['AI Circuit State', audit.ai?.telemetry?.circuitState || 'closed'].map(csvEscape).join(','),
+      ['AI Total Calls', audit.ai?.telemetry?.totalCalls ?? 0].map(csvEscape).join(','),
+      ['AI Fallback Rate (%)', audit.ai?.telemetry?.fallbackRatePct ?? 0].map(csvEscape).join(','),
       ['Avg Latency (ms)', audit.api.avgLatencyMs].map(csvEscape).join(','),
       ['P95 Latency (ms)', audit.api.p95LatencyMs].map(csvEscape).join(','),
       ['P99 Latency (ms)', audit.api.p99LatencyMs].map(csvEscape).join(','),
@@ -710,6 +720,134 @@ export const exportSystemAudit = asyncHandler(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Content-Disposition', 'attachment; filename="sportx-system-audit.json"')
   return res.status(200).send(JSON.stringify(audit, null, 2))
+})
+
+export const runAiDiagnostics = asyncHandler(async (_req, res) => {
+  const sampleCategories = [
+    { id: 'diag-cricket', slug: 'cricket', name: 'Cricket' },
+    { id: 'diag-badminton', slug: 'badminton', name: 'Badminton' },
+    { id: 'diag-football', slug: 'football', name: 'Football' },
+  ]
+  const sampleCandidates = [
+    {
+      id: 'diag-1',
+      title: 'CA Pro English Willow Cricket Bat',
+      brand: 'CA',
+      categorySlug: 'cricket',
+      categoryName: 'Cricket',
+      condition: 'good',
+      price: 18500,
+      city: 'Lahore',
+      viewsCount: 24,
+      wishlistCount: 4,
+    },
+    {
+      id: 'diag-2',
+      title: 'CA Gold Match Cricket Bat',
+      brand: 'CA',
+      categorySlug: 'cricket',
+      categoryName: 'Cricket',
+      condition: 'like_new',
+      price: 23000,
+      city: 'Karachi',
+      viewsCount: 19,
+      wishlistCount: 3,
+    },
+    {
+      id: 'diag-3',
+      title: 'Yonex Astrox Carbon Badminton Racket',
+      brand: 'Yonex',
+      categorySlug: 'badminton',
+      categoryName: 'Badminton',
+      condition: 'new',
+      price: 14500,
+      city: 'Islamabad',
+      viewsCount: 35,
+      wishlistCount: 6,
+    },
+  ]
+
+  const measure = async (moduleName, endpoint, fn, summarize) => {
+    const startNs = process.hrtime.bigint()
+    try {
+      const result = await fn()
+      const latencyMs = Math.round((Number(process.hrtime.bigint() - startNs) / 1e6) * 100) / 100
+      return {
+        module: moduleName,
+        endpoint,
+        ok: true,
+        source: result?.source || 'catalog-fallback',
+        latencyMs,
+        detail: summarize(result),
+      }
+    } catch (err) {
+      const latencyMs = Math.round((Number(process.hrtime.bigint() - startNs) / 1e6) * 100) / 100
+      return {
+        module: moduleName,
+        endpoint,
+        ok: false,
+        source: 'error',
+        latencyMs,
+        detail: err.message || 'Diagnostic check failed',
+      }
+    }
+  }
+
+  const checks = await Promise.all([
+    measure(
+      'Natural-Language Search',
+      '/parse-search',
+      () =>
+        parseSearchWithAi({
+          query: 'used cricket bat under 20k in lhr',
+          categories: sampleCategories,
+        }),
+      (r) =>
+        r?.isNaturalLanguage
+          ? `Extracted ${r.filters?.category || 'sport'} · ${r.filters?.city || 'city'} · max PKR ${r.filters?.maxPrice || '—'}`
+          : 'Parsed as literal search',
+    ),
+    measure(
+      'Fair Price Estimator',
+      '/estimate-price',
+      () =>
+        estimatePriceFromAi({
+          categorySlug: 'cricket',
+          condition: 'good',
+          brand: 'CA',
+          title: 'CA Cricket Bat',
+          comparables: sampleCandidates,
+        }),
+      (r) =>
+        r?.hasEstimate
+          ? `Suggested PKR ${Number(r.suggestedPrice).toLocaleString()} (${r.confidence} confidence)`
+          : 'Insufficient comparables',
+    ),
+    measure(
+      'Personalized Recommendations',
+      '/recommendations',
+      () =>
+        getRecommendationsFromAi({
+          candidates: sampleCandidates,
+          interactions: [{ categorySlug: 'cricket', eventType: 'search', searchQuery: 'willow bat', weight: 2 }],
+          wishlistProductIds: [],
+          preferredCity: 'Lahore',
+          limit: 2,
+        }),
+      (r) => `Ranked ${r?.items?.length || 0} items (${r?.mode || 'trending'} mode)`,
+    ),
+  ])
+
+  res.status(200).json({
+    success: true,
+    data: {
+      diagnostics: {
+        checkedAt: new Date().toISOString(),
+        checks,
+        telemetry: getAiTelemetrySummary(),
+      },
+    },
+  })
 })
 
 export const getLoginLogs = asyncHandler(async (req, res) => {

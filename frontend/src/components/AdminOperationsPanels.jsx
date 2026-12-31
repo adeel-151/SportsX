@@ -44,6 +44,8 @@ export function AdminSystemAuditPanel() {
   const [adminLogs, setAdminLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [autoRefresh, setAutoRefresh] = useState(false)
+  const [runningDiagnostics, setRunningDiagnostics] = useState(false)
+  const [diagnostics, setDiagnostics] = useState(null)
   const [error, setError] = useState('')
 
   const loadAudit = useCallback(async () => {
@@ -91,6 +93,33 @@ export function AdminSystemAuditPanel() {
       )
     } catch (err) {
       setError(err.message || 'Export failed.')
+    }
+  }
+
+  const handleRunAiDiagnostics = async () => {
+    setRunningDiagnostics(true)
+    setError('')
+    try {
+      const res = await adminApi.runAiDiagnostics()
+      const diag = res?.data?.diagnostics || null
+      setDiagnostics(diag)
+      if (diag?.telemetry) {
+        setAudit((prev) =>
+          prev
+            ? {
+                ...prev,
+                ai: {
+                  ...(prev.ai || {}),
+                  telemetry: diag.telemetry,
+                },
+              }
+            : prev,
+        )
+      }
+    } catch (err) {
+      setError(err.message || 'Could not run AI smoke test.')
+    } finally {
+      setRunningDiagnostics(false)
     }
   }
 
@@ -214,11 +243,168 @@ export function AdminSystemAuditPanel() {
               <strong className="mt-2 block font-display text-2xl font-extrabold text-sx-ink">
                 {formatUptime(audit.runtime.uptimeSeconds)}
               </strong>
-              <small className="mt-1 block text-xs text-sx-subtle">
+                <small className="mt-1 block text-xs text-sx-subtle">
                 Heap: {audit.runtime.heapUsedMb} MB · Live Sockets: {audit.runtime.connectedSockets}
               </small>
             </div>
           </div>
+
+          {/* AI Engine & Intelligence Operations */}
+          <section
+            className="rounded-lg border border-sx-border bg-white p-4 sm:p-5"
+            aria-label="AI Engine and Intelligence Operations"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border pb-3.5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="m-0 font-display text-sm font-extrabold text-sx-ink">
+                    AI Engine &amp; Intelligence Monitor
+                  </h3>
+                  <span className="rounded-full border border-sx-border bg-sx-canvas px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sx-ink">
+                    {audit.dependencies.aiService.visionProvider === 'clip-external'
+                      ? 'CLIP Vision AI'
+                      : 'Heuristic Vision'}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      audit.ai?.telemetry?.circuitState === 'open'
+                        ? 'border-amber-300 bg-amber-50 text-amber-800'
+                        : 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text'
+                    }`}
+                  >
+                    Circuit: {audit.ai?.telemetry?.circuitState || 'closed'}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-sx-muted">
+                  Live Python FastAPI health, fallback rates, catalog AI metadata adoption, and on-demand smoke diagnostics.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={runningDiagnostics}
+                onClick={handleRunAiDiagnostics}
+                className="inline-flex h-9 items-center justify-center rounded-md border border-sx-ink bg-sx-ink px-3.5 text-xs font-bold text-white transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink disabled:opacity-50"
+              >
+                {runningDiagnostics ? 'Running AI check...' : 'Run AI Smoke Test'}
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-lg border border-sx-border bg-sx-canvas p-3.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  AI Invocations &amp; Fallback
+                </span>
+                <strong className="mt-1.5 block font-display text-xl font-extrabold text-sx-ink">
+                  {audit.ai?.telemetry?.totalCalls ?? 0} calls
+                </strong>
+                <small className="mt-1 block text-xs text-sx-subtle">
+                  Live Python: {audit.ai?.telemetry?.aiServiceCalls ?? 0} · Fallback:{' '}
+                  {audit.ai?.telemetry?.fallbackRatePct ?? 0}%
+                </small>
+              </div>
+
+              <div className="rounded-lg border border-sx-border bg-sx-canvas p-3.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  Catalog AI Adoption
+                </span>
+                <strong className="mt-1.5 block font-display text-xl font-extrabold text-sx-ink">
+                  {audit.ai?.adoption?.aiCategorizedListings ?? 0} /{' '}
+                  {audit.ai?.adoption?.activeListings ?? 0}
+                </strong>
+                <small className="mt-1 block text-xs text-sx-subtle">
+                  AI-categorized active listings · {audit.ai?.adoption?.aiPricedListings ?? 0} with price range
+                </small>
+              </div>
+
+              <div className="rounded-lg border border-sx-border bg-sx-canvas p-3.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sx-muted">
+                  30-Day Learning Signals
+                </span>
+                <strong className="mt-1.5 block font-display text-xl font-extrabold text-sx-ink">
+                  {audit.ai?.adoption?.interactions30d?.total ?? 0} events
+                </strong>
+                <small className="mt-1 block text-xs text-sx-subtle">
+                  Views {audit.ai?.adoption?.interactions30d?.view ?? 0} · Searches{' '}
+                  {audit.ai?.adoption?.interactions30d?.search ?? 0} · Saves{' '}
+                  {audit.ai?.adoption?.interactions30d?.wishlist ?? 0} · Orders{' '}
+                  {audit.ai?.adoption?.interactions30d?.order ?? 0}
+                </small>
+              </div>
+            </div>
+
+            {diagnostics?.checks?.length > 0 && (
+              <div className="mt-4 rounded-lg border border-sx-primary/40 bg-sx-primary-soft/45 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-xs font-extrabold uppercase tracking-wider text-sx-ink">
+                    Latest AI Smoke Test Results
+                  </strong>
+                  <span className="text-[11px] text-sx-muted">
+                    Checked {formatTime(diagnostics.checkedAt)}
+                  </span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-3">
+                  {diagnostics.checks.map((chk) => (
+                    <div
+                      key={chk.endpoint}
+                      className="rounded-md border border-sx-border bg-white p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="font-bold text-sx-ink">{chk.module}</strong>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            chk.ok
+                              ? 'border-sx-primary/40 bg-sx-primary-soft text-sx-primary-text'
+                              : 'border-red-200 bg-red-50 text-sx-danger'
+                          }`}
+                        >
+                          {chk.ok ? chk.source : 'failed'}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-sx-muted">{chk.detail}</p>
+                      <span className="mt-1 block font-mono text-[10px] text-sx-subtle">
+                        {chk.endpoint} · {chk.latencyMs} ms
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {audit.ai?.telemetry?.endpoints?.length > 0 && (
+              <div className="mt-4 overflow-x-auto rounded-md border border-sx-border">
+                <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
+                  <thead>
+                    <tr className="border-b border-sx-border bg-sx-canvas text-[10px] font-bold uppercase tracking-wider text-sx-muted">
+                      <th className="px-3.5 py-2">AI Endpoint</th>
+                      <th className="px-3.5 py-2">Calls</th>
+                      <th className="px-3.5 py-2">Live AI</th>
+                      <th className="px-3.5 py-2">Fallback %</th>
+                      <th className="px-3.5 py-2">Avg / Max</th>
+                      <th className="px-3.5 py-2">Last Source</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sx-border">
+                    {audit.ai.telemetry.endpoints.map((ep) => (
+                      <tr key={ep.endpoint}>
+                        <td className="px-3.5 py-2 font-mono text-[11px] text-sx-ink">
+                          {ep.endpoint}
+                        </td>
+                        <td className="px-3.5 py-2 text-sx-muted">{ep.totalCalls}</td>
+                        <td className="px-3.5 py-2 font-semibold text-sx-ink">
+                          {ep.aiServiceCalls}
+                        </td>
+                        <td className="px-3.5 py-2 text-sx-muted">{ep.fallbackRatePct}%</td>
+                        <td className="px-3.5 py-2 font-semibold text-sx-ink">
+                          {ep.avgLatencyMs} / {ep.maxLatencyMs} ms
+                        </td>
+                        <td className="px-3.5 py-2 text-sx-muted">{ep.lastSource}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="rounded-md border border-sx-border bg-white">

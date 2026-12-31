@@ -407,14 +407,122 @@ export function fallbackEstimatePrice({
   }
 }
 
-async function invokeAiEndpoint(endpointPath, payload, fallbackFn, fetchImpl = globalThis.fetch) {
-  const { baseUrl, apiKey, enabled } = getAiServiceConfig()
-  if (!enabled || typeof fetchImpl !== 'function') {
-    return { ...fallbackFn(payload), source: 'catalog-fallback' }
+const AI_ENDPOINT_TIMEOUT_MS = {
+  '/classify-image': 7500,
+}
+const DEFAULT_AI_TIMEOUT_MS = 2500
+const CIRCUIT_FAILURE_THRESHOLD = 3
+const CIRCUIT_COOLDOWN_MS = 30_000
+
+const aiEndpointStats = new Map()
+let consecutiveAiFailures = 0
+let aiCircuitOpenUntil = 0
+
+function recordAiCall(endpointPath, { source, durationMs, errorMessage = '' }) {
+  const bucket = aiEndpointStats.get(endpointPath) || {
+    endpoint: endpointPath,
+    totalCalls: 0,
+    aiServiceCalls: 0,
+    fallbackCalls: 0,
+    totalLatencyMs: 0,
+    maxLatencyMs: 0,
+    lastSource: source,
+    lastError: '',
+    lastErrorAt: null,
   }
 
+  bucket.totalCalls += 1
+  if (source === 'ai-service') {
+    bucket.aiServiceCalls += 1
+  } else {
+    bucket.fallbackCalls += 1
+  }
+  const cleanMs = Math.round(Math.max(0, durationMs) * 100) / 100
+  bucket.totalLatencyMs += cleanMs
+  if (cleanMs > bucket.maxLatencyMs) bucket.maxLatencyMs = cleanMs
+  bucket.lastSource = source
+  if (errorMessage) {
+    bucket.lastError = String(errorMessage).slice(0, 180)
+    bucket.lastErrorAt = new Date().toISOString()
+  }
+
+  aiEndpointStats.set(endpointPath, bucket)
+}
+
+export function getAiTelemetrySummary() {
+  const { enabled } = getAiServiceConfig()
+  const now = Date.now()
+  const circuitOpen = enabled && aiCircuitOpenUntil > now
+  const endpoints = Array.from(aiEndpointStats.values())
+    .map((entry) => ({
+      endpoint: entry.endpoint,
+      totalCalls: entry.totalCalls,
+      aiServiceCalls: entry.aiServiceCalls,
+      fallbackCalls: entry.fallbackCalls,
+      fallbackRatePct:
+        entry.totalCalls > 0
+          ? Math.round((entry.fallbackCalls / entry.totalCalls) * 10000) / 100
+          : 0,
+      avgLatencyMs:
+        entry.totalCalls > 0
+          ? Math.round((entry.totalLatencyMs / entry.totalCalls) * 100) / 100
+          : 0,
+      maxLatencyMs: entry.maxLatencyMs,
+      lastSource: entry.lastSource,
+      lastError: entry.lastError,
+      lastErrorAt: entry.lastErrorAt,
+    }))
+    .sort((a, b) => b.totalCalls - a.totalCalls)
+
+  const totalCalls = endpoints.reduce((sum, item) => sum + item.totalCalls, 0)
+  const aiServiceCalls = endpoints.reduce((sum, item) => sum + item.aiServiceCalls, 0)
+  const fallbackCalls = endpoints.reduce((sum, item) => sum + item.fallbackCalls, 0)
+
+  return {
+    configured: enabled,
+    circuitState: circuitOpen ? 'open' : 'closed',
+    circuitRemainingMs: circuitOpen ? aiCircuitOpenUntil - now : 0,
+    consecutiveFailures: consecutiveAiFailures,
+    totalCalls,
+    aiServiceCalls,
+    fallbackCalls,
+    fallbackRatePct:
+      totalCalls > 0 ? Math.round((fallbackCalls / totalCalls) * 10000) / 100 : 0,
+    endpoints,
+  }
+}
+
+export function resetAiTelemetryForTest() {
+  aiEndpointStats.clear()
+  consecutiveAiFailures = 0
+  aiCircuitOpenUntil = 0
+}
+
+async function invokeAiEndpoint(endpointPath, payload, fallbackFn, fetchImpl = globalThis.fetch) {
+  const startNs = process.hrtime.bigint()
+  const elapsedMs = () => Number(process.hrtime.bigint() - startNs) / 1e6
+  const { baseUrl, apiKey, enabled } = getAiServiceConfig()
+
+  if (!enabled || typeof fetchImpl !== 'function') {
+    const fallbackData = fallbackFn(payload)
+    recordAiCall(endpointPath, { source: 'catalog-fallback', durationMs: elapsedMs() })
+    return { ...fallbackData, source: 'catalog-fallback' }
+  }
+
+  // Short-circuit to fallback while cooldown is active (unless caller injects a custom fetchImpl in tests)
+  if (fetchImpl === globalThis.fetch && aiCircuitOpenUntil > Date.now()) {
+    const fallbackData = fallbackFn(payload)
+    recordAiCall(endpointPath, {
+      source: 'catalog-fallback',
+      durationMs: elapsedMs(),
+      errorMessage: 'Circuit breaker open after repeated AI service failures',
+    })
+    return { ...fallbackData, source: 'catalog-fallback' }
+  }
+
+  const timeoutMs = AI_ENDPOINT_TIMEOUT_MS[endpointPath] || DEFAULT_AI_TIMEOUT_MS
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 2500)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const headers = { 'Content-Type': 'application/json' }
@@ -432,10 +540,23 @@ async function invokeAiEndpoint(endpointPath, payload, fallbackFn, fetchImpl = g
       throw new Error(`AI service returned HTTP ${response.status}`)
     }
     const data = await response.json()
+    consecutiveAiFailures = 0
+    aiCircuitOpenUntil = 0
+    recordAiCall(endpointPath, { source: 'ai-service', durationMs: elapsedMs() })
     return { ...data, source: 'ai-service' }
   } catch (err) {
+    consecutiveAiFailures += 1
+    if (consecutiveAiFailures >= CIRCUIT_FAILURE_THRESHOLD) {
+      aiCircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
+    }
     console.warn(`AI service fallback triggered for ${endpointPath}: ${err.message}`)
-    return { ...fallbackFn(payload), source: 'catalog-fallback' }
+    const fallbackData = fallbackFn(payload)
+    recordAiCall(endpointPath, {
+      source: 'catalog-fallback',
+      durationMs: elapsedMs(),
+      errorMessage: err.message,
+    })
+    return { ...fallbackData, source: 'catalog-fallback' }
   } finally {
     clearTimeout(timer)
   }

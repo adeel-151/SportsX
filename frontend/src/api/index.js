@@ -105,6 +105,7 @@ export const adminApi = {
   getAnalytics: (period = '30d') =>
     apiFetch(`/api/admin/analytics${buildQueryString({ period })}`),
   getSystemAudit: () => apiFetch('/api/admin/system-audit'),
+  runAiDiagnostics: () => apiFetch('/api/admin/ai/diagnostics', { method: 'POST' }),
   getAuditLogs: (params = {}) => apiFetch(`/api/admin/audit-logs${buildQueryString(params)}`),
   getLoginLogs: (params = {}) => apiFetch(`/api/admin/login-logs${buildQueryString(params)}`),
   listUsers: (params = {}) => apiFetch(`/api/admin/users${buildQueryString(params)}`),

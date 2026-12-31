@@ -15,6 +15,7 @@ import {
   moderateListing,
   resolveReport,
   revokeUserSessions,
+  runAiDiagnostics,
   updateUserAccountStatus,
   updateUserRole,
   verifyUserEmailByAdmin,
@@ -30,6 +31,7 @@ router.get('/overview', getPlatformOverview)
 router.get('/analytics', getPlatformAnalytics)
 router.get('/system-audit', getSystemAudit)
 router.get('/system-audit/export', exportSystemAudit)
+router.post('/ai/diagnostics', runAiDiagnostics)
 router.get('/audit-logs', getAdminAuditLogs)
 router.get('/login-logs', getLoginLogs)
 

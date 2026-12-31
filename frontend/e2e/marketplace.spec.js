@@ -609,8 +609,47 @@ async function setupApiMocks(page, options = {}) {
             },
             dependencies: {
               database: { status: 'connected', pingMs: 14.2 },
-              aiService: { status: 'online', pingMs: 38.5, configured: true },
+              aiService: {
+                status: 'online',
+                pingMs: 38.5,
+                configured: true,
+                version: '1.3.0',
+                visionProvider: 'clip-external',
+                authProtected: true,
+              },
               emailProviders: { brevoConfigured: true, resendConfigured: true },
+            },
+            ai: {
+              telemetry: {
+                configured: true,
+                circuitState: 'closed',
+                circuitRemainingMs: 0,
+                consecutiveFailures: 0,
+                totalCalls: 14,
+                aiServiceCalls: 13,
+                fallbackCalls: 1,
+                fallbackRatePct: 7.14,
+                endpoints: [
+                  {
+                    endpoint: '/parse-search',
+                    totalCalls: 8,
+                    aiServiceCalls: 8,
+                    fallbackCalls: 0,
+                    fallbackRatePct: 0,
+                    avgLatencyMs: 22.4,
+                    maxLatencyMs: 41.2,
+                    lastSource: 'ai-service',
+                    lastError: '',
+                    lastErrorAt: null,
+                  },
+                ],
+              },
+              adoption: {
+                activeListings: 12,
+                aiCategorizedListings: 7,
+                aiPricedListings: 6,
+                interactions30d: { total: 48, view: 26, search: 12, wishlist: 7, order: 3 },
+              },
             },
             api: {
               totalSamples: 120,
@@ -625,6 +664,43 @@ async function setupApiMocks(page, options = {}) {
               slowestEndpoints: [{ route: 'GET /api/products', hits: 42, avgMs: 34.2, maxMs: 92.1, errors: 0 }],
             },
             alerts: [],
+          },
+        },
+      })
+    }
+
+    if (path === '/api/admin/ai/diagnostics' && method === 'POST') {
+      return fulfillJson(200, {
+        success: true,
+        data: {
+          diagnostics: {
+            checkedAt: '2026-12-20T12:05:00.000Z',
+            checks: [
+              {
+                module: 'Natural-Language Search',
+                endpoint: '/parse-search',
+                ok: true,
+                source: 'ai-service',
+                latencyMs: 18.2,
+                detail: 'Extracted cricket · Lahore · max PKR 20000',
+              },
+              {
+                module: 'Fair Price Estimator',
+                endpoint: '/estimate-price',
+                ok: true,
+                source: 'ai-service',
+                latencyMs: 21.5,
+                detail: 'Suggested PKR 19,500 (medium confidence)',
+              },
+              {
+                module: 'Personalized Recommendations',
+                endpoint: '/recommendations',
+                ok: true,
+                source: 'ai-service',
+                latencyMs: 15.8,
+                detail: 'Ranked 2 items (personalized mode)',
+              },
+            ],
           },
         },
       })
@@ -1181,6 +1257,11 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await page.getByRole('tab', { name: 'System Audit' }).click()
     await expect(page.getByRole('heading', { name: /Live System Audit/i })).toBeVisible()
     await expect(page.getByText('28.4 ms')).toBeVisible()
+    await expect(page.getByRole('heading', { name: /AI Engine & Intelligence Monitor/i })).toBeVisible()
+    await expect(page.getByText('CLIP Vision AI')).toBeVisible()
+    await page.getByRole('button', { name: 'Run AI Smoke Test' }).click()
+    await expect(page.getByText('Latest AI Smoke Test Results')).toBeVisible()
+    await expect(page.getByText('Natural-Language Search')).toBeVisible()
     await page.getByRole('tab', { name: 'Login Logs' }).click()
     await expect(page.getByRole('heading', { name: /Login Activity/i })).toBeVisible()
     await expect(page.getByText('Chrome on Windows').first()).toBeVisible()

@@ -19,8 +19,10 @@ const {
   fallbackParseSearch,
   fallbackRankRecommendations,
   fallbackRankSimilarProducts,
+  getAiTelemetrySummary,
   getRecommendationsFromAi,
   parseSearchWithAi,
+  resetAiTelemetryForTest,
 } = await import('../src/services/ai.service.js')
 const { extractImageVisualSummary } = await import('../src/services/storage.service.js')
 
@@ -330,5 +332,96 @@ describe('AI Recommendations, Similar Gear & Price Estimator', () => {
     const awaitedSpoof = await spoofed
     assert.equal(awaitedSpoof.source, 'catalog-fallback')
     assert.equal(awaitedSpoof.hasSuggestion, false)
+  })
+
+  it('tracks per-endpoint AI telemetry, trips circuit breaker on repeated failures, and serves Admin AI diagnostics', async () => {
+    resetAiTelemetryForTest()
+    const origUrl = process.env.AI_SERVICE_URL
+    const origFindById = User.findById
+    try {
+      process.env.AI_SERVICE_URL = 'https://ai.example.test'
+
+      const failingFetch = async () => {
+        throw new Error('upstream timeout')
+      }
+      await parseSearchWithAi({ query: 'cricket bat under 15k', categories: [] }, failingFetch)
+      await parseSearchWithAi({ query: 'cricket bat under 15k', categories: [] }, failingFetch)
+      await parseSearchWithAi({ query: 'cricket bat under 15k', categories: [] }, failingFetch)
+
+      const tripped = getAiTelemetrySummary()
+      assert.equal(tripped.configured, true)
+      assert.equal(tripped.circuitState, 'open')
+      assert.equal(tripped.totalCalls, 3)
+      assert.equal(tripped.fallbackCalls, 3)
+      assert.equal(tripped.fallbackRatePct, 100)
+      assert.equal(tripped.endpoints[0].endpoint, '/parse-search')
+      assert.match(tripped.endpoints[0].lastError, /upstream timeout/)
+
+      // Recover circuit on successful live response
+      const okFetch = async () => ({
+        ok: true,
+        json: async () => ({
+          originalQuery: 'cricket',
+          filters: { q: 'cricket', category: 'cricket', condition: '', city: '', minPrice: '', maxPrice: '', sort: 'relevance' },
+          summary: ['Cricket'],
+          isNaturalLanguage: true,
+        }),
+      })
+      const liveRes = await parseSearchWithAi({ query: 'cricket', categories: [] }, okFetch)
+      assert.equal(liveRes.source, 'ai-service')
+      assert.equal(getAiTelemetrySummary().circuitState, 'closed')
+
+      // Admin-only guard + live smoke diagnostics HTTP contract
+      delete process.env.AI_SERVICE_URL
+      const adminId = new mongoose.Types.ObjectId()
+      const buyerId = new mongoose.Types.ObjectId()
+      const adminToken = signAccessToken({ _id: adminId, role: 'admin', tokenVersion: 0 })
+      const buyerToken = signAccessToken({ _id: buyerId, role: 'buyer', tokenVersion: 0 })
+
+      User.findById = (id) => {
+        const doc =
+          String(id) === String(adminId)
+            ? { _id: adminId, email: 'admin@sportx.test', role: 'admin', accountStatus: 'active', tokenVersion: 0 }
+            : String(id) === String(buyerId)
+              ? { _id: buyerId, email: 'buyer@sportx.test', role: 'buyer', accountStatus: 'active', tokenVersion: 0 }
+              : null
+        const q = Promise.resolve(doc)
+        q.select = () => Promise.resolve(doc)
+        return q
+      }
+
+      const forbidden = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/admin/ai/diagnostics',
+        headers: { Authorization: `Bearer ${buyerToken}` },
+      })
+      assert.equal(forbidden.status, 403)
+
+      const diag = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/admin/ai/diagnostics',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+      assert.equal(diag.status, 200)
+      assert.equal(diag.body.success, true)
+      assert.equal(diag.body.data.diagnostics.checks.length, 3)
+      assert.ok(diag.body.data.diagnostics.checks.every((c) => c.ok === true))
+      assert.ok(diag.body.data.diagnostics.telemetry.totalCalls >= 3)
+
+      const auditRes = await invokeApp(app, {
+        method: 'GET',
+        url: '/api/admin/system-audit',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+      assert.equal(auditRes.status, 200)
+      assert.ok(auditRes.body.data.audit.ai)
+      assert.ok(auditRes.body.data.audit.ai.telemetry.totalCalls >= 3)
+      assert.ok(auditRes.body.data.audit.ai.adoption)
+    } finally {
+      User.findById = origFindById
+      if (origUrl === undefined) delete process.env.AI_SERVICE_URL
+      else process.env.AI_SERVICE_URL = origUrl
+      resetAiTelemetryForTest()
+    }
   })
 })

@@ -3,6 +3,7 @@ const KEEP_ALIVE_TIMEOUT_MS = 10_000
 
 export function startRenderKeepAlive({
   baseUrl = process.env.RENDER_EXTERNAL_URL,
+  aiServiceUrl = process.env.AI_SERVICE_URL,
   fetchImpl = globalThis.fetch,
   setIntervalImpl = setInterval,
   logger = console,
@@ -16,6 +17,9 @@ export function startRenderKeepAlive({
   }
 
   const healthUrl = new URL('/api/health', baseUrl).toString()
+  const cleanAiBase = String(aiServiceUrl || '').trim()
+  const aiHealthUrl = cleanAiBase ? new URL('/health', cleanAiBase).toString() : ''
+
   const timer = setIntervalImpl(async () => {
     try {
       const response = await fetchImpl(healthUrl, {
@@ -29,6 +33,19 @@ export function startRenderKeepAlive({
       }
     } catch (error) {
       logger.error('Render keep-alive health request failed:', error)
+    }
+
+    if (aiHealthUrl) {
+      try {
+        const aiRes = await fetchImpl(aiHealthUrl, {
+          signal: AbortSignal.timeout(KEEP_ALIVE_TIMEOUT_MS),
+        })
+        if (!aiRes.ok) {
+          logger.error(`Render keep-alive AI health request returned HTTP ${aiRes.status}.`)
+        }
+      } catch (error) {
+        logger.error('Render keep-alive AI health request failed:', error)
+      }
     }
   }, KEEP_ALIVE_INTERVAL_MS)
 

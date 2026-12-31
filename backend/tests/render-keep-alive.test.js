@@ -70,4 +70,30 @@ describe('Render keep-alive', () => {
 
     assert.deepEqual(errors, ['Render keep-alive health request returned HTTP 503.'])
   })
+
+  it('also pings the AI service /health endpoint when aiServiceUrl is configured', async () => {
+    let ping
+    const visited = []
+
+    startRenderKeepAlive({
+      baseUrl: 'https://sportsx-8dvv.onrender.com',
+      aiServiceUrl: 'https://sportx-ai.onrender.com',
+      fetchImpl: async (url) => {
+        visited.push(url)
+        return { ok: true, status: 200 }
+      },
+      setIntervalImpl: (callback) => {
+        ping = callback
+        return { unref() {} }
+      },
+      logger: { error: assert.fail, info() {} },
+    })
+
+    await ping()
+
+    assert.deepEqual(visited, [
+      'https://sportsx-8dvv.onrender.com/api/health',
+      'https://sportx-ai.onrender.com/health',
+    ])
+  })
 })

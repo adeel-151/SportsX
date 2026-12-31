@@ -1,4 +1,6 @@
 import mongoose from 'mongoose'
+import { Product, UserInteraction } from '../models/index.js'
+import { getAiTelemetrySummary } from './ai.service.js'
 import { getConnectedSocketCount } from './socket.service.js'
 
 const MAX_SAMPLES = 1000
@@ -139,7 +141,14 @@ async function probeDatabase() {
 async function probeAiService() {
   const baseUrl = String(process.env.AI_SERVICE_URL || '').trim().replace(/\/+$/, '')
   if (!baseUrl) {
-    return { status: 'fallback-mode', pingMs: null, configured: false }
+    return {
+      status: 'fallback-mode',
+      pingMs: null,
+      configured: false,
+      version: null,
+      visionProvider: 'heuristic-vision',
+      authProtected: false,
+    }
   }
   const start = process.hrtime.bigint()
   try {
@@ -147,19 +156,89 @@ async function probeAiService() {
       signal: AbortSignal.timeout(1800),
     })
     const ms = Math.round((Number(process.hrtime.bigint() - start) / 1e6) * 100) / 100
+    let meta = {}
+    if (res.ok) {
+      meta = await res.json().catch(() => ({}))
+    }
     return {
       status: res.ok ? 'online' : `http-${res.status}`,
       pingMs: ms,
       configured: true,
+      version: meta.version || null,
+      uptimeSeconds: typeof meta.uptimeSeconds === 'number' ? meta.uptimeSeconds : null,
+      visionProvider: meta.visionProvider || 'heuristic-vision',
+      authProtected: Boolean(meta.authProtected),
+      requestCounts: meta.requestCounts || null,
     }
   } catch {
-    return { status: 'unreachable', pingMs: null, configured: true }
+    return {
+      status: 'unreachable',
+      pingMs: null,
+      configured: true,
+      version: null,
+      visionProvider: 'heuristic-vision',
+      authProtected: false,
+    }
+  }
+}
+
+async function collectCatalogAiAdoption() {
+  const empty = {
+    activeListings: 0,
+    aiCategorizedListings: 0,
+    aiPricedListings: 0,
+    interactions30d: { total: 0, view: 0, search: 0, wishlist: 0, order: 0 },
+  }
+  if (mongoose.connection.readyState !== 1) return empty
+
+  try {
+    const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    const [activeListings, aiCategorizedListings, aiPricedListings, interactionRows] =
+      await Promise.all([
+        Product.countDocuments({ status: 'active' }),
+        Product.countDocuments({
+          status: 'active',
+          'aiMetadata.suggestedCategory': { $exists: true, $nin: ['', null] },
+        }),
+        Product.countDocuments({
+          status: 'active',
+          'aiMetadata.estimatedPriceMin': { $gt: 0 },
+        }),
+        UserInteraction.aggregate([
+          { $match: { createdAt: { $gte: since30d } } },
+          { $group: { _id: '$eventType', count: { $sum: 1 } } },
+        ]),
+      ])
+
+    const interactions30d = { total: 0, view: 0, search: 0, wishlist: 0, order: 0 }
+    for (const row of interactionRows || []) {
+      const key = String(row._id || '').toLowerCase()
+      const count = Number(row.count || 0)
+      interactions30d.total += count
+      if (key in interactions30d) {
+        interactions30d[key] = count
+      }
+    }
+
+    return {
+      activeListings,
+      aiCategorizedListings,
+      aiPricedListings,
+      interactions30d,
+    }
+  } catch {
+    return empty
   }
 }
 
 export async function getSystemAuditSnapshot() {
   const api = getTelemetrySummary()
-  const [database, aiService] = await Promise.all([probeDatabase(), probeAiService()])
+  const aiTelemetry = getAiTelemetrySummary()
+  const [database, aiService, aiAdoption] = await Promise.all([
+    probeDatabase(),
+    probeAiService(),
+    collectCatalogAiAdoption(),
+  ])
   const mem = process.memoryUsage()
 
   const emailProviders = {
@@ -183,6 +262,12 @@ export async function getSystemAuditSnapshot() {
     alerts.push({
       level: 'warning',
       message: `AI service health check status is "${aiService.status}" (running Node fallback).`,
+    })
+  }
+  if (aiTelemetry.circuitState === 'open') {
+    alerts.push({
+      level: 'warning',
+      message: 'AI service circuit breaker is temporarily open; requests are serving from deterministic Node fallback.',
     })
   }
   if (api.p95LatencyMs > 800) {
@@ -213,6 +298,10 @@ export async function getSystemAuditSnapshot() {
       database,
       aiService,
       emailProviders,
+    },
+    ai: {
+      telemetry: aiTelemetry,
+      adoption: aiAdoption,
     },
     api,
     alerts,

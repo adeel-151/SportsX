@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import time
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
@@ -9,7 +10,16 @@ from pydantic import BaseModel, Field
 from app.nlp_vision import classify_product_image, parse_natural_language_search
 from app.scoring import estimate_listing_price, rank_recommendations, rank_similar_products
 
-app = FastAPI(title="SportX AI Service", version="1.2.0")
+app = FastAPI(title="SportX AI Service", version="1.3.0")
+
+_BOOT_TIME = time.monotonic()
+_ROUTE_COUNTS: dict[str, int] = {
+    "/recommendations": 0,
+    "/similar-products": 0,
+    "/estimate-price": 0,
+    "/parse-search": 0,
+    "/classify-image": 0,
+}
 
 
 class CandidateProduct(BaseModel):
@@ -90,7 +100,17 @@ def _dump_list(models: list[BaseModel]) -> list[dict[str, Any]]:
 
 @app.get("/health")
 def health():
-    return {"service": "sportx-ai", "status": "ok"}
+    return {
+        "service": "sportx-ai",
+        "status": "ok",
+        "version": app.version,
+        "uptimeSeconds": max(0, int(time.monotonic() - _BOOT_TIME)),
+        "authProtected": bool((os.getenv("AI_SERVICE_API_KEY") or "").strip()),
+        "visionProvider": (
+            "clip-external" if (os.getenv("VISION_API_URL") or "").strip() else "heuristic-vision"
+        ),
+        "requestCounts": dict(_ROUTE_COUNTS),
+    }
 
 
 @app.post("/recommendations")
@@ -99,6 +119,7 @@ def recommend(
     x_ai_service_key: str | None = Header(default=None),
 ):
     _verify_service_key(x_ai_service_key)
+    _ROUTE_COUNTS["/recommendations"] += 1
     return rank_recommendations(
         candidates=_dump_list(payload.candidates),
         interactions=_dump_list(payload.interactions),
@@ -114,6 +135,7 @@ def similar_products(
     x_ai_service_key: str | None = Header(default=None),
 ):
     _verify_service_key(x_ai_service_key)
+    _ROUTE_COUNTS["/similar-products"] += 1
     items = rank_similar_products(
         target=payload.target.model_dump(),
         candidates=_dump_list(payload.candidates),
@@ -128,6 +150,7 @@ def estimate_price(
     x_ai_service_key: str | None = Header(default=None),
 ):
     _verify_service_key(x_ai_service_key)
+    _ROUTE_COUNTS["/estimate-price"] += 1
     return estimate_listing_price(
         category_slug=payload.categorySlug,
         condition=payload.condition,
@@ -143,6 +166,7 @@ def parse_search(
     x_ai_service_key: str | None = Header(default=None),
 ):
     _verify_service_key(x_ai_service_key)
+    _ROUTE_COUNTS["/parse-search"] += 1
     return parse_natural_language_search(
         query=payload.query,
         categories=_dump_list(payload.categories),
@@ -155,6 +179,7 @@ def classify_image(
     x_ai_service_key: str | None = Header(default=None),
 ):
     _verify_service_key(x_ai_service_key)
+    _ROUTE_COUNTS["/classify-image"] += 1
     return classify_product_image(
         filename=payload.filename,
         mime_type=payload.mimeType,
