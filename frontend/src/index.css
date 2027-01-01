@@ -70,27 +70,27 @@
   .sx-section-head { @apply mb-8 flex items-end justify-between gap-6; }
   .sx-text-link { @apply inline-flex items-center gap-2 rounded-md border border-sx-primary/40 bg-sx-primary-soft px-4 py-2 text-sm font-bold text-sx-ink no-underline transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink; }
 
-  .sx-hero { @apply relative isolate flex min-h-[calc(100svh-64px)] items-center overflow-hidden bg-sx-ink py-10 text-white md:min-h-[calc(100svh-74px)] md:py-12; }
-  .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[center_45%]; }
-  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0B1120]/95 via-[#0B1120]/80 to-[#0B1120]/35 md:via-[#0B1120]/75 md:to-[#0B1120]/25; }
-  .sx-hero-content { @apply relative z-10 max-w-2xl min-[2400px]:max-w-3xl; }
-  .sx-hero-eyebrow { @apply mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
+  .sx-hero { @apply relative isolate flex min-h-[clamp(540px,calc(100svh-64px),740px)] items-center overflow-hidden bg-sx-ink py-10 text-white md:min-h-[clamp(580px,calc(100svh-74px),760px)] md:py-14; }
+  .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[center_52%] lg:object-[70%_48%]; }
+  .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0B1120]/95 via-[#0B1120]/85 to-[#0B1120]/40 md:via-[#0B1120]/80 md:to-[#0B1120]/35; }
+  .sx-hero-content { @apply relative z-10 max-w-2xl xl:max-w-[720px] min-[2400px]:max-w-3xl; }
+  .sx-hero-eyebrow { @apply mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-sx-accent; }
   .sx-hero-dot { @apply h-2 w-2 rounded-full bg-sx-accent; }
-  .sx-hero-title { @apply m-0 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.25rem] 2xl:text-[4.75rem] min-[2400px]:text-[5.25rem]; }
+  .sx-hero-title { @apply m-0 font-display text-4xl font-extrabold leading-[1.03] tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.5rem] xl:text-[5rem] min-[2400px]:text-[5.5rem]; }
   .sx-hero-title span { @apply text-sx-accent; }
-  .sx-hero-subtitle { @apply mt-4 max-w-lg text-base leading-7 text-white/80 md:text-[1.0625rem] min-[2400px]:max-w-xl min-[2400px]:text-lg; }
-  .sx-hero-actions { @apply mt-6 flex flex-wrap gap-3.5; }
-  .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-5 text-sm font-bold transition-colors; }
+  .sx-hero-subtitle { @apply mt-5 max-w-xl text-base leading-7 text-white/85 md:text-[1.0625rem] xl:text-lg xl:leading-8; }
+  .sx-hero-actions { @apply mt-7 flex flex-wrap gap-3.5; }
+  .sx-btn-lime, .sx-btn-ghost-dark, .sx-btn-dark, .sx-btn-outline { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border px-6 text-sm font-bold transition-colors; }
   .sx-btn-lime { @apply border-sx-accent bg-sx-accent text-sx-ink hover:border-sx-accent-hover hover:bg-sx-accent-hover; }
-  .sx-btn-ghost-dark { @apply border-white/30 bg-sx-ink/45 text-white backdrop-blur-sm hover:border-white hover:bg-white/15; }
+  .sx-btn-ghost-dark { @apply border-white/30 bg-sx-ink/55 text-white backdrop-blur-sm hover:border-white hover:bg-white/15; }
   .sx-btn-dark { @apply border-sx-ink bg-sx-ink text-white hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink; }
   .sx-btn-outline { @apply border-sx-border bg-transparent text-sx-ink hover:border-sx-primary hover:text-sx-primary-text; }
-  .sx-hero-meta { @apply mt-7 flex flex-wrap items-center gap-x-10 gap-y-4; }
+  .sx-hero-meta { @apply mt-9 flex flex-wrap items-center gap-x-10 gap-y-4 border-t border-white/15 pt-7; }
   .sx-hero-stat { @apply flex items-center gap-3; }
-  .sx-hero-stat-icon { @apply inline-flex shrink-0 items-center justify-center text-sx-accent; }
+  .sx-hero-stat-icon { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-sx-accent/25 bg-sx-accent/10 text-sx-accent; }
   .sx-hero-stat > div { @apply flex flex-col gap-0.5; }
   .sx-hero-stat strong { @apply text-base font-bold leading-tight text-white; }
-  .sx-hero-stat span { @apply text-xs text-white/70; }
+  .sx-hero-stat > div > span { @apply text-xs font-medium text-white/75; }
 
   .sx-categories-section, .sx-catalog-section, .sx-seller-section { @apply py-14 md:py-16 2xl:py-20; }
   .sx-categories-section { @apply bg-sx-canvas; }
