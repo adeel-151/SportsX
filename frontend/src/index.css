@@ -59,7 +59,7 @@
 }
 
 @layer components {
-  .sx-container { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px] 2xl:px-10 min-[1920px]:max-w-[1760px] min-[2400px]:max-w-[2040px] min-[2400px]:px-12; }
+  .sx-container { @apply mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 min-[2400px]:max-w-[2600px] min-[2400px]:px-16; }
   .sx-home-page, .sx-shop-page, .sx-wishlist-page { @apply bg-white text-sx-ink; }
   .sx-eyebrow { @apply mb-3 text-xs font-bold uppercase tracking-[.16em] text-sx-primary-text; }
   .sx-eyebrow-lime { @apply text-sx-accent; }
@@ -70,7 +70,7 @@
   .sx-section-head { @apply mb-8 flex items-end justify-between gap-6; }
   .sx-text-link { @apply inline-flex items-center gap-2 rounded-md border border-sx-primary/40 bg-sx-primary-soft px-4 py-2 text-sm font-bold text-sx-ink no-underline transition-colors hover:border-sx-primary hover:bg-sx-primary hover:text-sx-ink; }
 
-  .sx-hero { @apply relative isolate flex min-h-[460px] items-center overflow-hidden bg-sx-ink py-8 text-white md:min-h-[500px] md:py-10 lg:min-h-[520px] lg:py-10 2xl:min-h-[580px]; }
+  .sx-hero { @apply relative isolate flex min-h-[calc(100svh-64px)] items-center overflow-hidden bg-sx-ink py-10 text-white md:min-h-[calc(100svh-74px)] md:py-12; }
   .sx-hero-bg-photo { @apply pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[center_45%]; }
   .sx-hero-scrim { @apply pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0B1120]/95 via-[#0B1120]/80 to-[#0B1120]/35 md:via-[#0B1120]/75 md:to-[#0B1120]/25; }
   .sx-hero-content { @apply relative z-10 max-w-2xl min-[2400px]:max-w-3xl; }
@@ -188,7 +188,7 @@
 
   @media (max-width: 767px) {
     .sx-container { @apply px-4; }
-    .sx-hero { @apply min-h-[480px] py-12; }
+    .sx-hero { @apply min-h-[calc(100svh-64px)] py-10; }
     .sx-hero-title { @apply text-4xl sm:text-5xl; }
     .sx-hero-meta { @apply mt-8 gap-x-6 gap-y-4; }
     .sx-section-head { @apply items-start; }

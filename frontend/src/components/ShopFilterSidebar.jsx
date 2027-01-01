@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { productsApi } from '../api'
+import { getSportIconName } from '../utils/formatters'
 import Icon from './Icon'
+import SportIcon from './SportIcon'
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest Listings' },
@@ -16,6 +18,7 @@ export default function ShopFilterSidebar({
   categories = [],
   conditions = [],
   activeCategory = '',
+  onCategoryChange,
   sort = 'newest',
   hasSearch = false,
   onSortChange,
@@ -126,8 +129,70 @@ export default function ShopFilterSidebar({
       </div>
 
       <div className="mt-4 space-y-5">
+        {/* Section 0: Sports Categories */}
+        {categories.length > 0 && onCategoryChange && (
+          <section aria-label="Browse equipment by sport category">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
+                Sports Categories
+              </p>
+              {activeCategory && (
+                <button
+                  type="button"
+                  onClick={() => onCategoryChange('')}
+                  className="text-[11px] font-bold text-sx-primary-text transition-colors hover:text-sx-ink"
+                >
+                  All sports
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Sports categories directory">
+              <button
+                type="button"
+                aria-pressed={!activeCategory}
+                onClick={() => onCategoryChange('')}
+                className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                  !activeCategory
+                    ? 'border-sx-ink bg-sx-ink text-white'
+                    : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-ink hover:bg-white'
+                }`}
+              >
+                <SportIcon
+                  name="trophy"
+                  size={15}
+                  className={!activeCategory ? 'text-sx-accent' : 'text-[#0F766E]'}
+                />
+                <span className="truncate">All Sports</span>
+              </button>
+              {categories.map((cat) => {
+                const isSelected = activeCategory === cat.slug
+                return (
+                  <button
+                    key={cat._id || cat.slug}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onCategoryChange(isSelected ? '' : cat.slug)}
+                    className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                      isSelected
+                        ? 'border-sx-ink bg-sx-ink text-white'
+                        : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-ink hover:bg-white'
+                    }`}
+                  >
+                    <SportIcon
+                      name={getSportIconName(cat.icon || cat.slug)}
+                      size={15}
+                      className={isSelected ? 'text-sx-accent' : 'text-[#0F766E]'}
+                    />
+                    <span className="truncate">{cat.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
         {/* Section 1: Sort & Condition */}
-        <div className="space-y-4">
+        <div className={`space-y-4 ${categories.length > 0 && onCategoryChange ? 'border-t border-sx-border pt-4' : ''}`}>
           <section aria-label="Sort listings">
             <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               Sort By

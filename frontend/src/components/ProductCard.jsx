@@ -2,6 +2,13 @@ import { formatPrice } from '../utils/formatters'
 import { getCategoryImage } from '../utils/categoryMedia'
 import Icon from './Icon'
 
+const CONDITION_BADGE_CLASSES = {
+  new: 'bg-sx-accent text-sx-ink',
+  like_new: 'bg-[#0F766E] text-white',
+  good: 'bg-sx-ink/90 text-white',
+  fair: 'bg-amber-500 text-sx-ink',
+}
+
 export default function ProductCard({
   product,
   saved,
@@ -9,6 +16,9 @@ export default function ProductCard({
   onSelect,
 }) {
   const fallbackImage = getCategoryImage(product.categorySlug || product.category)
+  const conditionBadgeClass =
+    CONDITION_BADGE_CLASSES[String(product.conditionRaw || '').toLowerCase()] ||
+    'bg-sx-ink/90 text-white'
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-xl border border-sx-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-sx-primary/40 hover:shadow-lg">
@@ -32,7 +42,9 @@ export default function ProductCard({
           />
         </button>
 
-        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-md bg-sx-ink/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white shadow-sm">
+        <span
+          className={`pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] shadow-sm ${conditionBadgeClass}`}
+        >
           {product.condition}
         </span>
 
@@ -51,7 +63,7 @@ export default function ProductCard({
       </div>
 
       <div className="p-4">
-        <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
+        <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[#0F766E]">
           {product.category}
         </p>
 

@@ -1036,155 +1036,44 @@ export default function MarketplacePage({
               </div>
             </div>
           ) : (
-            <h1 className="sr-only">
-              {activeCategoryObj ? `${activeCategoryObj.name} Equipment` : 'Browse All Equipment'}
-            </h1>
+            <div className="mb-5">
+              <a
+                href="#/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-sx-muted transition-colors hover:text-sx-ink"
+              >
+                <Icon name="arrowLeft" size={14} />
+                <span>Back to Home</span>
+              </a>
+              <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-sx-ink sm:text-3xl">
+                {activeCategoryObj ? `${activeCategoryObj.name} Equipment` : 'Browse All Equipment'}
+              </h1>
+            </div>
           )}
 
           <div>
             <div className="min-w-0">
               <div id="catalog">
-              {browseOnly && (
-                <div className="mb-4">
-                  <form
-                    className="sx-shop-search"
-                    role="search"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      runSmartSearch(searchInput)
-                    }}
-                  >
-                    <Icon name="search" size={18} />
-                    <input
-                      ref={searchInputRef}
-                      type="search"
-                      value={searchInput}
-                      onChange={(event) => setSearchInput(event.target.value)}
-                      placeholder="Try natural search: used cricket bat under 20k in Lahore... (Press /)"
-                      aria-label="Search sports equipment"
-                    />
-                    <button type="submit" disabled={parsingSearch}>
-                      {parsingSearch ? 'Matching...' : 'Search'}
-                    </button>
-                  </form>
-                  <div
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
-                    aria-label="Quick smart search examples"
-                  >
-                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
-                      Try smart search:
-                    </span>
-                    {SMART_SEARCH_PROMPTS.map((promptText) => (
-                      <button
-                        key={promptText}
-                        type="button"
-                        onClick={() => runSmartSearch(promptText)}
-                        className="rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text"
-                      >
-                        {promptText}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {browseOnly && categories.length > 0 && (
-                <section
-                  id="shop-categories"
-                  aria-label="Browse equipment by sport category"
-                  className="mb-3 rounded-lg bg-white px-3 py-2.5 sm:px-4"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sx-primary-text">
-                      Sports Categories
-                    </span>
-                    {activeCategory && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveCategory('')
-                          setPage(1)
-                        }}
-                        className="rounded-md bg-sx-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-sx-primary-text transition-colors hover:bg-sx-primary hover:text-sx-ink"
-                      >
-                        Show all sports
-                      </button>
-                    )}
-                  </div>
-
-                  <div
-                    className="sx-category-strip"
-                    role="group"
-                    aria-label="Sports categories directory"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory('')
-                        setPage(1)
-                      }}
-                      aria-pressed={!activeCategory}
-                      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-bold transition-colors ${
-                        !activeCategory
-                          ? 'border-sx-primary bg-sx-primary text-sx-ink'
-                          : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
-                      }`}
-                    >
-                      <SportIcon
-                        name="trophy"
-                        size={14}
-                        className={!activeCategory ? 'text-sx-accent' : 'text-sx-primary-text'}
-                      />
-                      <span>All Sports</span>
-                    </button>
-
-                    {categories.map((cat) => {
-                      const isActive = activeCategory === cat.slug
-                      return (
-                        <button
-                          key={cat._id || cat.slug}
-                          type="button"
-                          onClick={() => {
-                            setActiveCategory(isActive ? '' : cat.slug)
-                            setPage(1)
-                          }}
-                          aria-pressed={isActive}
-                          title={cat.name}
-                          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-bold transition-colors ${
-                            isActive
-                              ? 'border-sx-primary bg-sx-primary text-sx-ink'
-                              : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white'
-                          }`}
-                        >
-                          <SportIcon
-                            name={getSportIconName(cat.icon || cat.slug)}
-                            size={14}
-                            className={isActive ? 'text-sx-accent' : 'text-sx-primary-text'}
-                          />
-                          <span>{cat.name}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </section>
-              )}
-
               <div
                 className={
                   browseOnly
-                    ? 'mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[276px_minmax(0,1fr)] lg:items-start xl:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[316px_minmax(0,1fr)]'
+                    ? 'grid grid-cols-1 gap-6 lg:grid-cols-[288px_minmax(0,1fr)] lg:items-start xl:grid-cols-[310px_minmax(0,1fr)]'
                     : ''
                 }
               >
                 {browseOnly && (
                   <aside
-                    className="sx-shop-sidebar hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+                    id="shop-categories"
+                    className="sx-shop-sidebar hidden lg:block"
                     aria-label="Filter and market tools"
                   >
                     <ShopFilterSidebar
                       categories={categories}
                       conditions={conditions}
                       activeCategory={activeCategory}
+                      onCategoryChange={(nextSlug) => {
+                        setActiveCategory(nextSlug)
+                        setPage(1)
+                      }}
                       sort={sort}
                       hasSearch={Boolean(debouncedSearch)}
                       onSortChange={(nextSort) => {
@@ -1230,6 +1119,50 @@ export default function MarketplacePage({
                 )}
 
                 <div className="min-w-0">
+              {browseOnly && (
+                <div className="mb-4">
+                  <form
+                    className="sx-shop-search"
+                    role="search"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      runSmartSearch(searchInput)
+                    }}
+                  >
+                    <Icon name="search" size={18} />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchInput}
+                      onChange={(event) => setSearchInput(event.target.value)}
+                      placeholder="Try natural search: used cricket bat under 20k in Lahore... (Press /)"
+                      aria-label="Search sports equipment"
+                    />
+                    <button type="submit" disabled={parsingSearch}>
+                      {parsingSearch ? 'Matching...' : 'Search'}
+                    </button>
+                  </form>
+                  <div
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    aria-label="Quick smart search examples"
+                  >
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-sx-subtle">
+                      Try smart search:
+                    </span>
+                    {SMART_SEARCH_PROMPTS.map((promptText) => (
+                      <button
+                        key={promptText}
+                        type="button"
+                        onClick={() => runSmartSearch(promptText)}
+                        className="rounded-full border border-sx-border bg-white px-3 py-1 text-[11px] font-semibold text-sx-muted transition-colors hover:border-sx-primary hover:text-sx-primary-text"
+                      >
+                        {promptText}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {browseOnly && (
                 <>
                   {/* Mobile/Tablet Expandable Filter & Tools Bar + Results Summary */}
@@ -1297,6 +1230,10 @@ export default function MarketplacePage({
                           categories={categories}
                           conditions={conditions}
                           activeCategory={activeCategory}
+                          onCategoryChange={(nextSlug) => {
+                            setActiveCategory(nextSlug)
+                            setPage(1)
+                          }}
                           sort={sort}
                           hasSearch={Boolean(debouncedSearch)}
                           onSortChange={(nextSort) => {

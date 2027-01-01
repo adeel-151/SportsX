@@ -161,7 +161,7 @@ export default function AppShell({
           isScrolled ? 'shadow-md' : ''
         }`}
       >
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[74px] lg:px-8 xl:gap-8 2xl:max-w-[1600px] 2xl:px-10 min-[1920px]:max-w-[1760px] min-[2400px]:max-w-[2040px] min-[2400px]:px-12">
+        <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[74px] lg:px-8 xl:gap-8 xl:px-10 2xl:px-12 min-[2400px]:max-w-[2600px] min-[2400px]:px-16">
           <a
             className="inline-flex shrink-0 items-center"
             href="#/"
@@ -642,7 +642,7 @@ export default function AppShell({
       {children}
 
       <footer className="bg-sx-ink text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px] 2xl:px-10 min-[1920px]:max-w-[1760px] min-[2400px]:max-w-[2040px] min-[2400px]:px-12">
+        <div className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 min-[2400px]:max-w-[2600px] min-[2400px]:px-16">
           <div className="grid gap-9 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
             <div>
               <a className="inline-flex shrink-0 items-center" href="#/" aria-label="SportX home">
