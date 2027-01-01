@@ -906,29 +906,24 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
 
-    // Reset filters on #/shop, verify wishlist/category badges on cards, pagination, & expandable Filters & Tools panel
-    await page.getByRole('button', { name: 'Reset filters' }).click()
+    // Reset filters on #/shop, verify persistent desktop Filters & Tools sidebar, wishlist badges, and pagination
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByRole('heading', { name: 'Browse All Equipment' })).toBeVisible()
-    await expect(page.locator('.sx-shop-sidebar')).toHaveCount(0)
-    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
+    await expect(page.locator('.sx-shop-sidebar')).toBeVisible()
     await expect(page.locator('#catalog').getByRole('button', { name: /Save Carbon Badminton Racket to wishlist/i })).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Catalog pagination' })).toBeVisible()
     await expect(page.getByLabel('Listings per page')).toHaveValue('9')
 
-    // Expand Filters & Tools panel -> open Fair Price Estimator, estimate & apply price range
-    await page.locator('#sx-filters-toggle').click()
-    await expect(page.locator('#sx-expandable-filters')).toBeVisible()
-    await page.locator('#sx-expandable-filters').getByRole('button', { name: /Fair Price Estimator/i }).click()
-    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Estimate market price' }).click()
-    await expect(page.locator('#sx-expandable-filters').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
-    await page.locator('#sx-expandable-filters').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
+    // Desktop sidebar Fair Price Estimator: estimate & apply price range
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Fair Price Estimator/i }).click()
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Estimate market price' }).click()
+    await expect(page.locator('.sx-shop-sidebar').getByText(/Market value:\s*PKR 19,500/i)).toBeVisible()
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: /Filter listings to PKR 17,500/i }).click()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
-    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Reset filters' }).click()
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
-    await page.locator('#sx-expandable-filters').getByRole('button', { name: 'Hide filters' }).click()
-    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
 
     // Shop search (plain 1-word query + Natural-Language Smart Search)
     const shopSearch = page.locator('.sx-shop-search input[type="search"]')
@@ -944,7 +939,7 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
     await page.getByRole('button', { name: 'Use exact phrase' }).click()
     await expect(page.getByText('Smart search applied:')).toBeHidden()
-    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'Reset filters' }).click()
     await expect(page.getByText('Carbon Badminton Racket')).toBeVisible()
 
     // Re-filter to Racket before opening product modal
@@ -971,22 +966,18 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
     await expect(page.locator('#recommended-equipment').getByText('Adidas Predator Football Boots')).toBeVisible()
     await expect(page.locator('#recommended-equipment').getByText('Matches your interest in Football')).toBeVisible()
 
-    // City filter + Quick Budget Preset inside expandable Filters & Tools panel
-    await page.locator('#sx-filters-toggle').click()
-    await expect(page.locator('#sx-expandable-filters')).toBeVisible()
-    await page.getByLabel('Filter by city').fill('Lahore')
+    // City filter + Quick Budget Preset inside persistent desktop sidebar
+    await page.locator('.sx-shop-sidebar').getByLabel('Filter by city').fill('Lahore')
     await expect(page.getByRole('button', { name: /City: Lahore/i })).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeVisible()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeHidden()
     await page.getByRole('button', { name: /City: Lahore/i }).click()
 
-    // Quick Budget Preset inside expandable panel
-    await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
+    // Quick Budget Preset inside desktop sidebar
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'PKR 5k–15k' }).click()
     await expect(page.locator('#catalog').getByText('Carbon Badminton Racket')).toBeVisible()
     await expect(page.locator('#catalog').getByText('English Willow Cricket Bat')).toBeHidden()
-    await page.getByRole('button', { name: 'PKR 5k–15k' }).click()
-    await page.locator('#sx-filters-toggle').click()
-    await expect(page.locator('#sx-expandable-filters')).toHaveCount(0)
+    await page.locator('.sx-shop-sidebar').getByRole('button', { name: 'PKR 5k–15k' }).click()
 
     await shopSearch.blur()
     await page.keyboard.press('/')
@@ -1068,13 +1059,19 @@ test.describe('SportX E2E & Responsive Acceptance', () => {
       await page.goto('/#/shop')
       await expect(page.getByText('English Willow Cricket Bat')).toBeVisible()
       await expect(page.locator('#shop-categories')).toBeVisible()
-      await page.locator('#sx-filters-toggle').click()
-      await expect(page.locator('#sx-expandable-filters')).toBeVisible()
+      if (vp.width >= 1024) {
+        await expect(page.locator('.sx-shop-sidebar')).toBeVisible()
+      } else {
+        await page.locator('#sx-filters-toggle').click()
+        await expect(page.locator('#sx-expandable-filters')).toBeVisible()
+      }
       const shopOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       )
-      expect(shopOverflow, `Horizontal overflow on shop page (with filters expanded) at ${vp.width}px`).toBe(false)
-      await page.locator('#sx-filters-toggle').click()
+      expect(shopOverflow, `Horizontal overflow on shop page at ${vp.width}px`).toBe(false)
+      if (vp.width < 1024) {
+        await page.locator('#sx-filters-toggle').click()
+      }
 
       await page.goto('/#/products/prod-2')
       await expect(page.getByRole('heading', { name: 'Carbon Badminton Racket', level: 1 })).toBeVisible()

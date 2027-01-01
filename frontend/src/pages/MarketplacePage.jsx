@@ -1169,20 +1169,81 @@ export default function MarketplacePage({
                 </section>
               )}
 
+              <div
+                className={
+                  browseOnly
+                    ? 'mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[276px_minmax(0,1fr)] lg:items-start xl:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[316px_minmax(0,1fr)]'
+                    : ''
+                }
+              >
+                {browseOnly && (
+                  <aside
+                    className="sx-shop-sidebar hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+                    aria-label="Filter and market tools"
+                  >
+                    <ShopFilterSidebar
+                      categories={categories}
+                      conditions={conditions}
+                      activeCategory={activeCategory}
+                      sort={sort}
+                      hasSearch={Boolean(debouncedSearch)}
+                      onSortChange={(nextSort) => {
+                        setSort(nextSort)
+                        setPage(1)
+                      }}
+                      condition={condition}
+                      onConditionChange={(nextCondition) => {
+                        setCondition(nextCondition)
+                        setPage(1)
+                      }}
+                      city={city}
+                      onCityChange={(nextCity) => {
+                        setCity(nextCity)
+                        setPage(1)
+                      }}
+                      minimumPrice={minimumPrice}
+                      maximumPrice={maximumPrice}
+                      onMinPriceChange={(nextMin) => {
+                        setMinimumPrice(nextMin)
+                        setPage(1)
+                      }}
+                      onMaxPriceChange={(nextMax) => {
+                        setMaximumPrice(nextMax)
+                        setPage(1)
+                      }}
+                      onApplyPreset={applyBudgetPreset}
+                      budgetPresets={BUDGET_PRESETS}
+                      activeFilterCount={activeFilterCount}
+                      hasFilters={hasFilters}
+                      onResetAll={clearFilters}
+                      onApplyPriceRange={({ min, max }) => {
+                        const nextMin = String(Math.max(0, Math.round(Number(min) || 0)))
+                        const nextMax = String(Math.max(0, Math.round(Number(max) || 0)))
+                        setMinimumPrice(nextMin)
+                        setMaximumPrice(nextMax)
+                        setDebouncedMinPrice(nextMin)
+                        setDebouncedMaxPrice(nextMax)
+                        setPage(1)
+                      }}
+                    />
+                  </aside>
+                )}
+
+                <div className="min-w-0">
               {browseOnly && (
                 <>
-                  {/* Unified Expandable Filter & Tools Bar */}
+                  {/* Mobile/Tablet Expandable Filter & Tools Bar + Results Summary */}
                   <div className="mb-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 sm:px-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sx-border bg-white p-3 sm:px-4">
                       <button
                         id="sx-filters-toggle"
                         type="button"
                         aria-expanded={filtersOpen}
                         aria-controls="sx-expandable-filters"
                         onClick={() => setFiltersOpen((open) => !open)}
-                        className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-md border px-4 text-sm font-bold transition-all duration-200 ${
+                        className={`inline-flex h-10 items-center justify-between gap-2.5 rounded-md border px-4 text-sm font-bold transition-all duration-200 lg:hidden ${
                           filtersOpen
-                            ? 'w-full border-sx-ink bg-sx-ink text-white shadow-sm sm:w-auto sm:min-w-[240px]'
+                            ? 'w-full border-sx-ink bg-sx-ink text-white shadow-sm sm:w-auto sm:min-w-[220px]'
                             : 'border-sx-border bg-sx-canvas text-sx-ink hover:border-sx-primary hover:bg-white hover:text-sx-primary-text'
                         }`}
                       >
@@ -1208,7 +1269,7 @@ export default function MarketplacePage({
                         />
                       </button>
 
-                      <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 lg:w-full">
                         <span className="sx-result-count" aria-live="polite">
                           <strong>{pagination.total}</strong>{' '}
                           {pagination.total === 1 ? 'equipment listing' : 'equipment listings'}
@@ -1229,6 +1290,7 @@ export default function MarketplacePage({
                     {filtersOpen && (
                       <section
                         id="sx-expandable-filters"
+                        className="lg:hidden"
                         aria-label="Filter & Sort Equipment"
                       >
                         <ShopFilterSidebar
@@ -1592,6 +1654,8 @@ export default function MarketplacePage({
               }
             />
           )}
+                </div>
+              </div>
               </div>
 
               {browseOnly && (() => {

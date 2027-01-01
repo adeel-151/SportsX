@@ -78,32 +78,34 @@ export default function ShopFilterSidebar({
   }
 
   return (
-    <div className="rounded-lg bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sx-border pb-3.5">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary-text">
+    <div className="rounded-xl border border-sx-border bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-sx-border pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sx-primary-soft text-sx-primary-text">
             <Icon name="sliders" size={16} />
           </span>
-          <div>
-            <h3 className="m-0 font-display text-sm font-extrabold tracking-tight text-sx-ink">
-              Filters &amp; Market Tools
-            </h3>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h3 className="m-0 font-display text-sm font-extrabold tracking-tight text-sx-ink">
+                Filters &amp; Tools
+              </h3>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1.5 text-[10px] font-bold text-sx-ink">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
             <p className="m-0 text-[11px] text-sx-muted">
-              Refine by sort order, condition, price, city, or estimate fair value.
+              Sort, condition, price, city &amp; AI value.
             </p>
           </div>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sx-primary px-1.5 text-[10px] font-bold text-sx-ink">
-              {activeFilterCount}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-2">
           {hasFilters && (
             <button
               type="button"
-              className="rounded-xl border border-sx-border bg-sx-canvas px-3 py-1.5 text-xs font-bold text-sx-primary-text transition-colors hover:border-sx-primary hover:bg-white"
+              className="rounded-lg border border-sx-border bg-sx-canvas px-2.5 py-1 text-[11px] font-bold text-sx-primary-text transition-colors hover:border-sx-primary hover:bg-white"
               onClick={onResetAll}
             >
               Reset filters
@@ -114,7 +116,7 @@ export default function ShopFilterSidebar({
               type="button"
               aria-label="Hide filters"
               onClick={onClose}
-              className="inline-flex items-center gap-1 rounded-xl border border-sx-border bg-white px-3 py-1.5 text-xs font-bold text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-canvas"
+              className="inline-flex items-center gap-1 rounded-lg border border-sx-border bg-white px-2.5 py-1 text-xs font-bold text-sx-ink transition-colors hover:border-sx-ink hover:bg-sx-canvas"
             >
               <span>Hide</span>
               <Icon name="chevronDown" size={14} className="rotate-180" />
@@ -123,8 +125,8 @@ export default function ShopFilterSidebar({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-        {/* Column 1: Sort & Condition */}
+      <div className="mt-4 space-y-5">
+        {/* Section 1: Sort & Condition */}
         <div className="space-y-4">
           <section aria-label="Sort listings">
             <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
@@ -183,8 +185,8 @@ export default function ShopFilterSidebar({
           </section>
         </div>
 
-        {/* Column 2: Price Range & Presets */}
-        <section aria-label="Price range">
+        {/* Section 2: Price Range & Presets */}
+        <section className="border-t border-sx-border pt-4" aria-label="Price range">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               Price Range (PKR)
@@ -255,8 +257,8 @@ export default function ShopFilterSidebar({
           </div>
         </section>
 
-        {/* Column 3: City Filter */}
-        <section aria-label="City filter">
+        {/* Section 3: City Filter */}
+        <section className="border-t border-sx-border pt-4" aria-label="City filter">
           <label className="sx-filter-field">
             <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sx-primary-text">
               City
